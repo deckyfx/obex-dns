@@ -1,5 +1,9 @@
 -- Migration 0066: Standardize global_list_metadata last_modified column to integer Unix timestamp
 
+-- Dropping global_list_metadata would otherwise cascade (ON DELETE CASCADE) and delete
+-- every row in global_list_blooms and global_list_adguard_rules, as D1 enforces foreign keys.
+PRAGMA foreign_keys = OFF;
+
 CREATE TABLE IF NOT EXISTS global_list_metadata_new (
     url TEXT PRIMARY KEY,
     etag TEXT,
@@ -30,3 +34,5 @@ ALTER TABLE global_list_metadata_new RENAME TO global_list_metadata;
 UPDATE lists
 SET last_modified = NULL
 WHERE last_modified IS NOT NULL AND typeof(last_modified) != 'integer' AND last_modified NOT GLOB '[0-9]*';
+
+PRAGMA foreign_keys = ON;
