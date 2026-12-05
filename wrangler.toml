@@ -303,7 +303,9 @@ PRESET_ECH_FRONTING_DOMAINS = """
 
 # Bloom Filter false positive rate (0.001 = 0.1%, 1 in 1,000)
 # Balances memory (~25% smaller vs 0.0001) and FNV-1a hashing CPU time (k=10) at 3M scale.
-BLOOM_FALSE_POSITIVE_RATE = 0.001
+# This fork: 0.0001. A filter hit blocks with no exact re-check, and our ~240k-domain
+# list costs only ~575 KB at this rate (vs ~430 KB), so we keep false blocks 10x rarer.
+BLOOM_FALSE_POSITIVE_RATE = 0.0001
 
 # 3M domains @ p=0.001: bitArray ≈ 5.14 MB (4 × 1.5MB D1 chunks max)
 MAX_SYNC_DOMAINS = 3000000
