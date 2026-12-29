@@ -321,10 +321,14 @@ PRESET_ECH_FRONTING_DOMAINS = """
 BLOOM_FALSE_POSITIVE_RATE = 0.0001
 
 # [as default] 5M domains @ p=0.0001: accommodates full 7d NRD (~3.57M) + merged adlists without saturation.
-MAX_SYNC_DOMAINS = 5000000
+# This fork: 1M. The filter is sized by this capacity, not by list size; our lists hold
+# ~240k domains, so 1M keeps the filter ~5x smaller than 5M with no real false positives.
+MAX_SYNC_DOMAINS = 1000000
 
 # [as default] Maximum domains processed from a single list.
-MAX_LIST_DOMAINS = 5000000
+# This fork: 1M, matching MAX_SYNC_DOMAINS, so an oversized list is truncated with a
+# visible sync error instead of overfilling the filter.
+MAX_LIST_DOMAINS = 1000000
 
 # [as default] Maximum uncompressed bytes processed from a single list (64 MB) & Range segment size (4 MB)
 MAX_LIST_BYTES = 67108864
