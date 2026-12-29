@@ -9,7 +9,7 @@ import {
   Intent,
   Tag,
   Alert,
-  OverlayToaster
+  OverlayToaster,
 } from "@blueprintjs/core";
 import { Database, HardDrive, ShieldCheck, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -89,11 +89,7 @@ export const LocalRetentionCard: React.FC<LocalRetentionCardProps> = ({ profileI
       </H5>
       <div className="space-y-4">
         <FormGroup label={t("settings.localRetentionDuration", "本地保留时长")}>
-          <HTMLSelect
-            fill
-            value={retentionDays}
-            onChange={(e) => handleRetentionChange(parseInt(e.target.value, 10))}
-          >
+          <HTMLSelect fill value={retentionDays} onChange={(e) => handleRetentionChange(parseInt(e.target.value, 10))}>
             <option value={30}>{t("settings.localRetention30d", "30 天")}</option>
             <option value={90}>{t("settings.localRetention90d", "90 天 (推荐)")}</option>
             <option value={180}>{t("settings.localRetention180d", "180 天")}</option>
@@ -105,7 +101,7 @@ export const LocalRetentionCard: React.FC<LocalRetentionCardProps> = ({ profileI
         <p className="text-xs opacity-60">
           {t(
             "settings.localRetentionDesc",
-            "日志将持久化保存在当前浏览器本地的 SQLite 数据库 (OPFS) 中，提供秒级本地搜索并节省云端存储费用。超出此时长的本地日志将自动清除。"
+            "日志将持久化保存在当前浏览器本地的 SQLite 数据库 (OPFS) 中，提供秒级本地搜索并节省云端存储费用。超出此时长的本地日志将自动清除。",
           )}
         </p>
 
@@ -115,11 +111,7 @@ export const LocalRetentionCard: React.FC<LocalRetentionCardProps> = ({ profileI
               <HardDrive size={14} />
               {t("settings.localEngineStorage", "存储引擎")}:
             </span>
-            <Tag
-              minimal
-              intent={isOpfs ? Intent.SUCCESS : Intent.WARNING}
-              className="text-[11px]"
-            >
+            <Tag minimal intent={isOpfs ? Intent.SUCCESS : Intent.WARNING} className="text-[11px]">
               {isOpfs
                 ? isCiphertextAtRest
                   ? t("settings.localEngineCiphertextOpfs", "OPFS 密文持久化 (E2EE 零明文落盘)")
@@ -142,7 +134,7 @@ export const LocalRetentionCard: React.FC<LocalRetentionCardProps> = ({ profileI
                   <span>
                     {t(
                       "settings.localEngineCiphertextOpfsDesc",
-                      "已启用端到端加密 (E2EE)。浏览器本地 OPFS (L1 缓存) 仅持久化服务端加密后的密文日志与非敏感索引，解密明文仅在解锁后暂存于易失内存中，锁定或关闭标签页立即销毁。"
+                      "已启用端到端加密 (E2EE)。浏览器本地 OPFS (L1 缓存) 仅持久化服务端加密后的密文日志与非敏感索引，解密明文仅在解锁后暂存于易失内存中，锁定或关闭标签页立即销毁。",
                     )}
                   </span>
                 </span>
@@ -150,7 +142,7 @@ export const LocalRetentionCard: React.FC<LocalRetentionCardProps> = ({ profileI
                 <span>
                   {t(
                     "settings.localEngineUnavailableDesc",
-                    "当前浏览器会话不支持或已禁用 OPFS 持久化存储（常见于无痕/隐私浏览模式、非 HTTPS 环境或存储配额受限），本地日志仅临时缓存在内存中。"
+                    "当前浏览器会话不支持或已禁用 OPFS 持久化存储（常见于无痕/隐私浏览模式、非 HTTPS 环境或存储配额受限），本地日志仅临时缓存在内存中。",
                   )}
                 </span>
               )}
@@ -160,9 +152,7 @@ export const LocalRetentionCard: React.FC<LocalRetentionCardProps> = ({ profileI
           <div className="flex items-center justify-between text-xs">
             <span className="opacity-70">{t("settings.localCachedCount", "本地已缓存日志")}:</span>
             <span className="font-mono font-medium">
-              {rowCount !== null
-                ? t("settings.localCachedCountUnit", "{{count}} 条记录", { count: rowCount })
-                : "..."}
+              {rowCount !== null ? t("settings.localCachedCountUnit", "{{count}} 条记录", { count: rowCount }) : "..."}
             </span>
           </div>
 
@@ -190,12 +180,7 @@ export const LocalRetentionCard: React.FC<LocalRetentionCardProps> = ({ profileI
         onCancel={() => setIsAlertOpen(false)}
         loading={clearing}
       >
-        <p>
-          {t(
-            "settings.clearLocalDataConfirm",
-            "确定要清空此配置在本地保存的所有日志吗？（云端日志不受影响）"
-          )}
-        </p>
+        <p>{t("settings.clearLocalDataConfirm", "确定要清空此配置在本地保存的所有日志吗？（云端日志不受影响）")}</p>
       </Alert>
     </Card>
   );

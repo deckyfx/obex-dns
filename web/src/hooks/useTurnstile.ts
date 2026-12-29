@@ -34,12 +34,10 @@ export function useTurnstile({
   turnstileReady,
   isActive,
   onError,
-  onClearError
+  onClearError,
 }: UseTurnstileProps): UseTurnstileReturn {
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
-  const [turnstileStatus, setTurnstileStatus] = useState<
-    "idle" | "verifying" | "success" | "error"
-  >("idle");
+  const [turnstileStatus, setTurnstileStatus] = useState<"idle" | "verifying" | "success" | "error">("idle");
   const turnstileRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | null>(null);
 
@@ -98,13 +96,10 @@ export function useTurnstile({
           console.error("Turnstile error:", err);
           setTurnstileStatus("error");
           onErrorRef.current?.(
-            tRef.current(
-              "auth.turnstileError",
-              "Verification service failed to load. Please reload and try again."
-            )
+            tRef.current("auth.turnstileError", "Verification service failed to load. Please reload and try again."),
           );
           setTurnstileToken(null);
-        }
+        },
       });
       widgetIdRef.current = widgetId;
     } catch (e) {
@@ -141,6 +136,6 @@ export function useTurnstile({
     setTurnstileToken,
     turnstileStatus,
     turnstileRef,
-    resetTurnstile
+    resetTurnstile,
   };
 }

@@ -25,9 +25,7 @@ export interface LegacyKeyCarryover {
  * Generates a CNSA 2.0 pure ML-KEM-1024 keypair from a 64-byte CSPRNG seed,
  * optionally carrying forward legacy v2 (P256-MLKEM768) and v1 (P-256) keys for historical log decryption.
  */
-export function generatePqcKeyPairPayload(
-  carryover?: JsonWebKey | LegacyKeyCarryover
-): GeneratedPqcPayload {
+export function generatePqcKeyPairPayload(carryover?: JsonWebKey | LegacyKeyCarryover): GeneratedPqcPayload {
   const seed = crypto.getRandomValues(new Uint8Array(64));
   const pqcKeys = ml_kem1024.keygen(seed);
   try {
@@ -59,24 +57,14 @@ export function generatePqcKeyPairPayload(
  */
 export async function wrapPrivateKeyWithKek(
   kek: Uint8Array | ArrayBuffer,
-  privateKeyObj: UnlockedPrivateKey
+  privateKeyObj: UnlockedPrivateKey,
 ): Promise<{ encryptedSk: string; iv: string }> {
-  const kekKey = await crypto.subtle.importKey(
-    "raw",
-    kek as BufferSource,
-    { name: "AES-GCM" },
-    false,
-    ["encrypt"]
-  );
+  const kekKey = await crypto.subtle.importKey("raw", kek as BufferSource, { name: "AES-GCM" }, false, ["encrypt"]);
 
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const plaintext = new TextEncoder().encode(JSON.stringify(privateKeyObj));
   try {
-    const encryptedBuf = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
-      kekKey,
-      plaintext
-    );
+    const encryptedBuf = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, kekKey, plaintext);
 
     return {
       encryptedSk: toBase64(encryptedBuf),
@@ -94,37 +82,27 @@ export async function unwrapPrivateKeyWithKek(
   kek: Uint8Array | ArrayBuffer,
   altKek: Uint8Array | ArrayBuffer | undefined,
   ciphertextBuf: Uint8Array,
-  ivBuf: Uint8Array
+  ivBuf: Uint8Array,
 ): Promise<UnlockedPrivateKey> {
   let decryptedBuf: ArrayBuffer | null = null;
 
   try {
-    const kekKey = await crypto.subtle.importKey(
-      "raw",
-      kek as BufferSource,
-      { name: "AES-GCM" },
-      false,
-      ["decrypt"]
-    );
+    const kekKey = await crypto.subtle.importKey("raw", kek as BufferSource, { name: "AES-GCM" }, false, ["decrypt"]);
     decryptedBuf = await crypto.subtle.decrypt(
       { name: "AES-GCM", iv: ivBuf as BufferSource },
       kekKey,
-      ciphertextBuf as BufferSource
+      ciphertextBuf as BufferSource,
     );
   } catch {
     if (altKek) {
       try {
-        const altKekKey = await crypto.subtle.importKey(
-          "raw",
-          altKek as BufferSource,
-          { name: "AES-GCM" },
-          false,
-          ["decrypt"]
-        );
+        const altKekKey = await crypto.subtle.importKey("raw", altKek as BufferSource, { name: "AES-GCM" }, false, [
+          "decrypt",
+        ]);
         decryptedBuf = await crypto.subtle.decrypt(
           { name: "AES-GCM", iv: ivBuf as BufferSource },
           altKekKey,
-          ciphertextBuf as BufferSource
+          ciphertextBuf as BufferSource,
         );
       } catch {}
     }

@@ -8,16 +8,8 @@ import type { LogEntry } from "../../../views/LogsView/types";
 import type { ProfileE2eeStatus } from "../types";
 import { KeyStore } from "../keyStore";
 import { DecryptEngine } from "../decryptEngine";
-import {
-  generatePqcKeyPairPayload,
-  wrapPrivateKeyWithKek,
-  unwrapPrivateKeyWithKek,
-} from "../keyOperations";
-import {
-  extractLegacyCarryover,
-  summarizeUnlockedKey,
-  type UnlockedKeySummary,
-} from "../keyCompatibility";
+import { generatePqcKeyPairPayload, wrapPrivateKeyWithKek, unwrapPrivateKeyWithKek } from "../keyOperations";
+import { extractLegacyCarryover, summarizeUnlockedKey, type UnlockedKeySummary } from "../keyCompatibility";
 import {
   wrapPrivateKeyWithRecoveryKey,
   unwrapPrivateKeyWithRecoveryKey,
@@ -71,7 +63,7 @@ export class FallbackCryptoRuntime {
   async generateAndWrapWithKek(
     profileKey: string,
     kek: Uint8Array,
-    onUnlocked: (profileKey: string, summary: UnlockedKeySummary) => void
+    onUnlocked: (profileKey: string, summary: UnlockedKeySummary) => void,
   ): Promise<WrappedKekPayload> {
     try {
       const { publicKeyPayload, privateKeyObj } = generatePqcKeyPairPayload();
@@ -86,7 +78,7 @@ export class FallbackCryptoRuntime {
 
   async generateAndWrapWithRecovery(
     plaintextRecoveryKey: string,
-    onUnlocked: (profileKey: string, summary: UnlockedKeySummary) => void
+    onUnlocked: (profileKey: string, summary: UnlockedKeySummary) => void,
   ): Promise<WrappedRecoveryPayload> {
     const { publicKeyPayload, privateKeyObj } = generatePqcKeyPairPayload();
     const recovery = await wrapPrivateKeyWithRecoveryKey(privateKeyObj, plaintextRecoveryKey);
@@ -97,7 +89,7 @@ export class FallbackCryptoRuntime {
 
   async rotateAndWrapWithKek(
     kek: Uint8Array,
-    onUnlocked: (profileKey: string, summary: UnlockedKeySummary) => void
+    onUnlocked: (profileKey: string, summary: UnlockedKeySummary) => void,
   ): Promise<WrappedKekPayload> {
     try {
       const currentKey = this.keyStore.getPrivateKey("account");
@@ -118,7 +110,7 @@ export class FallbackCryptoRuntime {
     altKek: Uint8Array | undefined,
     ciphertextBuf: Uint8Array,
     ivBuf: Uint8Array,
-    onUnlocked: (profileKey: string, summary: UnlockedKeySummary) => void
+    onUnlocked: (profileKey: string, summary: UnlockedKeySummary) => void,
   ): Promise<boolean> {
     try {
       const privKey = await unwrapPrivateKeyWithKek(kek, altKek, ciphertextBuf, ivBuf);
@@ -135,14 +127,9 @@ export class FallbackCryptoRuntime {
     iv: string,
     salt: string,
     plaintextRecoveryKey: string,
-    onUnlocked: (profileKey: string, summary: UnlockedKeySummary) => void
+    onUnlocked: (profileKey: string, summary: UnlockedKeySummary) => void,
   ): Promise<boolean> {
-    const privKey = await unwrapPrivateKeyWithRecoveryKey(
-      encryptedSk,
-      iv,
-      salt,
-      plaintextRecoveryKey
-    );
+    const privKey = await unwrapPrivateKeyWithRecoveryKey(encryptedSk, iv, salt, plaintextRecoveryKey);
     this.keyStore.setPrivateKey("account", privKey);
     onUnlocked("account", summarizeUnlockedKey(privKey));
     return true;

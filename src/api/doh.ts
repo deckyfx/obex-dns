@@ -1,27 +1,23 @@
-import { Context, Env, ExecutionContext } from '../types';
-import { parseDNSQuery } from '../utils/dns';
-import { pipeline } from '../pipeline';
-import { ProfileModel, ProfileWithBloom, ResolvedProfileByKey } from '../models/profile';
-import { UserModel } from '../models/user';
-import { cacheUtils } from '../utils/cache';
-import {
-  profileKeyMemoryMap,
-  defaultProfileMemoryCache,
-  setDefaultProfileMemoryCache
-} from '../pipeline/cache';
-import { hasAlreadyTriedFailOpen, resolveFailOpenFallback } from '../pipeline/resolver/transport';
-import { DEFAULT_FAIL_OPEN_UPSTREAM } from '../constants/presets';
-import { lookupAccessKeyInDo, syncResolvedProfileKeyToDo } from '../lib/accessKeyRegistry';
-import { recordActiveDnsConnection } from '../lib/activeDns';
-import { detectServerfullMode } from '../router/runtimeConfig';
-import { zeroizeBuffer } from '../utils/memory';
+import { Context, Env, ExecutionContext } from "../types";
+import { parseDNSQuery } from "../utils/dns";
+import { pipeline } from "../pipeline";
+import { ProfileModel, ProfileWithBloom, ResolvedProfileByKey } from "../models/profile";
+import { UserModel } from "../models/user";
+import { cacheUtils } from "../utils/cache";
+import { profileKeyMemoryMap, defaultProfileMemoryCache, setDefaultProfileMemoryCache } from "../pipeline/cache";
+import { hasAlreadyTriedFailOpen, resolveFailOpenFallback } from "../pipeline/resolver/transport";
+import { DEFAULT_FAIL_OPEN_UPSTREAM } from "../constants/presets";
+import { lookupAccessKeyInDo, syncResolvedProfileKeyToDo } from "../lib/accessKeyRegistry";
+import { recordActiveDnsConnection } from "../lib/activeDns";
+import { detectServerfullMode } from "../router/runtimeConfig";
+import { zeroizeBuffer } from "../utils/memory";
 import {
   applyHttpUpgradeGuidanceHeaders,
   buildHttpVersionRejectedResponse,
   getMinHttpVersion,
   getRequestHttpVersion,
-  resolveDohProtocol
-} from '../lib/httpVersion';
+  resolveDohProtocol,
+} from "../lib/httpVersion";
 
 /** In-memory throttle tracker for user last DNS resolution database updates */
 const activeThrottleMemoryMap = new Map<string, number>();
@@ -59,7 +55,7 @@ async function extractRawQuery(request: Request): Promise<Uint8Array | null> {
 export async function resolveProfileByKey(
   profileKey: string,
   env: Env,
-  ctx: ExecutionContext
+  ctx: ExecutionContext,
 ): Promise<(ProfileWithBloom & { access_point_id?: string; access_point_name?: string }) | null> {
   const cache = typeof caches !== "undefined" ? (caches as any).default : null;
   const now = Date.now();
@@ -92,7 +88,7 @@ export async function resolveProfileByKey(
   // 3. Fallback to D1/Turso (only executed on cache miss)
   try {
     if (!env.DB) {
-      throw new Error('Database not configured');
+      throw new Error("Database not configured");
     }
     const profileModel = new ProfileModel(env.DB);
     const profile: ResolvedProfileByKey | null = await profileModel.findByKey(profileKey);
@@ -103,7 +99,7 @@ export async function resolveProfileByKey(
           upstream: [env.FAIL_OPEN_UPSTREAM],
           default_policy: "ALLOW",
           log_retention_days: 0,
-          ecs: { enabled: true, use_client_ip: true }
+          ecs: { enabled: true, use_client_ip: true },
         });
       }
       profileKeyMemoryMap.set(profileKey, { data: profile, ts: now });
@@ -140,12 +136,12 @@ export async function resolveProfileByKey(
             upstream: [failOpenUpstream],
             default_policy: "ALLOW",
             log_retention_days: 0,
-            ecs: { enabled: true, use_client_ip: true }
+            ecs: { enabled: true, use_client_ip: true },
           }),
           owner_id: doLookup.record.ownerId,
           created_at: Math.floor(now / 1000),
           updated_at: doLookup.record.updatedAt || Math.floor(now / 1000),
-          isEmergencyFallback: true
+          isEmergencyFallback: true,
         } as any;
         profileKeyMemoryMap.set(profileKey, { data: doFallbackProfile, ts: now });
         return doFallbackProfile;
@@ -154,7 +150,9 @@ export async function resolveProfileByKey(
 
     // Emergency fail-open fallback when DO is unbound (e.g. Serverfull / unit tests) or unseeded:
     // Generate a temporary fallback profile so DNS resolution doesn't return 404 or 500
-    console.warn(`[DoH] DB unavailable. Providing emergency fallback profile for key ${profileKey} -> ${failOpenUpstream}`);
+    console.warn(
+      `[DoH] DB unavailable. Providing emergency fallback profile for key ${profileKey} -> ${failOpenUpstream}`,
+    );
     return {
       id: profileKey,
       name: "Emergency Fallback",
@@ -162,12 +160,12 @@ export async function resolveProfileByKey(
         upstream: [failOpenUpstream],
         default_policy: "ALLOW",
         log_retention_days: 0,
-        ecs: { enabled: true, use_client_ip: true }
+        ecs: { enabled: true, use_client_ip: true },
       }),
       owner_id: "system",
       created_at: Math.floor(now / 1000),
       updated_at: Math.floor(now / 1000),
-      isEmergencyFallback: true
+      isEmergencyFallback: true,
     } as any;
   }
 
@@ -185,7 +183,7 @@ export async function resolveProfileByKey(
  */
 export async function resolveDefaultProfile(
   env: Env,
-  ctx: ExecutionContext
+  ctx: ExecutionContext,
 ): Promise<(ProfileWithBloom & { access_point_id?: string; access_point_name?: string }) | null> {
   const now = Date.now();
   if (defaultProfileMemoryCache && now - defaultProfileMemoryCache.ts < 300_000) {
@@ -209,11 +207,11 @@ export async function resolveDefaultProfile(
       upstream: [fallbackUpstream],
       default_policy: "ALLOW",
       log_retention_days: 0,
-      ecs: { enabled: true, use_client_ip: true }
+      ecs: { enabled: true, use_client_ip: true },
     }),
     owner_id: "system",
     created_at: Math.floor(now / 1000),
-    updated_at: Math.floor(now / 1000)
+    updated_at: Math.floor(now / 1000),
   } as any;
 
   setDefaultProfileMemoryCache({ data: fallbackProfile, ts: now });
@@ -221,14 +219,14 @@ export async function resolveDefaultProfile(
 }
 
 /**
- * Handles DNS-over-HTTPS (DoH) requests, coordinates parsing, pipeline resolution, 
+ * Handles DNS-over-HTTPS (DoH) requests, coordinates parsing, pipeline resolution,
  * active connection cache registration, and database active tracking.
  */
 export async function handleDoHRequest(
   request: Request,
   env: Env,
   ctx: ExecutionContext,
-  profileKey: string
+  profileKey: string,
 ): Promise<Response> {
   const minHttpVersion = getMinHttpVersion(env);
   const requestHttpVersion = getRequestHttpVersion(request);
@@ -242,81 +240,77 @@ export async function handleDoHRequest(
   try {
     const profile = await resolveProfileByKey(profileKey, env, ctx);
     if (!profile) {
-      return new Response('Invalid Profile Key', { status: 404 });
+      return new Response("Invalid Profile Key", { status: 404 });
     }
     const profileId = profile.id;
     const query = await parseDNSQuery(request);
     if (!query) {
-      return new Response('Invalid DNS Query', { status: 400 });
+      return new Response("Invalid DNS Query", { status: 400 });
     }
     queryRaw = query.raw;
 
-    const context: Context = { 
-      profileId, 
-      accessPointId: profile.access_point_id, 
+    const context: Context = {
+      profileId,
+      accessPointId: profile.access_point_id,
       accessPointName: profile.access_point_name,
       protocol: resolveDohProtocol(requestHttpVersion),
-      startTime: Date.now(), 
-      env, 
+      startTime: Date.now(),
+      env,
       ctx,
-      isEmergencyFallback: Boolean(profile.isEmergencyFallback)
+      isEmergencyFallback: Boolean(profile.isEmergencyFallback),
     };
     const result = await pipeline.process(request, query, context);
 
     // Async task: record active connections and update active timestamps with throttling
     if (!profile.isEmergencyFallback) {
-      ctx.waitUntil((async () => {
-        try {
-          const clientIp = request.headers.get("CF-Connecting-IP") || "127.0.0.1";
-          
-          // Record active connection (used by Verify Connection / Connected or Not API)
-          const activeDnsTtl = Number(env.ACTIVE_DNS_CACHE_TTL) || 60;
-          await recordActiveDnsConnection(
-            cache,
-            clientIp,
-            profileId,
-            activeDnsTtl,
-            detectServerfullMode(env)
-          );
-
-          // Update user DNS resolution activity timestamp (throttled hourly for last_resolve_at & lifecycle inactivity)
-          const nowSec = Math.floor(Date.now() / 1000);
-          const throttleSec = Number(env.THROTTLE_ACTIVE_SEC) || 3600;
-
-          // 1. Fast L1 in-memory check (0ms, 0 subrequests)
-          const inMemThrottle = activeThrottleMemoryMap.get(profileId);
-          if (inMemThrottle && nowSec - inMemThrottle < throttleSec) {
-            return;
-          }
-
-          // 2. Check L2 Cache API (across isolates in the same datacenter)
-          const lastActiveKey = `active_throttle:${profileId}`;
-          const lastActiveThrottled = cache ? await cacheUtils.get<number>(cache, lastActiveKey) : null;
-          if (lastActiveThrottled && nowSec - lastActiveThrottled < throttleSec) {
-            activeThrottleMemoryMap.set(profileId, lastActiveThrottled);
-            return;
-          }
-
-          // Mark in-memory immediately to prevent concurrent requests in this isolate from issuing duplicate DB updates
-          activeThrottleMemoryMap.set(profileId, nowSec);
-
+      ctx.waitUntil(
+        (async () => {
           try {
-            const userModel = new UserModel(env.DB, env);
-            await userModel.updateLastActiveByProfile(profileId, nowSec);
-          } catch {
-            /* ignore DB write quota errors */
+            const clientIp = request.headers.get("CF-Connecting-IP") || "127.0.0.1";
+
+            // Record active connection (used by Verify Connection / Connected or Not API)
+            const activeDnsTtl = Number(env.ACTIVE_DNS_CACHE_TTL) || 60;
+            await recordActiveDnsConnection(cache, clientIp, profileId, activeDnsTtl, detectServerfullMode(env));
+
+            // Update user DNS resolution activity timestamp (throttled hourly for last_resolve_at & lifecycle inactivity)
+            const nowSec = Math.floor(Date.now() / 1000);
+            const throttleSec = Number(env.THROTTLE_ACTIVE_SEC) || 3600;
+
+            // 1. Fast L1 in-memory check (0ms, 0 subrequests)
+            const inMemThrottle = activeThrottleMemoryMap.get(profileId);
+            if (inMemThrottle && nowSec - inMemThrottle < throttleSec) {
+              return;
+            }
+
+            // 2. Check L2 Cache API (across isolates in the same datacenter)
+            const lastActiveKey = `active_throttle:${profileId}`;
+            const lastActiveThrottled = cache ? await cacheUtils.get<number>(cache, lastActiveKey) : null;
+            if (lastActiveThrottled && nowSec - lastActiveThrottled < throttleSec) {
+              activeThrottleMemoryMap.set(profileId, lastActiveThrottled);
+              return;
+            }
+
+            // Mark in-memory immediately to prevent concurrent requests in this isolate from issuing duplicate DB updates
+            activeThrottleMemoryMap.set(profileId, nowSec);
+
+            try {
+              const userModel = new UserModel(env.DB, env);
+              await userModel.updateLastActiveByProfile(profileId, nowSec);
+            } catch {
+              /* ignore DB write quota errors */
+            }
+
+            if (cache) {
+              await cacheUtils.set(cache, lastActiveKey, nowSec, throttleSec);
+            }
+          } catch (e) {
+            console.error(`[Background Task] Error for ${profileId}:`, e);
           }
-          
-          if (cache) {
-            await cacheUtils.set(cache, lastActiveKey, nowSec, throttleSec);
-          }
-        } catch (e) {
-          console.error(`[Background Task] Error for ${profileId}:`, e);
-        }
-      })());
+        })(),
+      );
     }
 
-    if (!result || result.action === 'FAIL' || !result.answer || result.answer.length === 0) {
+    if (!result || result.action === "FAIL" || !result.answer || result.answer.length === 0) {
       if (!hasAlreadyTriedFailOpen(result, env)) {
         try {
           const fallbackRes = await resolveFailOpenFallback(env, queryRaw);
@@ -324,33 +318,33 @@ export async function handleDoHRequest(
             return applyHttpUpgradeGuidanceHeaders(
               new Response(fallbackRes.answer as any, {
                 headers: {
-                  'Content-Type': 'application/dns-message',
-                  'Cache-Control': 'max-age=60'
-                }
+                  "Content-Type": "application/dns-message",
+                  "Cache-Control": "max-age=60",
+                },
               }),
               requestHttpVersion,
-              minHttpVersion
+              minHttpVersion,
             );
           }
         } catch (fallbackErr) {
           console.error(
-            '[DoH Pipeline] Fail-open upstream fallback failed:',
-            fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr)
+            "[DoH Pipeline] Fail-open upstream fallback failed:",
+            fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr),
           );
         }
       }
-      return new Response('Upstream Resolution Failed', { status: 502 });
+      return new Response("Upstream Resolution Failed", { status: 502 });
     }
 
     return applyHttpUpgradeGuidanceHeaders(
       new Response(result.answer as any, {
         headers: {
-          'Content-Type': 'application/dns-message',
-          'Cache-Control': `max-age=${result.ttl}`
-        }
+          "Content-Type": "application/dns-message",
+          "Cache-Control": `max-age=${result.ttl}`,
+        },
       }),
       requestHttpVersion,
-      minHttpVersion
+      minHttpVersion,
     );
   } catch (e: any) {
     console.error(`[DoH Pipeline] Internal Error:`, e);
@@ -366,11 +360,11 @@ export async function handleDoHRequest(
           new Response(transportRes.answer as any, {
             headers: {
               "Content-Type": "application/dns-message",
-              "Cache-Control": "max-age=60"
-            }
+              "Cache-Control": "max-age=60",
+            },
           }),
           requestHttpVersion,
-          minHttpVersion
+          minHttpVersion,
         );
       }
 
@@ -382,10 +376,10 @@ export async function handleDoHRequest(
         const fallbackRes = await fetch(fallbackUrl.toString(), {
           method: request.method,
           headers: {
-            "Accept": request.headers.get("Accept") || "application/dns-message",
-            "Content-Type": request.headers.get("Content-Type") || "application/dns-message"
+            Accept: request.headers.get("Accept") || "application/dns-message",
+            "Content-Type": request.headers.get("Content-Type") || "application/dns-message",
           },
-          body: request.method === "POST" ? request.body : undefined
+          body: request.method === "POST" ? request.body : undefined,
         });
         return fallbackRes;
       }

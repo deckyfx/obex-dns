@@ -5,11 +5,7 @@
 
 import { boundResultList, wrapUntrustedData } from "../../sanitize";
 import { defineWebMcpTool } from "../../types";
-import {
-  parsePositiveIntInput,
-  resolveProfileIdInput,
-  validateRuleTypeInput,
-} from "../validation";
+import { parsePositiveIntInput, resolveProfileIdInput, validateRuleTypeInput } from "../validation";
 import { projectRuleForOutput } from "./helpers";
 import { MAX_RULES_LIMIT, type ListRulesInput, type RulesToolDeps } from "./types";
 
@@ -28,7 +24,12 @@ export function createListRulesTool(deps: RulesToolDeps) {
         type: { type: "string", enum: ["ALLOW", "BLOCK", "REDIRECT"], description: "Optional rule type filter." },
         enabled: { type: "boolean", description: "Optional enabled state filter." },
         search: { type: "string", description: "Optional substring filter matching domain pattern or redirect value." },
-        limit: { type: "number", minimum: 1, maximum: MAX_RULES_LIMIT, description: "Max rules to return (default 50)." },
+        limit: {
+          type: "number",
+          minimum: 1,
+          maximum: MAX_RULES_LIMIT,
+          description: "Max rules to return (default 50).",
+        },
       },
       additionalProperties: false,
     },

@@ -24,25 +24,19 @@ import { loadLocale } from "./i18n/config";
 import { AuthView } from "./components/AuthView";
 import { resolveTargetProfileSection } from "./utils/navigation";
 
-const AccountView = lazyWithPreload(() =>
-  import("./views/AccountView").then((m) => ({ default: m.AccountView })),
-);
+const AccountView = lazyWithPreload(() => import("./views/AccountView").then((m) => ({ default: m.AccountView })));
 
-const SystemView = lazyWithPreload(() =>
-  import("./views/SystemView").then((m) => ({ default: m.SystemView })),
-);
+const SystemView = lazyWithPreload(() => import("./views/SystemView").then((m) => ({ default: m.SystemView })));
 
 const AccessPointsManageView = lazyWithPreload(() =>
   import("./views/AccessPointsManageView").then((m) => ({ default: m.AccessPointsManageView })),
 );
 
-const SetupView = lazyWithPreload(() =>
-  import("./views/SetupView").then((m) => ({ default: m.SetupView })),
-);
+const SetupView = lazyWithPreload(() => import("./views/SetupView").then((m) => ({ default: m.SetupView })));
 
 function App() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(() =>
-    typeof window !== "undefined" ? window.innerWidth >= 768 : true
+    typeof window !== "undefined" ? window.innerWidth >= 768 : true,
   );
   const navigate = useNavigate();
   const location = useLocation();
@@ -162,11 +156,7 @@ function App() {
           <Route
             path="/access-points/manage"
             element={wrapMainLayout(
-              <AccessPointsManageView
-                profiles={profiles}
-                selectedProfile={selectedProfile}
-                toasterRef={toasterRef}
-              />
+              <AccessPointsManageView profiles={profiles} selectedProfile={selectedProfile} toasterRef={toasterRef} />,
             )}
           />
           <Route
@@ -196,7 +186,7 @@ function App() {
                   onDelete={handleDeleteProfile}
                   onRefresh={fetchProfiles}
                   toasterRef={toasterRef}
-                />
+                />,
               );
             })()}
           />
@@ -209,7 +199,7 @@ function App() {
                 toasterRef={toasterRef}
                 currentUser={currentUser}
                 onSavingChange={setIsSaving}
-              />
+              />,
             )}
           />
           <Route
@@ -218,7 +208,9 @@ function App() {
           />
           <Route
             path="/system"
-            element={wrapMainLayout(<SystemView currentUser={currentUser} onSavingChange={setIsSaving} toasterRef={toasterRef} />)}
+            element={wrapMainLayout(
+              <SystemView currentUser={currentUser} onSavingChange={setIsSaving} toasterRef={toasterRef} />,
+            )}
           />
           <Route path="*" element={<NotFoundView />} />
         </Routes>

@@ -1,13 +1,5 @@
 import React, { Suspense, lazy } from "react";
-import {
-  Card,
-  Elevation,
-  H5,
-  Tag,
-  Intent,
-  Section,
-  OverlayToaster
-} from "@blueprintjs/core";
+import { Card, Elevation, H5, Tag, Intent, Section, OverlayToaster } from "@blueprintjs/core";
 import { MapPin } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { clsx } from "clsx";
@@ -28,12 +20,8 @@ import { PAGE_CONTAINER_WIDE } from "../../constants/layout";
 
 // Lazy-load chart components so that recharts and react19-simple-maps
 // are only fetched when the Analytics page is actually rendered.
-const TrendChart = lazy(() =>
-  import("./components/TrendChart").then((m) => ({ default: m.TrendChart }))
-);
-const DestinationMap = lazy(() =>
-  import("./components/DestinationMap").then((m) => ({ default: m.DestinationMap }))
-);
+const TrendChart = lazy(() => import("./components/TrendChart").then((m) => ({ default: m.TrendChart })));
+const DestinationMap = lazy(() => import("./components/DestinationMap").then((m) => ({ default: m.DestinationMap })));
 
 /** Inline skeleton used as fallback while lazy chart chunks load. */
 const ChartFallback = () => <AnalyticsChartSkeleton />;
@@ -59,7 +47,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ profileId, toaster
     accessPoints,
     logRetentionDays,
     fetchData,
-    reloadLocalAnalytics
+    reloadLocalAnalytics,
   } = useAnalyticsData(profileId, toasterRef);
 
   const {
@@ -77,21 +65,21 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ profileId, toaster
     copiedKey,
     handleCopyRotatedKey,
     handleUnlockPasskey,
-    handleUnlockRecoveryKey
+    handleUnlockRecoveryKey,
   } = useLogsE2ee({
     profileId,
     range,
     onUnlocked: () => {
       return reloadLocalAnalytics(range, customRange.start, customRange.end, accessPointIdFilter);
     },
-    toasterRef
+    toasterRef,
   });
 
   const hasEncryptedData = Boolean(
     data &&
-      (data.top_allowed?.some((d) => d.domain === "[Encrypted]") ||
-        data.top_blocked?.some((d) => d.domain === "[Encrypted]") ||
-        data.clients?.some((c) => c.client_ip === "[Encrypted]"))
+    (data.top_allowed?.some((d) => d.domain === "[Encrypted]") ||
+      data.top_blocked?.some((d) => d.domain === "[Encrypted]") ||
+      data.clients?.some((c) => c.client_ip === "[Encrypted]")),
   );
 
   if (loading && !data) {
@@ -151,25 +139,14 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({ profileId, toaster
 
       {/* Ranks */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <RankTable
-          title={t("analytics.topAllowed")}
-          data={data?.top_allowed || []}
-          intent={Intent.SUCCESS}
-        />
-        <RankTable
-          title={t("analytics.topBlocked")}
-          data={data?.top_blocked || []}
-          intent={Intent.DANGER}
-        />
+        <RankTable title={t("analytics.topAllowed")} data={data?.top_allowed || []} intent={Intent.SUCCESS} />
+        <RankTable title={t("analytics.topBlocked")} data={data?.top_blocked || []} intent={Intent.DANGER} />
       </div>
 
       {/* Geolocation & Destinations + Client Activity (side-by-side on 2xl+/4K) */}
       <div className="grid gap-6 grid-cols-1 2xl:grid-cols-12 items-start">
         <div className="2xl:col-span-8 min-w-0">
-          <Section
-            title={t("analytics.destinationDistribution")}
-            icon={<MapPin size={16} />}
-          >
+          <Section title={t("analytics.destinationDistribution")} icon={<MapPin size={16} />}>
             <Suspense fallback={<ChartFallback />}>
               <DestinationMap
                 destinations={data?.destinations || []}

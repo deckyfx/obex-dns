@@ -9,9 +9,10 @@ export class PasskeyModel {
    * Lists all passkeys registered for a user, ordered by creation date descending.
    */
   async listByUser(userId: string): Promise<Passkey[]> {
-    const { results } = await this.db.prepare(
-      "SELECT * FROM passkeys WHERE user_id = ? ORDER BY created_at DESC"
-    ).bind(userId).all<Passkey>();
+    const { results } = await this.db
+      .prepare("SELECT * FROM passkeys WHERE user_id = ? ORDER BY created_at DESC")
+      .bind(userId)
+      .all<Passkey>();
     return results;
   }
 
@@ -19,9 +20,10 @@ export class PasskeyModel {
    * Gets a specific passkey by its internal ID and user ID.
    */
   async getById(id: string, userId: string): Promise<Passkey | null> {
-    return await this.db.prepare(
-      "SELECT * FROM passkeys WHERE id = ? AND user_id = ?"
-    ).bind(id, userId).first<Passkey>();
+    return await this.db
+      .prepare("SELECT * FROM passkeys WHERE id = ? AND user_id = ?")
+      .bind(id, userId)
+      .first<Passkey>();
   }
 
   /**
@@ -31,9 +33,10 @@ export class PasskeyModel {
   async listByCredentialId(credentialId: string): Promise<Passkey[]> {
     const cleanId = credentialId.replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
     const paddedClean = cleanId + "=".repeat((4 - (cleanId.length % 4)) % 4);
-    const { results } = await this.db.prepare(
-      "SELECT * FROM passkeys WHERE credential_id IN (?, ?, ?) ORDER BY created_at ASC"
-    ).bind(credentialId, cleanId, paddedClean).all<Passkey>();
+    const { results } = await this.db
+      .prepare("SELECT * FROM passkeys WHERE credential_id IN (?, ?, ?) ORDER BY created_at ASC")
+      .bind(credentialId, cleanId, paddedClean)
+      .all<Passkey>();
     return results || [];
   }
 
@@ -44,9 +47,10 @@ export class PasskeyModel {
   async getByCredentialIdAndUser(credentialId: string, userId: string): Promise<Passkey | null> {
     const cleanId = credentialId.replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
     const paddedClean = cleanId + "=".repeat((4 - (cleanId.length % 4)) % 4);
-    return await this.db.prepare(
-      "SELECT * FROM passkeys WHERE user_id = ? AND credential_id IN (?, ?, ?)"
-    ).bind(userId, credentialId, cleanId, paddedClean).first<Passkey>();
+    return await this.db
+      .prepare("SELECT * FROM passkeys WHERE user_id = ? AND credential_id IN (?, ?, ?)")
+      .bind(userId, credentialId, cleanId, paddedClean)
+      .first<Passkey>();
   }
 
   /**
@@ -62,18 +66,21 @@ export class PasskeyModel {
    * Handles base64url padding differences defensively.
    */
   async getByIdOrCredentialId(idOrCredId: string, userId: string): Promise<Passkey | null> {
-    const direct = await this.db.prepare(
-      "SELECT * FROM passkeys WHERE (id = ? OR credential_id = ?) AND user_id = ?"
-    ).bind(idOrCredId, idOrCredId, userId).first<Passkey>();
+    const direct = await this.db
+      .prepare("SELECT * FROM passkeys WHERE (id = ? OR credential_id = ?) AND user_id = ?")
+      .bind(idOrCredId, idOrCredId, userId)
+      .first<Passkey>();
     if (direct) return direct;
 
     // Fallback: match by normalized base64url credential ID
     const userPasskeys = await this.listByUser(userId);
     const cleanId = idOrCredId.replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-    return userPasskeys.find((p) => {
-      const pClean = p.credential_id.replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
-      return p.id === idOrCredId || pClean === cleanId;
-    }) || null;
+    return (
+      userPasskeys.find((p) => {
+        const pClean = p.credential_id.replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+        return p.id === idOrCredId || pClean === cleanId;
+      }) || null
+    );
   }
 
   /**
@@ -93,22 +100,25 @@ export class PasskeyModel {
     const now = Math.floor(Date.now() / 1000);
     const transportsJson = data.transports ? JSON.stringify(data.transports) : null;
 
-    await this.db.prepare(
-      `INSERT INTO passkeys (id, user_id, name, credential_id, public_key, algorithm, sign_count, transports, aaguid, created_at, last_used_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    ).bind(
-      id,
-      data.userId,
-      data.name,
-      data.credentialId,
-      data.publicKey,
-      data.algorithm,
-      data.signCount,
-      transportsJson,
-      data.aaguid || null,
-      now,
-      null
-    ).run();
+    await this.db
+      .prepare(
+        `INSERT INTO passkeys (id, user_id, name, credential_id, public_key, algorithm, sign_count, transports, aaguid, created_at, last_used_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .bind(
+        id,
+        data.userId,
+        data.name,
+        data.credentialId,
+        data.publicKey,
+        data.algorithm,
+        data.signCount,
+        transportsJson,
+        data.aaguid || null,
+        now,
+        null,
+      )
+      .run();
 
     return {
       id,
@@ -121,7 +131,7 @@ export class PasskeyModel {
       transports: transportsJson,
       aaguid: data.aaguid || null,
       created_at: now,
-      last_used_at: null
+      last_used_at: null,
     };
   }
 
@@ -129,9 +139,10 @@ export class PasskeyModel {
    * Updates the friendly label/name of a passkey.
    */
   async updateName(id: string, userId: string, name: string): Promise<boolean> {
-    const res = await this.db.prepare(
-      "UPDATE passkeys SET name = ? WHERE id = ? AND user_id = ?"
-    ).bind(name, id, userId).run();
+    const res = await this.db
+      .prepare("UPDATE passkeys SET name = ? WHERE id = ? AND user_id = ?")
+      .bind(name, id, userId)
+      .run();
     return res.success;
   }
 
@@ -142,19 +153,23 @@ export class PasskeyModel {
    */
   async updateUsage(id: string, signCount: number, syncSiblings: boolean = true): Promise<boolean> {
     const now = Math.floor(Date.now() / 1000);
-    const res = await this.db.prepare(
-      "UPDATE passkeys SET sign_count = ?, last_used_at = ? WHERE id = ?"
-    ).bind(signCount, now, id).run();
+    const res = await this.db
+      .prepare("UPDATE passkeys SET sign_count = ?, last_used_at = ? WHERE id = ?")
+      .bind(signCount, now, id)
+      .run();
 
     if (res.success && syncSiblings && signCount > 0) {
-      await this.db.prepare(
-        `UPDATE passkeys
+      await this.db
+        .prepare(
+          `UPDATE passkeys
          SET sign_count = ?
          WHERE credential_id = (SELECT credential_id FROM passkeys WHERE id = ?)
            AND public_key = (SELECT public_key FROM passkeys WHERE id = ?)
            AND id != ?
-           AND sign_count < ?`
-      ).bind(signCount, id, id, id, signCount).run();
+           AND sign_count < ?`,
+        )
+        .bind(signCount, id, id, id, signCount)
+        .run();
     }
     return res.success;
   }
@@ -163,9 +178,7 @@ export class PasskeyModel {
    * Deletes a passkey by ID.
    */
   async delete(id: string, userId: string): Promise<boolean> {
-    const res = await this.db.prepare(
-      "DELETE FROM passkeys WHERE id = ? AND user_id = ?"
-    ).bind(id, userId).run();
+    const res = await this.db.prepare("DELETE FROM passkeys WHERE id = ? AND user_id = ?").bind(id, userId).run();
     return res.success;
   }
 
@@ -173,9 +186,10 @@ export class PasskeyModel {
    * Returns the count of passkeys registered by a user.
    */
   async countByUser(userId: string): Promise<number> {
-    const res = await this.db.prepare(
-      "SELECT COUNT(*) as count FROM passkeys WHERE user_id = ?"
-    ).bind(userId).first<{ count: number }>();
+    const res = await this.db
+      .prepare("SELECT COUNT(*) as count FROM passkeys WHERE user_id = ?")
+      .bind(userId)
+      .first<{ count: number }>();
     return res?.count || 0;
   }
 }

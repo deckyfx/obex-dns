@@ -17,20 +17,20 @@ export async function handleAdminRequest(
   env: Env,
   user: User,
   pathParts: string[],
-  ctx: ExecutionContext
+  ctx: ExecutionContext,
 ): Promise<Response> {
   switch (pathParts[2]) {
-    case 'users':
+    case "users":
       return handleAdminUsersRequest(request, env, user, pathParts, ctx);
-    case 'invite-codes':
+    case "invite-codes":
       return handleAdminInviteCodesRequest(request, env, user, pathParts);
-    case 'settings':
+    case "settings":
       return handleAdminSettingsRequest(request, env, pathParts);
-    case 'database':
+    case "database":
       return handleAdminDatabaseRequest(request, env, user, pathParts);
-    case 'distribute-filter':
+    case "distribute-filter":
       return handleAdminDistributeFilterRequest(request, env, pathParts, ctx);
-    case 'runtime':
+    case "runtime":
       return handleAdminRuntimeRequest(request, env, pathParts);
     default:
       return new Response("Not Found", { status: 404 });

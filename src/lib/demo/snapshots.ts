@@ -23,14 +23,22 @@ export function buildDemoSnapshotOverview(env?: Partial<Env>): DatabaseSnapshotO
   const rawRetention = env?.SERVERFULL_SNAPSHOT_RETENTION_DAYS;
   const parsedRetention = Number(rawRetention);
   const retentionDays =
-    rawRetention !== undefined && rawRetention !== null && String(rawRetention).trim() !== "" && Number.isFinite(parsedRetention) && parsedRetention >= 0
+    rawRetention !== undefined &&
+    rawRetention !== null &&
+    String(rawRetention).trim() !== "" &&
+    Number.isFinite(parsedRetention) &&
+    parsedRetention >= 0
       ? Math.floor(parsedRetention)
       : 7;
 
   const rawMaxCount = env?.SERVERFULL_SNAPSHOT_MAX_COUNT;
   const parsedMax = Number(rawMaxCount);
   const maxCount =
-    rawMaxCount !== undefined && rawMaxCount !== null && String(rawMaxCount).trim() !== "" && Number.isFinite(parsedMax) && parsedMax >= 1
+    rawMaxCount !== undefined &&
+    rawMaxCount !== null &&
+    String(rawMaxCount).trim() !== "" &&
+    Number.isFinite(parsedMax) &&
+    parsedMax >= 1
       ? Math.floor(parsedMax)
       : 3;
 

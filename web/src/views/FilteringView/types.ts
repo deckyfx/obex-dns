@@ -4,11 +4,7 @@ import React from "react";
 export interface FilteringViewProps {
   profileId: string;
   toasterRef?: React.RefObject<OverlayToaster | null>;
-  onQuickAction?: (
-    domain: string,
-    type: "ALLOW" | "BLOCK" | "REDIRECT",
-    recordType?: string
-  ) => void;
+  onQuickAction?: (domain: string, type: "ALLOW" | "BLOCK" | "REDIRECT", recordType?: string) => void;
 }
 
 export interface ListMetadataStats {

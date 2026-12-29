@@ -70,15 +70,15 @@ export function useServerfullRuntimeActions({
       if (reason === "windows_no_auto_restart") {
         return t(
           "system.runtime.restartDisabledWindows",
-          "Windows 计划任务脚本暂未启用退出自动拉起，请在宿主机运行 dns-worker service restart。"
+          "Windows 计划任务脚本暂未启用退出自动拉起，请在宿主机运行 dns-worker service restart。",
         );
       }
       return t(
         "system.runtime.restartDisabledUnmanaged",
-        "当前进程未由 systemd 或 Docker 自动重启策略托管，为避免断网停服已禁用网页端重启。"
+        "当前进程未由 systemd 或 Docker 自动重启策略托管，为避免断网停服已禁用网页端重启。",
       );
     },
-    [t]
+    [t],
   );
 
   const handleCheckUpdates = useCallback(async (): Promise<void> => {
@@ -122,9 +122,7 @@ export function useServerfullRuntimeActions({
         attempts += 1;
         try {
           const nextStatus = await getRuntimeStatus(false);
-          const restarted =
-            (nextStatus.startedAt && nextStatus.startedAt !== previousStartedAt) ||
-            sawConnectionDrop;
+          const restarted = (nextStatus.startedAt && nextStatus.startedAt !== previousStartedAt) || sawConnectionDrop;
 
           if (restarted) {
             if (pollTimerRef.current !== null) {
@@ -151,17 +149,14 @@ export function useServerfullRuntimeActions({
           }
           setRestarting(false);
           toasterRef?.current?.show({
-            message: t(
-              "system.runtime.restartTimeout",
-              "等待服务恢复超时，请检查宿主机服务状态或刷新页面。"
-            ),
+            message: t("system.runtime.restartTimeout", "等待服务恢复超时，请检查宿主机服务状态或刷新页面。"),
             intent: Intent.WARNING,
             icon: "warning-sign",
           });
         }
       }, RESTART_POLL_INTERVAL_MS);
     },
-    [onRefresh, t, toasterRef]
+    [onRefresh, t, toasterRef],
   );
 
   const handleConfirmRestart = useCallback(async (): Promise<void> => {

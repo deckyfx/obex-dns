@@ -22,10 +22,7 @@ export interface AnalyticsValidationFlags {
 export function hasValidClients(clients?: AnalyticsData["clients"]): boolean {
   if (!clients || clients.length === 0) return false;
   return clients.some(
-    (c) =>
-      Boolean(c.client_ip) &&
-      c.client_ip !== "[Encrypted]" &&
-      c.client_ip !== "[Decryption Failed]"
+    (c) => Boolean(c.client_ip) && c.client_ip !== "[Encrypted]" && c.client_ip !== "[Decryption Failed]",
   );
 }
 
@@ -37,12 +34,7 @@ export function hasValidClients(clients?: AnalyticsData["clients"]): boolean {
  */
 export function hasValidDomains(domains?: { domain: string; count: number }[]): boolean {
   if (!domains || domains.length === 0) return false;
-  return domains.some(
-    (d) =>
-      Boolean(d.domain) &&
-      d.domain !== "[Encrypted]" &&
-      d.domain !== "[Decryption Failed]"
-  );
+  return domains.some((d) => Boolean(d.domain) && d.domain !== "[Encrypted]" && d.domain !== "[Decryption Failed]");
 }
 
 /**
@@ -56,7 +48,7 @@ export function inspectServerAnalytics(serverAnalytics: AnalyticsData): Analytic
     serverHasValidClients: hasValidClients(serverAnalytics.clients),
     serverHasValidTopAllowed: hasValidDomains(serverAnalytics.top_allowed),
     serverHasValidTopBlocked: hasValidDomains(serverAnalytics.top_blocked),
-    serverHasDestinations: (serverAnalytics.destinations || []).length > 0
+    serverHasDestinations: (serverAnalytics.destinations || []).length > 0,
   };
 }
 
@@ -72,7 +64,7 @@ export function inspectServerAnalytics(serverAnalytics: AnalyticsData): Analytic
 export function mergeServerAnalytics(
   serverAnalytics: AnalyticsData,
   prev: AnalyticsData | null,
-  flags: AnalyticsValidationFlags
+  flags: AnalyticsValidationFlags,
 ): AnalyticsData {
   return {
     ...serverAnalytics,
@@ -80,16 +72,24 @@ export function mergeServerAnalytics(
     summary: serverAnalytics.summary || [],
     top_allowed: flags.serverHasValidTopAllowed
       ? serverAnalytics.top_allowed
-      : (prev?.top_allowed?.length ? prev.top_allowed : serverAnalytics.top_allowed || []),
+      : prev?.top_allowed?.length
+        ? prev.top_allowed
+        : serverAnalytics.top_allowed || [],
     top_blocked: flags.serverHasValidTopBlocked
       ? serverAnalytics.top_blocked
-      : (prev?.top_blocked?.length ? prev.top_blocked : serverAnalytics.top_blocked || []),
+      : prev?.top_blocked?.length
+        ? prev.top_blocked
+        : serverAnalytics.top_blocked || [],
     clients: flags.serverHasValidClients
       ? serverAnalytics.clients
-      : (prev?.clients?.length ? prev.clients : serverAnalytics.clients || []),
+      : prev?.clients?.length
+        ? prev.clients
+        : serverAnalytics.clients || [],
     destinations: flags.serverHasDestinations
       ? serverAnalytics.destinations
-      : (prev?.destinations && prev.destinations.length > 0 ? prev.destinations : [])
+      : prev?.destinations && prev.destinations.length > 0
+        ? prev.destinations
+        : [],
   };
 }
 
@@ -111,17 +111,13 @@ function sumCounts(items?: { count: number }[]): number {
 export function mergeLocalDecryptedAnalytics(
   current: AnalyticsData | null,
   freshLocal: AnalyticsData,
-  flags: AnalyticsValidationFlags
+  flags: AnalyticsValidationFlags,
 ): AnalyticsData {
   if (!current) {
     return freshLocal;
   }
 
-  const preferLocal = <T extends { count: number }>(
-    serverValid: boolean,
-    currentList: T[],
-    localList: T[]
-  ): T[] => {
+  const preferLocal = <T extends { count: number }>(serverValid: boolean, currentList: T[], localList: T[]): T[] => {
     if (localList.length === 0) return currentList;
     if (!serverValid) return localList;
     return sumCounts(localList) > sumCounts(currentList) ? localList : currentList;
@@ -129,25 +125,9 @@ export function mergeLocalDecryptedAnalytics(
 
   return {
     ...current,
-    destinations: preferLocal(
-      flags.serverHasDestinations,
-      current.destinations,
-      freshLocal.destinations
-    ),
-    top_allowed: preferLocal(
-      flags.serverHasValidTopAllowed,
-      current.top_allowed,
-      freshLocal.top_allowed
-    ),
-    top_blocked: preferLocal(
-      flags.serverHasValidTopBlocked,
-      current.top_blocked,
-      freshLocal.top_blocked
-    ),
-    clients: preferLocal(
-      flags.serverHasValidClients,
-      current.clients,
-      freshLocal.clients
-    )
+    destinations: preferLocal(flags.serverHasDestinations, current.destinations, freshLocal.destinations),
+    top_allowed: preferLocal(flags.serverHasValidTopAllowed, current.top_allowed, freshLocal.top_allowed),
+    top_blocked: preferLocal(flags.serverHasValidTopBlocked, current.top_blocked, freshLocal.top_blocked),
+    clients: preferLocal(flags.serverHasValidClients, current.clients, freshLocal.clients),
   };
 }

@@ -38,10 +38,7 @@ export const CreateProfileCard: React.FC<CreateProfileCardProps> = ({
   };
 
   return (
-    <Card
-      elevation={Elevation.TWO}
-      className="mb-6 p-4 dark:bg-gray-900 dark:border-gray-800 rounded-xl"
-    >
+    <Card elevation={Elevation.TWO} className="mb-6 p-4 dark:bg-gray-900 dark:border-gray-800 rounded-xl">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -77,19 +74,10 @@ export const CreateProfileCard: React.FC<CreateProfileCardProps> = ({
             className="whitespace-nowrap"
             disabled={!PROFILE_NAME_REGEX.test(newName.trim())}
           />
-          <Button
-            type="button"
-            variant="minimal"
-            onClick={() => setShowCreate(false)}
-            icon="cross"
-          />
+          <Button type="button" variant="minimal" onClick={() => setShowCreate(false)} icon="cross" />
         </div>
       </form>
-      {error && (
-        <div className="mt-2 text-red-500 text-xs">
-          {getErrorMessage(error)}
-        </div>
-      )}
+      {error && <div className="mt-2 text-red-500 text-xs">{getErrorMessage(error)}</div>}
     </Card>
   );
 };

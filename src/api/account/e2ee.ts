@@ -27,7 +27,7 @@ export async function handleAccountE2eeRequest(
   env: Env,
   user: User,
   pathParts: string[],
-  _ctx: ExecutionContext
+  _ctx: ExecutionContext,
 ): Promise<Response> {
   const passkeyModel = new PasskeyModel(env.DB);
   const profileModel = new ProfileModel(env.DB);
@@ -48,20 +48,22 @@ export async function handleAccountE2eeRequest(
     if (profiles.length > 0) {
       const [keyRes, wrappedRes, recRes] = await Promise.all([
         env.DB.prepare(
-          "SELECT public_key, created_at, is_active FROM user_log_keys WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?) LIMIT 1"
+          "SELECT public_key, created_at, is_active FROM user_log_keys WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?) LIMIT 1",
         )
           .bind(user.id)
           .first<{ public_key: string; created_at: number; is_active?: number }>(),
-        env.DB.prepare(`
+        env.DB.prepare(
+          `
           SELECT upwk.passkey_id 
           FROM user_passkey_wrapped_keys upwk
           JOIN passkeys pk ON upwk.passkey_id = pk.id
           WHERE pk.user_id = ?
-        `)
+        `,
+        )
           .bind(user.id)
           .all<{ passkey_id: string }>(),
         env.DB.prepare(
-          "SELECT profile_id FROM user_recovery_wrapped_keys WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?) LIMIT 1"
+          "SELECT profile_id FROM user_recovery_wrapped_keys WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?) LIMIT 1",
         )
           .bind(user.id)
           .first<{ profile_id: string }>(),
@@ -93,9 +95,7 @@ export async function handleAccountE2eeRequest(
     if (passkeyId) {
       const passkey = await passkeyModel.getByIdOrCredentialId(passkeyId, user.id);
       if (passkey) {
-        wrapped = await env.DB.prepare(
-          "SELECT encrypted_sk, iv FROM user_passkey_wrapped_keys WHERE passkey_id = ?"
-        )
+        wrapped = await env.DB.prepare("SELECT encrypted_sk, iv FROM user_passkey_wrapped_keys WHERE passkey_id = ?")
           .bind(passkey.id)
           .first<{ encrypted_sk: string; iv: string }>();
       }
@@ -103,13 +103,15 @@ export async function handleAccountE2eeRequest(
 
     if (!wrapped) {
       // Fallback: If specific passkey_id is not matched or omitted, check for any wrapped key for this user
-      wrapped = await env.DB.prepare(`
+      wrapped = await env.DB.prepare(
+        `
         SELECT upwk.encrypted_sk, upwk.iv 
         FROM user_passkey_wrapped_keys upwk
         JOIN passkeys pk ON upwk.passkey_id = pk.id
         WHERE pk.user_id = ?
         LIMIT 1
-      `)
+      `,
+      )
         .bind(user.id)
         .first<{ encrypted_sk: string; iv: string }>();
     }
@@ -127,7 +129,7 @@ export async function handleAccountE2eeRequest(
   // 3. GET /api/account/e2ee/recovery-wrapped-key
   if (subResource === "recovery-wrapped-key" && request.method === "GET") {
     const wrapped = await env.DB.prepare(
-      "SELECT encrypted_sk, iv, salt FROM user_recovery_wrapped_keys WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?) LIMIT 1"
+      "SELECT encrypted_sk, iv, salt FROM user_recovery_wrapped_keys WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?) LIMIT 1",
     )
       .bind(user.id)
       .first<{ encrypted_sk: string; iv: string; salt: string }>();
@@ -185,8 +187,8 @@ export async function handleAccountE2eeRequest(
       if (passkey && encryptedSk && iv) {
         stmts.push(
           env.DB.prepare(
-            "INSERT INTO user_passkey_wrapped_keys (passkey_id, profile_id, encrypted_sk, iv, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(passkey_id) DO UPDATE SET encrypted_sk = excluded.encrypted_sk, iv = excluded.iv, created_at = excluded.created_at"
-          ).bind(passkey.id, primaryProfileId, encryptedSk, iv, now)
+            "INSERT INTO user_passkey_wrapped_keys (passkey_id, profile_id, encrypted_sk, iv, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(passkey_id) DO UPDATE SET encrypted_sk = excluded.encrypted_sk, iv = excluded.iv, created_at = excluded.created_at",
+          ).bind(passkey.id, primaryProfileId, encryptedSk, iv, now),
         );
       }
 
@@ -194,15 +196,15 @@ export async function handleAccountE2eeRequest(
       for (const p of profiles) {
         stmts.push(
           env.DB.prepare(
-            "INSERT INTO user_log_keys (profile_id, public_key, created_at, is_active) VALUES (?, ?, ?, 1) ON CONFLICT(profile_id) DO UPDATE SET public_key = excluded.public_key, created_at = excluded.created_at, is_active = 1"
-          ).bind(p.id, publicKeyStr, now)
+            "INSERT INTO user_log_keys (profile_id, public_key, created_at, is_active) VALUES (?, ?, ?, 1) ON CONFLICT(profile_id) DO UPDATE SET public_key = excluded.public_key, created_at = excluded.created_at, is_active = 1",
+          ).bind(p.id, publicKeyStr, now),
         );
 
         if (recovery && recovery.encryptedSk && recovery.iv && recovery.salt) {
           stmts.push(
             env.DB.prepare(
-              "INSERT INTO user_recovery_wrapped_keys (profile_id, encrypted_sk, iv, salt, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(profile_id) DO UPDATE SET encrypted_sk = excluded.encrypted_sk, iv = excluded.iv, salt = excluded.salt, created_at = excluded.created_at"
-            ).bind(p.id, recovery.encryptedSk, recovery.iv, recovery.salt, now)
+              "INSERT INTO user_recovery_wrapped_keys (profile_id, encrypted_sk, iv, salt, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(profile_id) DO UPDATE SET encrypted_sk = excluded.encrypted_sk, iv = excluded.iv, salt = excluded.salt, created_at = excluded.created_at",
+            ).bind(p.id, recovery.encryptedSk, recovery.iv, recovery.salt, now),
           );
         }
       }
@@ -252,7 +254,7 @@ export async function handleAccountE2eeRequest(
 
     const now = Math.floor(Date.now() / 1000);
     await env.DB.prepare(
-      "INSERT INTO user_passkey_wrapped_keys (passkey_id, profile_id, encrypted_sk, iv, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(passkey_id) DO UPDATE SET encrypted_sk = excluded.encrypted_sk, iv = excluded.iv, created_at = excluded.created_at"
+      "INSERT INTO user_passkey_wrapped_keys (passkey_id, profile_id, encrypted_sk, iv, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(passkey_id) DO UPDATE SET encrypted_sk = excluded.encrypted_sk, iv = excluded.iv, created_at = excluded.created_at",
     )
       .bind(passkey.id, primaryProfileId, encryptedSk, iv, now)
       .run();
@@ -280,8 +282,8 @@ export async function handleAccountE2eeRequest(
     for (const p of profiles) {
       stmts.push(
         env.DB.prepare(
-          "INSERT INTO user_recovery_wrapped_keys (profile_id, encrypted_sk, iv, salt, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(profile_id) DO UPDATE SET encrypted_sk = excluded.encrypted_sk, iv = excluded.iv, salt = excluded.salt, created_at = excluded.created_at"
-        ).bind(p.id, encryptedSk, iv, salt, now)
+          "INSERT INTO user_recovery_wrapped_keys (profile_id, encrypted_sk, iv, salt, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(profile_id) DO UPDATE SET encrypted_sk = excluded.encrypted_sk, iv = excluded.iv, salt = excluded.salt, created_at = excluded.created_at",
+        ).bind(p.id, encryptedSk, iv, salt, now),
       );
     }
     if (stmts.length > 0) {
@@ -294,8 +296,10 @@ export async function handleAccountE2eeRequest(
   if (subResource === "enable" && request.method === "POST") {
     const profiles = await profileModel.listByOwner(user.id);
     await env.DB.prepare(
-      "UPDATE user_log_keys SET is_active = 1 WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?)"
-    ).bind(user.id).run();
+      "UPDATE user_log_keys SET is_active = 1 WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?)",
+    )
+      .bind(user.id)
+      .run();
 
     for (const p of profiles) {
       invalidateProfileLogKeyCache(p.id);
@@ -313,15 +317,23 @@ export async function handleAccountE2eeRequest(
     if (purge) {
       // Destructive purge explicitly requested by user
       await env.DB.batch([
-        env.DB.prepare("DELETE FROM user_log_keys WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?)").bind(user.id),
-        env.DB.prepare("DELETE FROM user_passkey_wrapped_keys WHERE passkey_id IN (SELECT id FROM passkeys WHERE user_id = ?)").bind(user.id),
-        env.DB.prepare("DELETE FROM user_recovery_wrapped_keys WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?)").bind(user.id),
+        env.DB.prepare(
+          "DELETE FROM user_log_keys WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?)",
+        ).bind(user.id),
+        env.DB.prepare(
+          "DELETE FROM user_passkey_wrapped_keys WHERE passkey_id IN (SELECT id FROM passkeys WHERE user_id = ?)",
+        ).bind(user.id),
+        env.DB.prepare(
+          "DELETE FROM user_recovery_wrapped_keys WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?)",
+        ).bind(user.id),
       ]);
     } else {
       // Non-destructive toggle off: set is_active = 0 to stop encrypting new logs while keeping keys intact!
       await env.DB.prepare(
-        "UPDATE user_log_keys SET is_active = 0 WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?)"
-      ).bind(user.id).run();
+        "UPDATE user_log_keys SET is_active = 0 WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?)",
+      )
+        .bind(user.id)
+        .run();
     }
 
     for (const p of profiles) {

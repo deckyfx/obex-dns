@@ -18,14 +18,14 @@ interface HeaderTitleContextValue {
 
 const DEFAULT_PUBLIC_STATE: HeaderTitleState = {
   title: "",
-  isVisible: false
+  isVisible: false,
 };
 
 const HeaderTitleContext = createContext<HeaderTitleContextValue>({
   headerTitle: DEFAULT_PUBLIC_STATE,
   pathname: "",
   scrollContainerEl: null,
-  setHeaderState: () => {}
+  setHeaderState: () => {},
 });
 
 export interface HeaderTitleProviderProps {
@@ -40,15 +40,11 @@ export interface HeaderTitleProviderProps {
  * Provides scroll-container context and active sticky header title state
  * shared between page views and HeaderNavbar.
  */
-export const HeaderTitleProvider: React.FC<HeaderTitleProviderProps> = ({
-  scrollContainerEl,
-  pathname,
-  children
-}) => {
+export const HeaderTitleProvider: React.FC<HeaderTitleProviderProps> = ({ scrollContainerEl, pathname, children }) => {
   const [headerState, setHeaderState] = useState<InternalHeaderTitleState>({
     pathname,
     title: "",
-    isVisible: false
+    isVisible: false,
   });
 
   const headerTitle: HeaderTitleState =
@@ -57,9 +53,7 @@ export const HeaderTitleProvider: React.FC<HeaderTitleProviderProps> = ({
       : DEFAULT_PUBLIC_STATE;
 
   return (
-    <HeaderTitleContext.Provider
-      value={{ headerTitle, pathname, scrollContainerEl, setHeaderState }}
-    >
+    <HeaderTitleContext.Provider value={{ headerTitle, pathname, scrollContainerEl, setHeaderState }}>
       {children}
     </HeaderTitleContext.Provider>
   );
@@ -81,7 +75,7 @@ export function useHeaderTitleState(): HeaderTitleState {
  * @returns Callback ref to attach to the primary heading element (or its tight wrapper).
  */
 export function useStickyHeaderTitle<T extends HTMLElement = HTMLElement>(
-  title: string | undefined
+  title: string | undefined,
 ): React.RefCallback<T> {
   const { pathname, scrollContainerEl, setHeaderState } = useContext(HeaderTitleContext);
   const [targetEl, setTargetEl] = useState<T | null>(null);
@@ -90,12 +84,10 @@ export function useStickyHeaderTitle<T extends HTMLElement = HTMLElement>(
     (node: T | null) => {
       setTargetEl(node);
       if (!node) {
-        setHeaderState((prev) =>
-          prev.pathname === pathname ? { ...prev, isVisible: false } : prev
-        );
+        setHeaderState((prev) => (prev.pathname === pathname ? { ...prev, isVisible: false } : prev));
       }
     },
-    [pathname, setHeaderState]
+    [pathname, setHeaderState],
   );
 
   useEffect(() => {
@@ -104,10 +96,7 @@ export function useStickyHeaderTitle<T extends HTMLElement = HTMLElement>(
     }
 
     const syncFromRect = (isIntersecting: boolean, headingRect: DOMRect, rootTop: number) => {
-      const hiddenAboveHeader =
-        !isIntersecting &&
-        scrollContainerEl.scrollTop > 0 &&
-        headingRect.bottom <= rootTop + 1;
+      const hiddenAboveHeader = !isIntersecting && scrollContainerEl.scrollTop > 0 && headingRect.bottom <= rootTop + 1;
       setHeaderState({ pathname, title, isVisible: hiddenAboveHeader });
     };
 
@@ -120,8 +109,8 @@ export function useStickyHeaderTitle<T extends HTMLElement = HTMLElement>(
       },
       {
         root: scrollContainerEl,
-        threshold: 0
-      }
+        threshold: 0,
+      },
     );
 
     observer.observe(targetEl);

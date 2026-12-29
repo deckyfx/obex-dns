@@ -13,16 +13,5 @@ export {
   type ParsedWirePacket,
   type DnssecValidationStatus,
 } from "./types";
-export {
-  encodeWireDomainName,
-  parseWirePacket,
-  parseEdns0,
-  buildOptRr,
-  upsertEdns0Opt,
-  getDnsTypeCode,
-} from "./wire";
-export {
-  stripDnssecRecordsForNonDoClient,
-  applyInboundDnssecResponsePolicy,
-  truncateUdpResponse,
-} from "./policy";
+export { encodeWireDomainName, parseWirePacket, parseEdns0, buildOptRr, upsertEdns0Opt, getDnsTypeCode } from "./wire";
+export { stripDnssecRecordsForNonDoClient, applyInboundDnssecResponsePolicy, truncateUdpResponse } from "./policy";

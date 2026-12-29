@@ -10,10 +10,12 @@ export const usePresetUpstreams = () => {
     getPresetUpstreams()
       .then((config) => {
         if (config && Array.isArray(config)) {
-          setPresets(config.map((item: any) => ({
-            label: t(item.label),
-            url: item.url
-          })));
+          setPresets(
+            config.map((item: any) => ({
+              label: t(item.label),
+              url: item.url,
+            })),
+          );
         }
       })
       .catch((e) => console.warn("Failed to fetch preset upstreams from API", e));
@@ -47,7 +49,7 @@ export const useLogRetentionOptions = (_isAdmin: boolean, maxRetentionDays: numb
     if (effectiveMax > 0 && !filtered.some((opt) => opt.value === effectiveMax)) {
       filtered.push({
         label: `${effectiveMax} ${t("settings.daysUnit", "天")}`,
-        value: effectiveMax
+        value: effectiveMax,
       });
       filtered.sort((a, b) => a.value - b.value);
     }
@@ -59,7 +61,7 @@ export const useLogRetentionOptions = (_isAdmin: boolean, maxRetentionDays: numb
       if (opt.value === effectiveMax && opt.value > 0) {
         return {
           ...opt,
-          label: `${opt.label} ${maxSuffix}`
+          label: `${opt.label} ${maxSuffix}`,
         };
       }
       return opt;

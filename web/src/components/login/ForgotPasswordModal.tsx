@@ -1,10 +1,7 @@
 import React from "react";
 import { Dialog, Intent, Callout } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
-import {
-  useForgotPasswordForm,
-  type AuthConfig
-} from "./useForgotPasswordForm";
+import { useForgotPasswordForm, type AuthConfig } from "./useForgotPasswordForm";
 import { ForgotPasswordUsernameStep } from "./ForgotPasswordUsernameStep";
 import { ForgotPasswordMfaStep } from "./ForgotPasswordMfaStep";
 import { ForgotPasswordNewPasswordStep } from "./ForgotPasswordNewPasswordStep";
@@ -49,7 +46,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
   initialUsername = "",
   authConfig,
   turnstileReady,
-  onSuccess
+  onSuccess,
 }) => {
   const { t } = useTranslation();
 
@@ -81,13 +78,13 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
     handlePasskeyVerify,
     handleMfaSubmit,
     handleStep3Submit,
-    handleBackToStep1
+    handleBackToStep1,
   } = useForgotPasswordForm({
     isOpen,
     initialUsername,
     authConfig,
     turnstileReady,
-    onSuccess
+    onSuccess,
   });
 
   return (
@@ -155,13 +152,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({
         )}
 
         {/* ─── Step 4: Success ─── */}
-        {step === 4 && (
-          <ForgotPasswordSuccessStep
-            username={username}
-            onClose={onClose}
-            onSuccess={onSuccess}
-          />
-        )}
+        {step === 4 && <ForgotPasswordSuccessStep username={username} onClose={onClose} onSuccess={onSuccess} />}
       </div>
     </Dialog>
   );

@@ -3,12 +3,9 @@
  * @description Cloudflare Workers D1PreparedStatement implementation for Turso / libSQL over Hrana v2.
  */
 
-import {
-  D1PreparedStatement,
-  D1Result
-} from '@cloudflare/workers-types';
-import type { TursoD1Database } from './database';
-import { fromHranaValue } from './protocol';
+import { D1PreparedStatement, D1Result } from "@cloudflare/workers-types";
+import type { TursoD1Database } from "./database";
+import { fromHranaValue } from "./protocol";
 
 /**
  * PreparedStatement implementation for Turso Hrana v2 pipeline.
@@ -24,7 +21,7 @@ export class TursoD1PreparedStatement implements D1PreparedStatement {
   }
 
   bind(...values: any[]): D1PreparedStatement {
-    this.params = values.map((v) => (typeof v === 'boolean' ? (v ? 1 : 0) : v));
+    this.params = values.map((v) => (typeof v === "boolean" ? (v ? 1 : 0) : v));
     return this as unknown as D1PreparedStatement;
   }
 
@@ -71,8 +68,8 @@ export class TursoD1PreparedStatement implements D1PreparedStatement {
           rows_written: result.affected_row_count || 0,
           last_row_id: result.last_insert_rowid ? Number(result.last_insert_rowid) : 0,
           changed_db: (result.affected_row_count || 0) > 0,
-          changes: result.affected_row_count || 0
-        }
+          changes: result.affected_row_count || 0,
+        },
       };
     } catch (err: any) {
       console.warn(`[Turso D1] Query error in all(): ${err.message}\nSQL: ${this.sql}`);
@@ -96,8 +93,8 @@ export class TursoD1PreparedStatement implements D1PreparedStatement {
           rows_written: changes,
           last_row_id: lastRowId,
           changed_db: changes > 0,
-          changes
-        }
+          changes,
+        },
       };
     } catch (err: any) {
       console.warn(`[Turso D1] Query error in run(): ${err.message}\nSQL: ${this.sql}`);

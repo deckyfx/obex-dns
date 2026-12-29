@@ -4,13 +4,8 @@
  * and boundary updates for per-profile incremental synchronization.
  */
 
-import { getDatabase } from '../database';
-import type {
-  GetWatermarkPayload,
-  SqliteDatabase,
-  SyncWatermarkRow,
-  UpdateWatermarkBoundsPayload,
-} from '../types';
+import { getDatabase } from "../database";
+import type { GetWatermarkPayload, SqliteDatabase, SyncWatermarkRow, UpdateWatermarkBoundsPayload } from "../types";
 
 /**
  * Advances a profile's watermark boundaries and persisted row count after a batch insert
@@ -22,11 +17,11 @@ export function advanceWatermarkAfterBatch(
   batchMinTime: number,
   batchMaxTime: number,
   opfsPersistedCount: number,
-  now: number
+  now: number,
 ): void {
   const existing = db.selectObject(
-    'SELECT latest_timestamp, earliest_timestamp, total_synced_count FROM sync_watermarks WHERE profile_id = ?;',
-    [profileId]
+    "SELECT latest_timestamp, earliest_timestamp, total_synced_count FROM sync_watermarks WHERE profile_id = ?;",
+    [profileId],
   ) as Partial<SyncWatermarkRow> | undefined;
 
   if (existing && existing.latest_timestamp !== undefined && existing.earliest_timestamp !== undefined) {
@@ -62,14 +57,14 @@ export function advanceWatermarkAfterBatch(
 export function handleGetWatermark(payload: GetWatermarkPayload): SyncWatermarkRow | null {
   const db = getDatabase();
   const row = db.selectObject(
-    'SELECT latest_timestamp, earliest_timestamp, last_synced_at, total_synced_count FROM sync_watermarks WHERE profile_id = ?;',
-    [payload.profileId]
+    "SELECT latest_timestamp, earliest_timestamp, last_synced_at, total_synced_count FROM sync_watermarks WHERE profile_id = ?;",
+    [payload.profileId],
   ) as unknown as SyncWatermarkRow | undefined;
 
   // Cross-check with actual logs in local_logs to ensure watermark never falsely claims historical coverage
   const actualBounds = db.selectObject(
-    'SELECT MIN(timestamp) as min_ts, MAX(timestamp) as max_ts, COUNT(*) as cnt FROM local_logs WHERE profile_id = ?;',
-    [payload.profileId]
+    "SELECT MIN(timestamp) as min_ts, MAX(timestamp) as max_ts, COUNT(*) as cnt FROM local_logs WHERE profile_id = ?;",
+    [payload.profileId],
   ) as { min_ts: number | null; max_ts: number | null; cnt: number } | undefined;
 
   if (!row) {
@@ -78,7 +73,7 @@ export function handleGetWatermark(payload: GetWatermarkPayload): SyncWatermarkR
         latest_timestamp: actualBounds.max_ts,
         earliest_timestamp: actualBounds.min_ts,
         last_synced_at: Math.floor(Date.now() / 1000),
-        total_synced_count: actualBounds.cnt
+        total_synced_count: actualBounds.cnt,
       };
     }
     return null;
@@ -93,7 +88,7 @@ export function handleGetWatermark(payload: GetWatermarkPayload): SyncWatermarkR
       ...row,
       earliest_timestamp: reconciledEarliest,
       latest_timestamp: reconciledLatest,
-      total_synced_count: Math.max(row.total_synced_count || 0, actualBounds.cnt)
+      total_synced_count: Math.max(row.total_synced_count || 0, actualBounds.cnt),
     };
   }
 
@@ -113,8 +108,8 @@ export function handleUpdateWatermarkBounds(payload: UpdateWatermarkBoundsPayloa
   const now = Math.floor(Date.now() / 1000);
 
   const existing = db.selectObject(
-    'SELECT latest_timestamp, earliest_timestamp, total_synced_count FROM sync_watermarks WHERE profile_id = ?;',
-    [profileId]
+    "SELECT latest_timestamp, earliest_timestamp, total_synced_count FROM sync_watermarks WHERE profile_id = ?;",
+    [profileId],
   ) as Partial<SyncWatermarkRow> | undefined;
 
   if (existing && existing.latest_timestamp !== undefined && existing.earliest_timestamp !== undefined) {
@@ -127,7 +122,7 @@ export function handleUpdateWatermarkBounds(payload: UpdateWatermarkBoundsPayloa
         SET latest_timestamp = ?, earliest_timestamp = ?, last_synced_at = ?
         WHERE profile_id = ?;
       `,
-      bind: [newLatest, newEarliest, now, profileId]
+      bind: [newLatest, newEarliest, now, profileId],
     });
   } else {
     db.exec({
@@ -135,7 +130,7 @@ export function handleUpdateWatermarkBounds(payload: UpdateWatermarkBoundsPayloa
         INSERT INTO sync_watermarks (profile_id, latest_timestamp, earliest_timestamp, last_synced_at, total_synced_count)
         VALUES (?, ?, ?, ?, 0);
       `,
-      bind: [profileId, end, start, now]
+      bind: [profileId, end, start, now],
     });
   }
 

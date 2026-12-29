@@ -101,15 +101,13 @@ export const useImportProfile = (onRefresh?: () => void) => {
       const fileVersion = typeof data.version === "number" ? data.version : 1;
       if (fileVersion > CURRENT_PROFILE_SCHEMA_VERSION) {
         console.warn(
-          `[ProfileImport] File version (${fileVersion}) is newer than supported version (${CURRENT_PROFILE_SCHEMA_VERSION}). Proceeding with backward-compatible import.`
+          `[ProfileImport] File version (${fileVersion}) is newer than supported version (${CURRENT_PROFILE_SCHEMA_VERSION}). Proceeding with backward-compatible import.`,
         );
       }
 
       // Fetch existing profiles to avoid duplicate name conflicts
       const existingProfiles = await getProfiles().catch(() => []);
-      const existingNames = new Set(
-        existingProfiles.map((p) => p.name.trim().toLowerCase())
-      );
+      const existingNames = new Set(existingProfiles.map((p) => p.name.trim().toLowerCase()));
 
       // Sanitize base name to match allowed charset
       let baseName = String(data.name).trim();
@@ -254,7 +252,10 @@ export const useImportProfile = (onRefresh?: () => void) => {
             rawUrl = rec.download_url.trim();
           } else {
             for (const val of Object.values(rec)) {
-              if (typeof val === "string" && (val.startsWith("http://") || val.startsWith("https://") || val.startsWith("//"))) {
+              if (
+                typeof val === "string" &&
+                (val.startsWith("http://") || val.startsWith("https://") || val.startsWith("//"))
+              ) {
                 rawUrl = val.trim();
                 break;
               }
@@ -321,13 +322,17 @@ export const useImportProfile = (onRefresh?: () => void) => {
       if (rawMsg.startsWith("Profile limit exceeded")) {
         const match = rawMsg.match(/\(max (\d+)\)/);
         const maxVal = match ? match[1] : "10";
-        alert(t("common.profileLimitExceeded", { max: maxVal, defaultValue: `Profile limit exceeded (max ${maxVal})` }));
+        alert(
+          t("common.profileLimitExceeded", { max: maxVal, defaultValue: `Profile limit exceeded (max ${maxVal})` }),
+        );
       } else if (rawMsg === "The profile name already exists") {
         alert(t("common.profileNameExists", "该配置名称已存在"));
       } else if (rawMsg === "Invalid Profile Name format") {
         alert(t("common.profileNameFormatError", "配置名称格式不正确"));
       } else {
-        alert(rawMsg ? `${t("common.importError", "配置导入失败")}: ${rawMsg}` : t("common.importError", "配置导入失败"));
+        alert(
+          rawMsg ? `${t("common.importError", "配置导入失败")}: ${rawMsg}` : t("common.importError", "配置导入失败"),
+        );
       }
     } finally {
       setImporting(false);

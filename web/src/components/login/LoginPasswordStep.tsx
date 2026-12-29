@@ -40,7 +40,7 @@ export const LoginPasswordStep: React.FC<LoginPasswordStepProps> = ({
   onSubmit,
   keepLoggedIn,
   setKeepLoggedIn,
-  optionalSessionExpirationDays
+  optionalSessionExpirationDays,
 }) => {
   const [showPassword, setShowPassword] = React.useState(false);
   const { t } = useTranslation();
@@ -48,13 +48,7 @@ export const LoginPasswordStep: React.FC<LoginPasswordStepProps> = ({
   const renderPasswordRightElement = (): React.JSX.Element => {
     return (
       <div className="flex items-center">
-        {password && (
-          <Button
-            minimal={true}
-            icon="cross"
-            onClick={() => setPassword("")}
-          />
-        )}
+        {password && <Button minimal={true} icon="cross" onClick={() => setPassword("")} />}
         <Button
           minimal={true}
           icon={showPassword ? "eye-open" : "eye-off"}
@@ -76,9 +70,7 @@ export const LoginPasswordStep: React.FC<LoginPasswordStepProps> = ({
           size="large"
           className="rounded-xl"
           value={password}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-            setPassword(e.target.value)
-          }
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
           rightElement={renderPasswordRightElement()}
           autoFocus
           required
@@ -89,7 +81,7 @@ export const LoginPasswordStep: React.FC<LoginPasswordStepProps> = ({
         checked={keepLoggedIn}
         onChange={(e) => setKeepLoggedIn(e.currentTarget.checked)}
         label={t("auth.keepLoggedIn", "Keep me logged in for {{days}} days", {
-          days: optionalSessionExpirationDays
+          days: optionalSessionExpirationDays,
         })}
         className="mt-4 text-left"
       />

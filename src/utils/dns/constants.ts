@@ -40,12 +40,12 @@ export const DNS_TYPES: Record<number, string> = {
   255: "ANY",
   256: "URI",
   257: "CAA",
-  32769: "DLV"
+  32769: "DLV",
 };
 
 /**
  * Dictionary mapping DNS record type strings to their numeric codes.
  */
 export const DNS_TYPE_TO_CODE: Record<string, number> = Object.fromEntries(
-  Object.entries(DNS_TYPES).map(([code, name]) => [name, Number(code)])
+  Object.entries(DNS_TYPES).map(([code, name]) => [name, Number(code)]),
 );

@@ -18,7 +18,7 @@ import {
   adguardMemoryMap,
   PROFILE_CACHE_KEY_PREFIX,
   LIST_BLOOM_CACHE_KEY_PREFIX,
-  type ListEnsembleMeta
+  type ListEnsembleMeta,
 } from "./cache";
 import { detectServerfullMode } from "../router/runtimeConfig";
 import { DEFAULT_FAIL_OPEN_UPSTREAM } from "../constants/presets";
@@ -67,7 +67,7 @@ async function loadFilterEnsemble(
   listMeta: readonly ListEnsembleMeta[],
   context: Context,
   cache: Cache | null,
-  bloomMemTtl: number
+  bloomMemTtl: number,
 ): Promise<{
   entries: FilterEnsembleEntry[];
   loadedFromDb: boolean;
@@ -84,9 +84,7 @@ async function loadFilterEnsemble(
   let hasUnsupportedVersion = false;
   let estimatedBytes = 0;
   let listBloomModel: ListBloomModel | null = null;
-  const maxEnsembleBytes = detectServerfullMode(env)
-    ? SERVERFULL_MAX_ENSEMBLE_BYTES
-    : WORKERS_MAX_ENSEMBLE_BYTES;
+  const maxEnsembleBytes = detectServerfullMode(env) ? SERVERFULL_MAX_ENSEMBLE_BYTES : WORKERS_MAX_ENSEMBLE_BYTES;
 
   // Load sequentially so compressed + inflated buffers are not held for all lists simultaneously.
   for (let i = 0; i < listMeta.length; i++) {
@@ -159,16 +157,14 @@ async function loadFilterEnsemble(
             // Incompatible BLMZ format version (e.g., v2 awaiting v3 rebuild); cooldown prevents query storms.
             unsupportedBloomCooldownMap.set(meta.url, nowMs);
             hasUnsupportedVersion = true;
-            console.warn(
-              `[Config] Incompatible bloom format for ${meta.label}; cooling down until list re-syncs.`
-            );
+            console.warn(`[Config] Incompatible bloom format for ${meta.label}; cooling down until list re-syncs.`);
             continue;
           }
           const rawBytes = ((dims.size + 31) >>> 5) * 4;
           if (estimatedBytes + rawBytes > maxEnsembleBytes) {
             budgetExceeded = true;
             console.warn(
-              `[Config] Filter Ensemble memory budget exceeded (${Math.round((estimatedBytes + rawBytes) / 1048576)} MiB > ${Math.round(maxEnsembleBytes / 1048576)} MiB) at ${meta.label}; falling back to merged bloom until lists re-sync dynamically.`
+              `[Config] Filter Ensemble memory budget exceeded (${Math.round((estimatedBytes + rawBytes) / 1048576)} MiB > ${Math.round(maxEnsembleBytes / 1048576)} MiB) at ${meta.label}; falling back to merged bloom until lists re-sync dynamically.`,
             );
             break;
           }
@@ -184,8 +180,8 @@ async function loadFilterEnsemble(
                     "Content-Type": "application/octet-stream",
                     "Cache-Control": "public, max-age=86400",
                   },
-                })
-              )
+                }),
+              ),
             );
           }
         }
@@ -193,9 +189,7 @@ async function loadFilterEnsemble(
         if (isUnsupportedVersionError(err)) {
           unsupportedBloomCooldownMap.set(meta.url, nowMs);
           hasUnsupportedVersion = true;
-          console.warn(
-            `[Config] Incompatible bloom version for ${meta.label}; cooling down until list re-syncs.`
-          );
+          console.warn(`[Config] Incompatible bloom version for ${meta.label}; cooling down until list re-syncs.`);
         } else {
           failed = true;
           console.warn(`[Config] Failed to load global bloom for ${meta.label}:`, err);
@@ -224,7 +218,7 @@ async function loadFilterEnsemble(
 function getWarmEnsembleFromMemory(
   listMeta: readonly ListEnsembleMeta[],
   nowMs: number,
-  bloomMemTtl: number
+  bloomMemTtl: number,
 ): FilterEnsembleEntry[] | null {
   const entries: FilterEnsembleEntry[] = [];
   for (let i = 0; i < listMeta.length; i++) {
@@ -249,13 +243,13 @@ export const pipelineConfig = {
     const { profileId, env, ctx } = context;
 
     // Fast-path: Default profile or emergency fail-open recovery after DB lookup failure
-    if (profileId === 'default' || context.isEmergencyFallback) {
+    if (profileId === "default" || context.isEmergencyFallback) {
       const failOpenUpstream = env.FAIL_OPEN_UPSTREAM || DEFAULT_FAIL_OPEN_UPSTREAM;
       const defaultSettings: ProfileSettings = {
         upstream: [failOpenUpstream],
         default_policy: "ALLOW",
         log_retention_days: 0,
-        ecs: { enabled: true, use_client_ip: true }
+        ecs: { enabled: true, use_client_ip: true },
       };
       return { settings: defaultSettings, rules: [], bloom: undefined, exactBloom: undefined, adguard: undefined };
     }
@@ -265,14 +259,12 @@ export const pipelineConfig = {
     const inMemExact = exactBloomMemoryMap.get(profileId);
     const inMemAdguard = adguardMemoryMap.get(profileId);
     const cachedConfig = configCache.get(profileId);
-    
+
     const nowMs = Date.now();
     const bloomMemTtl = Number(env.BLOOM_MEM_TTL) || 600000;
     const configuredMemTtl = Number(env.CONFIG_MEM_TTL) || 300000;
-    const configMemTtl = Number.isFinite(configuredMemTtl) && configuredMemTtl > 0
-      ? configuredMemTtl
-      : 300000;
-    if (cachedConfig && (nowMs - (cachedConfig.timestamp || 0) < configMemTtl)) {
+    const configMemTtl = Number.isFinite(configuredMemTtl) && configuredMemTtl > 0 ? configuredMemTtl : 300000;
+    if (cachedConfig && nowMs - (cachedConfig.timestamp || 0) < configMemTtl) {
       const hasEnsembleMeta = Array.isArray(cachedConfig.listEnsemble) && cachedConfig.listEnsemble.length > 0;
       if (hasEnsembleMeta) {
         const warmEnsemble = getWarmEnsembleFromMemory(cachedConfig.listEnsemble!, nowMs, bloomMemTtl);
@@ -282,12 +274,12 @@ export const pipelineConfig = {
             validAdguard = new AdGuardProfileEngine(cachedConfig.adguard);
             adguardMemoryMap.set(profileId, { engine: validAdguard, ts: nowMs });
           }
-          track('load_config_l1_mem');
+          track("load_config_l1_mem");
           return { ...cachedConfig, ensemble: warmEnsemble, adguard: validAdguard };
         }
       } else {
-        const validBloom = (inMem && nowMs - inMem.ts < bloomMemTtl) ? inMem.bloom : undefined;
-        const validExactBloom = (inMemExact && nowMs - inMemExact.ts < bloomMemTtl) ? inMemExact.bloom : undefined;
+        const validBloom = inMem && nowMs - inMem.ts < bloomMemTtl ? inMem.bloom : undefined;
+        const validExactBloom = inMemExact && nowMs - inMemExact.ts < bloomMemTtl ? inMemExact.bloom : undefined;
         // 若该配置标记包含任一 Bloom，但内存中对应 Bloom 已过期缺失，继续向下恢复
         if ((!cachedConfig.hasBloom || validBloom) && (!cachedConfig.hasExactBloom || validExactBloom)) {
           let validAdguard = inMemAdguard?.engine;
@@ -295,7 +287,7 @@ export const pipelineConfig = {
             validAdguard = new AdGuardProfileEngine(cachedConfig.adguard);
             adguardMemoryMap.set(profileId, { engine: validAdguard, ts: nowMs });
           }
-          track('load_config_l1_mem');
+          track("load_config_l1_mem");
           return { ...cachedConfig, bloom: validBloom, exactBloom: validExactBloom, adguard: validAdguard };
         }
       }
@@ -306,19 +298,19 @@ export const pipelineConfig = {
     const profileCacheKey = `${PROFILE_CACHE_KEY_PREFIX}:${profileId}`;
     const bloomInternalUrl = cacheUtils.generateCacheUrl(`bloom-bin:${profileId}`);
     const exactBloomInternalUrl = cacheUtils.generateCacheUrl(`bloom-exact-bin:${profileId}`);
-    
+
     let apiCached = cache ? await cacheUtils.get<any>(cache, profileCacheKey) : null;
     let bloom: BloomFilter | undefined;
     let exactBloom: BloomFilter | undefined;
     let adguardEngine: AdGuardProfileEngine | undefined;
 
     if (apiCached) {
-      track('load_config_l2_cache');
+      track("load_config_l2_cache");
       const hasCachedEnsemble = Array.isArray(apiCached.listEnsemble) && apiCached.listEnsemble.length > 0;
       if (hasCachedEnsemble) {
         const ensembleResult = await loadFilterEnsemble(apiCached.listEnsemble, context, cache, bloomMemTtl);
         if (ensembleResult.loadedFromDb) {
-          track('load_bloom_d1_fallback');
+          track("load_bloom_d1_fallback");
         }
         if (!ensembleResult.budgetExceeded && ensembleResult.entries.length > 0) {
           if (inMemAdguard) {
@@ -338,7 +330,7 @@ export const pipelineConfig = {
         try {
           const bloomRes = await cache.match(bloomInternalUrl);
           if (bloomRes) {
-            track('load_bloom_l2_cache');
+            track("load_bloom_l2_cache");
             const buffer = await bloomRes.arrayBuffer();
             bloom = BloomFilter.fromUint8Array(new Uint8Array(buffer));
             bloomMemoryMap.set(profileId, { bloom, ts: Date.now() });
@@ -369,7 +361,7 @@ export const pipelineConfig = {
           const bloomModel = new ProfileBloomModel(env.DB);
           const buffer = await bloomModel.getProfileBloom(profileId);
           if (buffer) {
-            track('load_bloom_d1_fallback');
+            track("load_bloom_d1_fallback");
             bloom = BloomFilter.fromUint8Array(new Uint8Array(buffer));
             bloomMemoryMap.set(profileId, { bloom, ts: Date.now() });
             if (cache) {
@@ -377,8 +369,8 @@ export const pipelineConfig = {
                 headers: {
                   "Content-Type": "application/octet-stream",
                   "Cache-Control": "public, max-age=86400",
-                  "Cache-Tag": `bloom-${profileId}`
-                }
+                  "Cache-Tag": `bloom-${profileId}`,
+                },
               });
               ctx.waitUntil(cache.put(bloomInternalUrl, bloomRes));
             }
@@ -400,8 +392,8 @@ export const pipelineConfig = {
                 headers: {
                   "Content-Type": "application/octet-stream",
                   "Cache-Control": "public, max-age=86400",
-                  "Cache-Tag": `bloom-${profileId}`
-                }
+                  "Cache-Tag": `bloom-${profileId}`,
+                },
               });
               ctx.waitUntil(cache.put(exactBloomInternalUrl, exactRes));
             }
@@ -417,7 +409,7 @@ export const pipelineConfig = {
         adguardEngine = new AdGuardProfileEngine(apiCached.adguard);
         adguardMemoryMap.set(profileId, { engine: adguardEngine, ts: Date.now() });
       }
-      
+
       configCache.set(profileId, { ...apiCached, timestamp: Date.now() });
       return { ...apiCached, bloom, exactBloom, adguard: adguardEngine };
     }
@@ -428,7 +420,8 @@ export const pipelineConfig = {
       const ruleModel = new RuleModel(env.DB);
       const bloomModel = new ProfileBloomModel(env.DB);
       const adguardModel = new AdguardRulesModel(env.DB);
-      const hasExactStore = typeof (env.DB as unknown as { verifyExactRuleHit?: unknown })?.verifyExactRuleHit === 'function';
+      const hasExactStore =
+        typeof (env.DB as unknown as { verifyExactRuleHit?: unknown })?.verifyExactRuleHit === "function";
 
       // 并发从 D1 读取配置、规则、订阅列表元数据及 AdGuard 扩展规则
       let bloomLoadFailed = false;
@@ -442,7 +435,7 @@ export const pipelineConfig = {
           console.error("[Config] D1 AdGuard rules loading failed:", e);
           return null;
         }),
-        new ListModel(env.DB).getLists(profileId).catch(() => [])
+        new ListModel(env.DB).getLists(profileId).catch(() => []),
       ]);
 
       if (!profile) {
@@ -456,7 +449,7 @@ export const pipelineConfig = {
           upstream: [failOpenUpstream],
           default_policy: "ALLOW",
           log_retention_days: 0,
-          ecs: { enabled: true, use_client_ip: true }
+          ecs: { enabled: true, use_client_ip: true },
         };
         return { settings: fallbackSettings, rules: [], bloom: undefined, exactBloom: undefined, adguard: undefined };
       }
@@ -475,9 +468,7 @@ export const pipelineConfig = {
           if (seenCanonicalUrls.has(canonical)) continue;
           seenCanonicalUrls.add(canonical);
           const hasSubdomainRules =
-            typeof item.metadata?.subdomain_rules === "number"
-              ? item.metadata.subdomain_rules > 0
-              : true;
+            typeof item.metadata?.subdomain_rules === "number" ? item.metadata.subdomain_rules > 0 : true;
           ensembleMeta.push({
             url: canonical,
             label: extractListFilename(canonical),
@@ -506,7 +497,7 @@ export const pipelineConfig = {
         if (!ensembleBudgetExceeded && ensembleResult.entries.length > 0) {
           ensemble = ensembleResult.entries;
           if (ensembleResult.loadedFromDb) {
-            track('load_bloom_l3_d1');
+            track("load_bloom_l3_d1");
           }
         }
       }
@@ -539,28 +530,37 @@ export const pipelineConfig = {
       // 处理子域布隆过滤器并写入 L2 Cache API (legacy fallback only)
       if (buffer) {
         try {
-          track('load_bloom_l3_d1');
+          track("load_bloom_l3_d1");
           const uint8 = new Uint8Array(buffer);
           if (!BloomFilter.readHeaderDimensions(uint8)) {
             unsupportedBloomCooldownMap.set(legacySubKey, nowMs);
-            console.warn(`[Config] Incompatible legacy profile bloom format for ${profileId}; cooling down until re-sync.`);
+            console.warn(
+              `[Config] Incompatible legacy profile bloom format for ${profileId}; cooling down until re-sync.`,
+            );
             buffer = null;
           } else {
             bloom = BloomFilter.fromUint8Array(uint8);
             if (cache) {
-              ctx.waitUntil(cache.put(bloomInternalUrl, new Response(uint8, {
-                headers: {
-                  'Content-Type': 'application/octet-stream',
-                  'Cache-Control': 'public, max-age=604800',
-                  'Cache-Tag': `bloom-${profileId}`
-                }
-              })));
+              ctx.waitUntil(
+                cache.put(
+                  bloomInternalUrl,
+                  new Response(uint8, {
+                    headers: {
+                      "Content-Type": "application/octet-stream",
+                      "Cache-Control": "public, max-age=604800",
+                      "Cache-Tag": `bloom-${profileId}`,
+                    },
+                  }),
+                ),
+              );
             }
           }
         } catch (err) {
           if (isUnsupportedVersionError(err)) {
             unsupportedBloomCooldownMap.set(legacySubKey, nowMs);
-            console.warn(`[Config] Incompatible legacy profile bloom version for ${profileId}; cooling down until re-sync.`);
+            console.warn(
+              `[Config] Incompatible legacy profile bloom version for ${profileId}; cooling down until re-sync.`,
+            );
           } else {
             bloomLoadFailed = true;
             console.error("[Config] Legacy profile Bloom parse failed:", err);
@@ -574,24 +574,33 @@ export const pipelineConfig = {
           const exactUint8 = new Uint8Array(exactBuffer);
           if (!BloomFilter.readHeaderDimensions(exactUint8)) {
             unsupportedBloomCooldownMap.set(legacyExactKey, nowMs);
-            console.warn(`[Config] Incompatible legacy exact bloom format for ${profileId}; cooling down until re-sync.`);
+            console.warn(
+              `[Config] Incompatible legacy exact bloom format for ${profileId}; cooling down until re-sync.`,
+            );
             exactBuffer = null;
           } else {
             exactBloom = BloomFilter.fromUint8Array(exactUint8);
             if (cache) {
-              ctx.waitUntil(cache.put(exactBloomInternalUrl, new Response(exactUint8, {
-                headers: {
-                  'Content-Type': 'application/octet-stream',
-                  'Cache-Control': 'public, max-age=604800',
-                  'Cache-Tag': `bloom-${profileId}`
-                }
-              })));
+              ctx.waitUntil(
+                cache.put(
+                  exactBloomInternalUrl,
+                  new Response(exactUint8, {
+                    headers: {
+                      "Content-Type": "application/octet-stream",
+                      "Cache-Control": "public, max-age=604800",
+                      "Cache-Tag": `bloom-${profileId}`,
+                    },
+                  }),
+                ),
+              );
             }
           }
         } catch (err) {
           if (isUnsupportedVersionError(err)) {
             unsupportedBloomCooldownMap.set(legacyExactKey, nowMs);
-            console.warn(`[Config] Incompatible legacy exact bloom version for ${profileId}; cooling down until re-sync.`);
+            console.warn(
+              `[Config] Incompatible legacy exact bloom version for ${profileId}; cooling down until re-sync.`,
+            );
           } else {
             exactBloomLoadFailed = true;
             console.warn("[Config] Legacy exact Bloom parse failed:", err);
@@ -634,8 +643,8 @@ export const pipelineConfig = {
               headers: {
                 "Content-Type": "application/octet-stream",
                 "Cache-Control": "public, max-age=86400",
-                "Cache-Tag": `bloom-${profileId}`
-              }
+                "Cache-Tag": `bloom-${profileId}`,
+              },
             });
             ctx.waitUntil(cache.put(bloomInternalUrl, bloomRes));
           }
@@ -644,19 +653,19 @@ export const pipelineConfig = {
               headers: {
                 "Content-Type": "application/octet-stream",
                 "Cache-Control": "public, max-age=86400",
-                "Cache-Tag": `bloom-${profileId}`
-              }
+                "Cache-Tag": `bloom-${profileId}`,
+              },
             });
             ctx.waitUntil(cache.put(exactBloomInternalUrl, exactRes));
           }
         }
       }
-      
-      track('load_config_full_sync');
+
+      track("load_config_full_sync");
       return { ...config, bloom, exactBloom, ensemble, adguard: adguardEngine };
     } catch (e: any) {
       console.warn(`[Config] D1 profile fetch failed for ${profileId}:`, e?.message || e);
-      
+
       // 容灾模式 1: Stale-While-Error (使用过期的 L1 缓存)
       if (cachedConfig) {
         console.warn(`[Config] Serving stale config from memory for profile ${profileId}`);
@@ -670,9 +679,9 @@ export const pipelineConfig = {
         upstream: [failOpenUpstream],
         default_policy: "ALLOW",
         log_retention_days: 0,
-        ecs: { enabled: true, use_client_ip: true }
+        ecs: { enabled: true, use_client_ip: true },
       };
       return { settings: fallbackSettings, rules: [], bloom: undefined, exactBloom: undefined, adguard: undefined };
     }
-  }
+  },
 };

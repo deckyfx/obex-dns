@@ -54,9 +54,11 @@ export class SystemSettingsModel {
    */
   private async ensureTable(): Promise<void> {
     try {
-      await this.db.prepare(
-        "CREATE TABLE IF NOT EXISTS system_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)"
-      ).run();
+      await this.db
+        .prepare(
+          "CREATE TABLE IF NOT EXISTS system_settings (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)",
+        )
+        .run();
     } catch (e) {
       console.warn("[SystemSettingsModel] Failed to ensure system_settings table:", e);
     }
@@ -69,7 +71,9 @@ export class SystemSettingsModel {
    */
   async getAll(): Promise<Record<string, string>> {
     try {
-      const { results } = await this.db.prepare("SELECT key, value FROM system_settings").all<{ key: string; value: string }>();
+      const { results } = await this.db
+        .prepare("SELECT key, value FROM system_settings")
+        .all<{ key: string; value: string }>();
       const settings: Record<string, string> = {};
       const expiresAt = Date.now() + CACHE_TTL_MS;
       for (const row of results) {
@@ -107,7 +111,10 @@ export class SystemSettingsModel {
     }
 
     try {
-      const res = await this.db.prepare("SELECT value FROM system_settings WHERE key = ?").bind(key).first<{ value: string }>();
+      const res = await this.db
+        .prepare("SELECT value FROM system_settings WHERE key = ?")
+        .bind(key)
+        .first<{ value: string }>();
       const val = res ? res.value : null;
       MEMORY_CACHE.set(key, { value: val, expiresAt: Date.now() + CACHE_TTL_MS });
       return val;
@@ -133,9 +140,12 @@ export class SystemSettingsModel {
   async set(key: string, value: string): Promise<boolean> {
     const now = Math.floor(Date.now() / 1000);
     try {
-      const result = await this.db.prepare(
-        "INSERT INTO system_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
-      ).bind(key, value, now).run();
+      const result = await this.db
+        .prepare(
+          "INSERT INTO system_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+        )
+        .bind(key, value, now)
+        .run();
 
       if (result.success) {
         MEMORY_CACHE.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
@@ -145,9 +155,12 @@ export class SystemSettingsModel {
       const errorMsg = e instanceof Error ? e.message : String(e);
       if (errorMsg.includes("no such table")) {
         await this.ensureTable();
-        const retryResult = await this.db.prepare(
-          "INSERT INTO system_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at"
-        ).bind(key, value, now).run();
+        const retryResult = await this.db
+          .prepare(
+            "INSERT INTO system_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+          )
+          .bind(key, value, now)
+          .run();
         if (retryResult.success) {
           MEMORY_CACHE.set(key, { value, expiresAt: Date.now() + CACHE_TTL_MS });
         }
@@ -166,7 +179,11 @@ export class SystemSettingsModel {
   async setMany(settings: Record<string, string>): Promise<boolean> {
     const now = Math.floor(Date.now() / 1000);
     const stmts = Object.entries(settings).map(([key, value]) =>
-      this.db.prepare("INSERT INTO system_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at").bind(key, String(value), now)
+      this.db
+        .prepare(
+          "INSERT INTO system_settings (key, value, updated_at) VALUES (?, ?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+        )
+        .bind(key, String(value), now),
     );
     try {
       if (stmts.length > 0) {
@@ -201,9 +218,7 @@ export class SystemSettingsModel {
    */
   async deleteMany(keys: string[]): Promise<boolean> {
     if (keys.length === 0) return true;
-    const stmts = keys.map((key) =>
-      this.db.prepare("DELETE FROM system_settings WHERE key = ?").bind(key)
-    );
+    const stmts = keys.map((key) => this.db.prepare("DELETE FROM system_settings WHERE key = ?").bind(key));
     try {
       await this.db.batch(stmts);
     } catch (e: unknown) {

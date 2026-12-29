@@ -3,11 +3,7 @@
  * @description Deterministic synthetic analytics and ISP telemetry generators for Demo Mode.
  */
 
-import {
-  DEFAULT_DEMO_DOMAIN,
-  DEMO_CLIENT_POOL,
-  DEMO_TRAFFIC_TEMPLATES,
-} from "./fixtures";
+import { DEFAULT_DEMO_DOMAIN, DEMO_CLIENT_POOL, DEMO_TRAFFIC_TEMPLATES } from "./fixtures";
 
 export interface DemoAnalyticsQueryOptions {
   profileId: string;
@@ -67,15 +63,11 @@ function distributeByWeight<T>(items: readonly T[], total: number, weights: read
  * Dynamically generates continuous, mathematically consistent Demo Mode `/stats` analytics
  * for any requested time window, profile, or Access Point filter.
  */
-export function buildDemoAnalyticsPayload(
-  options: DemoAnalyticsQueryOptions
-): DemoAnalyticsResultPayload {
+export function buildDemoAnalyticsPayload(options: DemoAnalyticsQueryOptions): DemoAnalyticsResultPayload {
   const maxEpochSec = 8_640_000_000;
   const rawUntil = Number.isFinite(options.until) ? Math.floor(options.until) : Math.floor(Date.now() / 1000);
   const safeUntil = Math.max(0, Math.min(maxEpochSec, rawUntil));
-  const rawSince = Number.isFinite(options.since)
-    ? Math.floor(options.since)
-    : safeUntil - 3600;
+  const rawSince = Number.isFinite(options.since) ? Math.floor(options.since) : safeUntil - 3600;
   const safeSince = Math.max(0, Math.min(safeUntil, rawSince));
   const bucketSec = resolveDemoAnalyticsBucketSec(options.range);
   const baseSeed = hashSeedString(`${options.profileId}|${options.accessPointId || "all"}`);
@@ -125,8 +117,16 @@ export function buildDemoAnalyticsPayload(
 
   const passTemplates = DEMO_TRAFFIC_TEMPLATES.filter((t) => t.action === "PASS");
   const blockTemplates = DEMO_TRAFFIC_TEMPLATES.filter((t) => t.action === "BLOCK");
-  const passCounts = distributeByWeight(passTemplates, totalPass, passTemplates.map((_, i) => Math.max(2, passTemplates.length + 2 - i)));
-  const blockCounts = distributeByWeight(blockTemplates, totalBlock, blockTemplates.map((_, i) => Math.max(2, blockTemplates.length + 2 - i)));
+  const passCounts = distributeByWeight(
+    passTemplates,
+    totalPass,
+    passTemplates.map((_, i) => Math.max(2, passTemplates.length + 2 - i)),
+  );
+  const blockCounts = distributeByWeight(
+    blockTemplates,
+    totalBlock,
+    blockTemplates.map((_, i) => Math.max(2, blockTemplates.length + 2 - i)),
+  );
 
   const demoDomain = options.demoDomain?.trim() || DEFAULT_DEMO_DOMAIN;
   const top_allowed = passTemplates
@@ -142,10 +142,12 @@ export function buildDemoAnalyticsPayload(
     .slice(0, 10);
 
   const totalQueries = totalPass + totalBlock + totalRedirect;
-  const clientPool = options.accessPointId
-    ? [DEMO_CLIENT_POOL[baseSeed % DEMO_CLIENT_POOL.length]]
-    : DEMO_CLIENT_POOL;
-  const clientCounts = distributeByWeight(clientPool, totalQueries, clientPool.map((_, i) => Math.max(1, clientPool.length - i)));
+  const clientPool = options.accessPointId ? [DEMO_CLIENT_POOL[baseSeed % DEMO_CLIENT_POOL.length]] : DEMO_CLIENT_POOL;
+  const clientCounts = distributeByWeight(
+    clientPool,
+    totalQueries,
+    clientPool.map((_, i) => Math.max(1, clientPool.length - i)),
+  );
 
   const clients = clientPool
     .map((client, i) => ({ client_ip: client.clientIp, geo_country: client.geoCountry, count: clientCounts[i] || 0 }))
@@ -157,7 +159,7 @@ export function buildDemoAnalyticsPayload(
   const geoCounts = distributeByWeight(
     geoTemplates,
     totalPass + totalBlock,
-    geoTemplates.map((_, i) => Math.max(1, geoTemplates.length - i))
+    geoTemplates.map((_, i) => Math.max(1, geoTemplates.length - i)),
   );
   geoTemplates.forEach((tpl, i) => {
     const c = geoCounts[i] || 0;
@@ -195,15 +197,17 @@ export function buildDemoAnalyticsIspsPayload(options: {
 
   const upperCode = options.countryCode?.trim().toUpperCase();
   const matchingTemplates = DEMO_TRAFFIC_TEMPLATES.filter(
-    (t) => Boolean(t.destIsp) && (!upperCode || t.destCode.toUpperCase() === upperCode)
+    (t) => Boolean(t.destIsp) && (!upperCode || t.destCode.toUpperCase() === upperCode),
   );
   const ispSource =
-    matchingTemplates.length > 0
-      ? matchingTemplates
-      : DEMO_TRAFFIC_TEMPLATES.filter((t) => Boolean(t.destIsp));
+    matchingTemplates.length > 0 ? matchingTemplates : DEMO_TRAFFIC_TEMPLATES.filter((t) => Boolean(t.destIsp));
 
   const uniqueIsps = Array.from(new Set(ispSource.map((t) => t.destIsp)));
-  const counts = distributeByWeight(uniqueIsps, totalForCountry, uniqueIsps.map((_, i) => Math.max(1, uniqueIsps.length - i)));
+  const counts = distributeByWeight(
+    uniqueIsps,
+    totalForCountry,
+    uniqueIsps.map((_, i) => Math.max(1, uniqueIsps.length - i)),
+  );
   const cap = options.limit && options.limit > 0 ? options.limit : 20;
 
   return uniqueIsps

@@ -40,13 +40,21 @@ async function testSafeUrlSSRFVectors(): Promise<void> {
   assert.strictEqual(isSafeUrl("http://169-254-169-254.nip.io/meta"), false, "Must block 169-254-169-254.nip.io");
 
   // Cloud metadata services
-  assert.strictEqual(isSafeUrl("http://metadata.google.internal/computeMetadata/v1/"), false, "Must block GCP metadata");
+  assert.strictEqual(
+    isSafeUrl("http://metadata.google.internal/computeMetadata/v1/"),
+    false,
+    "Must block GCP metadata",
+  );
   assert.strictEqual(isSafeUrl("http://metadata.goog/info"), false, "Must block metadata.goog");
   assert.strictEqual(isSafeUrl("http://169.254.169.254/latest/meta-data/"), false, "Must block AWS IMDS IPv4");
   assert.strictEqual(isSafeUrl("http://instance-data/latest"), false, "Must block instance-data");
 
   // Legitimate public resources must be allowed
-  assert.strictEqual(isSafeUrl("https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"), true, "Must allow GitHub HTTPS");
+  assert.strictEqual(
+    isSafeUrl("https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"),
+    true,
+    "Must allow GitHub HTTPS",
+  );
   assert.strictEqual(isSafeUrl("https://oisd.nl/domainswbl"), true, "Must allow OISD HTTPS");
   assert.strictEqual(isSafeUrl("tls://1.1.1.1:853"), true, "Must allow Cloudflare DNS over TLS");
   assert.strictEqual(isSafeUrl("http://8.8.8.8/dns-query"), true, "Must allow Google DNS over HTTP");
@@ -65,11 +73,9 @@ async function testWebAuthnOriginPortBinding(): Promise<void> {
   const clientDataPort3000 = {
     type: "webauthn.get",
     challenge,
-    origin: "http://localhost:3000"
+    origin: "http://localhost:3000",
   };
-  const clientDataJSONPort3000 = base64UrlEncode(
-    new TextEncoder().encode(JSON.stringify(clientDataPort3000))
-  );
+  const clientDataJSONPort3000 = base64UrlEncode(new TextEncoder().encode(JSON.stringify(clientDataPort3000)));
 
   // Authenticator data: 32 bytes rpIdHash + 1 byte flag (UP=1) + 4 bytes counter
   const rpId = "localhost";
@@ -81,18 +87,17 @@ async function testWebAuthnOriginPortBinding(): Promise<void> {
   const authDataB64 = base64UrlEncode(authData);
 
   // Generate an ECDSA key pair
-  const keyPair = (await crypto.subtle.generateKey(
-    { name: "ECDSA", namedCurve: "P-256" },
-    true,
-    ["sign", "verify"]
-  )) as CryptoKeyPair;
+  const keyPair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
+    "sign",
+    "verify",
+  ])) as CryptoKeyPair;
   const spkiBuffer = (await crypto.subtle.exportKey("spki", keyPair.publicKey)) as ArrayBuffer;
   const publicKeySpki = base64UrlEncode(spkiBuffer);
 
   // Compute signature over authData + clientDataHash
   const clientDataHashBuffer = await crypto.subtle.digest(
     "SHA-256",
-    new TextEncoder().encode(JSON.stringify(clientDataPort3000))
+    new TextEncoder().encode(JSON.stringify(clientDataPort3000)),
   );
   const signedData = new Uint8Array(authData.length + 32);
   signedData.set(authData, 0);
@@ -101,7 +106,7 @@ async function testWebAuthnOriginPortBinding(): Promise<void> {
   const signatureBuffer = (await crypto.subtle.sign(
     { name: "ECDSA", hash: "SHA-256" },
     keyPair.privateKey,
-    signedData
+    signedData,
   )) as ArrayBuffer;
   const signature = base64UrlEncode(signatureBuffer);
 
@@ -115,7 +120,7 @@ async function testWebAuthnOriginPortBinding(): Promise<void> {
     expectedChallenge: challenge,
     expectedOrigin: "http://localhost:3000",
     expectedRpId: rpId,
-    previousSignCount: 0
+    previousSignCount: 0,
   });
   assert.strictEqual(validResult.signCount, 1, "Matching origin with port must succeed");
 
@@ -131,7 +136,7 @@ async function testWebAuthnOriginPortBinding(): Promise<void> {
       expectedChallenge: challenge,
       expectedOrigin: "http://localhost:8080",
       expectedRpId: rpId,
-      previousSignCount: 0
+      previousSignCount: 0,
     });
   } catch (err: any) {
     portMismatchThrew = true;
@@ -173,7 +178,7 @@ async function testRecoveryKeyPreservationLogic(): Promise<void> {
     const userId = "user_totp_rec_preserve";
     await db
       .prepare(
-        "INSERT INTO users (id, username, hashed_password, role, created_at, password_version, totp_enabled, totp_skip_password, has_password) VALUES (?, ?, 'hash', 'user', ?, 3, 0, 0, 1)"
+        "INSERT INTO users (id, username, hashed_password, role, created_at, password_version, totp_enabled, totp_skip_password, has_password) VALUES (?, ?, 'hash', 'user', ?, 3, 0, 0, 1)",
       )
       .bind(userId, "totp_preserve_user", Math.floor(Date.now() / 1000))
       .run();
@@ -208,7 +213,11 @@ async function testDnsRebindingAndCsprng(): Promise<void> {
   assert.strictEqual(await isSafeUrlWithDnsCheck("http://169.254.169.254/latest"), false, "Must block IMDS metadata");
   assert.strictEqual(await isSafeUrlWithDnsCheck("http://localhost:8080/hosts"), false, "Must block localhost");
   assert.strictEqual(await isSafeUrlWithDnsCheck("http://10.0.0.1/list.txt"), false, "Must block RFC 1918 private IP");
-  assert.strictEqual(await isSafeUrlWithDnsCheck("https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"), true, "Must allow public GitHub URL");
+  assert.strictEqual(
+    await isSafeUrlWithDnsCheck("https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"),
+    true,
+    "Must allow public GitHub URL",
+  );
 
   // CSPRNG DNS Transaction ID generation check
   const queryPacket1 = buildDNSQuery("example.com", "A");
@@ -226,13 +235,12 @@ async function buildMockWebAuthnRegistration(
   challenge: string,
   origin: string,
   rpId: string,
-  credIdSeed: Uint8Array
+  credIdSeed: Uint8Array,
 ): Promise<{ clientDataJSON: string; attestationObject: string }> {
-  const kp = (await crypto.subtle.generateKey(
-    { name: "ECDSA", namedCurve: "P-256" },
-    true,
-    ["sign", "verify"]
-  )) as CryptoKeyPair;
+  const kp = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
+    "sign",
+    "verify",
+  ])) as CryptoKeyPair;
   const jwk = (await crypto.subtle.exportKey("jwk", kp.publicKey)) as JsonWebKey;
   const xBytes = Uint8Array.from(Buffer.from(jwk.x!, "base64url"));
   const yBytes = Uint8Array.from(Buffer.from(jwk.y!, "base64url"));
@@ -241,28 +249,37 @@ async function buildMockWebAuthnRegistration(
   const cborBytes = (n: number): number[] => (n < 24 ? [0x40 + n] : [0x58, n]);
   const coseKey = new Uint8Array([
     0xa5, // map(5)
-    0x01, 0x02, // 1: 2 (EC2)
-    0x03, 0x26, // 3: -7 (ES256)
-    0x20, 0x01, // -1: 1 (P-256)
-    0x21, ...cborBytes(32), ...xBytes, // -2: x
-    0x22, ...cborBytes(32), ...yBytes  // -3: y
+    0x01,
+    0x02, // 1: 2 (EC2)
+    0x03,
+    0x26, // 3: -7 (ES256)
+    0x20,
+    0x01, // -1: 1 (P-256)
+    0x21,
+    ...cborBytes(32),
+    ...xBytes, // -2: x
+    0x22,
+    ...cborBytes(32),
+    ...yBytes, // -3: y
   ]);
 
-  const rpIdHash = new Uint8Array(
-    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rpId))
-  );
+  const rpIdHash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(rpId)));
   const flags = 0x45; // UP | UV | AT
   const aaguid = new Uint8Array(16);
   const credLen = new Uint8Array([(credIdSeed.length >> 8) & 0xff, credIdSeed.length & 0xff]);
 
   const authData = new Uint8Array(32 + 1 + 4 + 16 + 2 + credIdSeed.length + coseKey.length);
   let offset = 0;
-  authData.set(rpIdHash, offset); offset += 32;
+  authData.set(rpIdHash, offset);
+  offset += 32;
   authData[offset++] = flags;
   offset += 4; // signCount = 0
-  authData.set(aaguid, offset); offset += 16;
-  authData.set(credLen, offset); offset += 2;
-  authData.set(credIdSeed, offset); offset += credIdSeed.length;
+  authData.set(aaguid, offset);
+  offset += 16;
+  authData.set(credLen, offset);
+  offset += 2;
+  authData.set(credIdSeed, offset);
+  offset += credIdSeed.length;
   authData.set(coseKey, offset);
 
   // Encode CBOR map {"authData": bstr}
@@ -271,15 +288,15 @@ async function buildMockWebAuthnRegistration(
     authData.length < 24
       ? [0x40 + authData.length]
       : authData.length < 256
-      ? [0x58, authData.length]
-      : [0x59, (authData.length >> 8) & 0xff, authData.length & 0xff];
+        ? [0x58, authData.length]
+        : [0x59, (authData.length >> 8) & 0xff, authData.length & 0xff];
 
   const attestationObj = new Uint8Array([
     0xa1,
     0x60 + authDataKey.length,
     ...authDataKey,
     ...authDataLenHdr,
-    ...authData
+    ...authData,
   ]);
 
   const clientDataJSON = base64UrlEncode(
@@ -287,14 +304,14 @@ async function buildMockWebAuthnRegistration(
       JSON.stringify({
         type: "webauthn.create",
         challenge,
-        origin
-      })
-    )
+        origin,
+      }),
+    ),
   );
 
   return {
     clientDataJSON,
-    attestationObject: base64UrlEncode(attestationObj)
+    attestationObject: base64UrlEncode(attestationObj),
   };
 }
 
@@ -322,8 +339,8 @@ async function testPasskeyRegistrationEnablesPasswordless(): Promise<void> {
       async delete(req: Request | string) {
         const key = typeof req === "string" ? req : req.url;
         return memoryCacheStore.delete(key);
-      }
-    }
+      },
+    },
   };
 
   try {
@@ -337,7 +354,7 @@ async function testPasskeyRegistrationEnablesPasswordless(): Promise<void> {
     const insertUser = async (id: string, username: string, hasPassword: 0 | 1): Promise<User> => {
       await db
         .prepare(
-          "INSERT INTO users (id, username, hashed_password, role, created_at, password_version, totp_enabled, totp_skip_password, has_password) VALUES (?, ?, ?, 'user', ?, 1, 0, 0, ?)"
+          "INSERT INTO users (id, username, hashed_password, role, created_at, password_version, totp_enabled, totp_skip_password, has_password) VALUES (?, ?, ?, 'user', ?, 1, 0, 0, ?)",
         )
         .bind(id, username, hashed, Math.floor(Date.now() / 1000), hasPassword)
         .run();
@@ -349,14 +366,14 @@ async function testPasskeyRegistrationEnablesPasswordless(): Promise<void> {
       user: User,
       name: string,
       credentialSeed: number[],
-      extra: Record<string, unknown> = {}
+      extra: Record<string, unknown> = {},
     ): Promise<Response> => {
       const optRes = await handlePasskeysRequest(
         new Request(`${baseOrigin}/api/account/passkeys/register/options`, { method: "POST" }),
         env,
         user,
         ["api", "account", "passkeys", "register", "options"],
-        ctx
+        ctx,
       );
       assert.strictEqual(optRes.status, 200, "Options generation must succeed");
       const opt = (await optRes.json()) as { challenge: string };
@@ -364,18 +381,18 @@ async function testPasskeyRegistrationEnablesPasswordless(): Promise<void> {
         opt.challenge,
         baseOrigin,
         "dns.example.com",
-        new Uint8Array(credentialSeed)
+        new Uint8Array(credentialSeed),
       );
       return handlePasskeysRequest(
         new Request(`${baseOrigin}/api/account/passkeys/register/verify`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, ...extra, credential: { response: cred } })
+          body: JSON.stringify({ name, ...extra, credential: { response: cred } }),
         }),
         env,
         user,
         ["api", "account", "passkeys", "register", "verify"],
-        ctx
+        ctx,
       );
     };
 
@@ -385,11 +402,15 @@ async function testPasskeyRegistrationEnablesPasswordless(): Promise<void> {
     const resA = await registerPasskey(passwordless, "primary_key", [1, 2, 3, 4, 5, 6, 7, 8]);
     assert.strictEqual(resA.status, 201, "Initial passkey registration on a passwordless account must return 201");
     const dataA = (await resA.json()) as { recovery_keys?: string[] };
-    assert.strictEqual(dataA.recovery_keys, undefined, "Passkey registration must not generate or return recovery_keys");
+    assert.strictEqual(
+      dataA.recovery_keys,
+      undefined,
+      "Passkey registration must not generate or return recovery_keys",
+    );
     assert.strictEqual(
       (await userModel.getById(passwordless.id))?.totp_skip_password,
       1,
-      "Passwordless Login must be enabled automatically after configuring the first Passkey on a passwordless account"
+      "Passwordless Login must be enabled automatically after configuring the first Passkey on a passwordless account",
     );
 
     // Scenario B: an account with a password must re-authenticate, keeps its password requirement,
@@ -405,21 +426,25 @@ async function testPasskeyRegistrationEnablesPasswordless(): Promise<void> {
     const resB1 = await registerPasskey(withPassword, "primary_key", [21, 22, 23, 24, 25, 26, 27, 28], { password });
     assert.strictEqual(resB1.status, 201, "Initial passkey registration with password reauth must return 201");
     const dataB1 = (await resB1.json()) as { recovery_keys?: string[] };
-    assert.strictEqual(dataB1.recovery_keys, undefined, "Passkey registration must not generate or return recovery_keys");
+    assert.strictEqual(
+      dataB1.recovery_keys,
+      undefined,
+      "Passkey registration must not generate or return recovery_keys",
+    );
     assert.strictEqual(
       (await userModel.getById(withPassword.id))?.totp_recovery_keys,
       storedKeysBefore,
-      "Existing recovery key must remain untouched after adding a Passkey"
+      "Existing recovery key must remain untouched after adding a Passkey",
     );
     assert.strictEqual(
       (await userModel.getById(withPassword.id))?.totp_skip_password,
       0,
-      "The password requirement must not be dropped silently when a password account adds its first Passkey"
+      "The password requirement must not be dropped silently when a password account adds its first Passkey",
     );
 
     // Adding a backup Passkey (reauth via original registration recovery key) preserves the explicit password requirement
     const resB2 = await registerPasskey(withPassword, "backup_key", [9, 10, 11, 12, 13, 14, 15, 16], {
-      recoveryKey: initialRecoveryKey
+      recoveryKey: initialRecoveryKey,
     });
     assert.strictEqual(resB2.status, 201, "Backup passkey registration must return 201");
     const dataB2 = (await resB2.json()) as { recovery_keys?: string[] };
@@ -427,7 +452,7 @@ async function testPasskeyRegistrationEnablesPasswordless(): Promise<void> {
     assert.strictEqual(
       (await userModel.getById(withPassword.id))?.totp_skip_password,
       0,
-      "Explicit password requirement must be preserved when adding a backup passkey"
+      "Explicit password requirement must be preserved when adding a backup passkey",
     );
   } finally {
     globalWithCaches.caches = originalCaches;

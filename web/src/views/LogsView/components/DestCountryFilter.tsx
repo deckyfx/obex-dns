@@ -1,13 +1,5 @@
 import React, { useState, useMemo } from "react";
-import {
-  PopoverNext,
-  Button,
-  Menu,
-  MenuItem,
-  MenuDivider,
-  Intent,
-  InputGroup,
-} from "@blueprintjs/core";
+import { PopoverNext, Button, Menu, MenuItem, MenuDivider, Intent, InputGroup } from "@blueprintjs/core";
 import { Globe } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getFlagEmoji } from "../../../utils/getFlagEmoji";
@@ -61,9 +53,7 @@ export const DestCountryFilter: React.FC<DestCountryFilterProps> = ({
           small
           autoFocus
           rightElement={
-            search ? (
-              <Button icon="cross" variant="minimal" small onClick={() => setSearch("")} />
-            ) : undefined
+            search ? <Button icon="cross" variant="minimal" small onClick={() => setSearch("")} /> : undefined
           }
         />
       </div>
@@ -93,9 +83,7 @@ export const DestCountryFilter: React.FC<DestCountryFilterProps> = ({
                   <span className="truncate">
                     {getFlagEmoji(c.code)} {c.name}
                   </span>
-                  <span className="text-xs text-gray-400 shrink-0 font-mono">
-                    {c.code}
-                  </span>
+                  <span className="text-xs text-gray-400 shrink-0 font-mono">{c.code}</span>
                 </span>
               }
               onClick={() => {

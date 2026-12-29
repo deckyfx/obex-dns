@@ -28,7 +28,7 @@ export function useE2eeActions({
   setIsUnlocked,
   setInitRecoveryDialogOpen,
   toasterRef,
-  setProcessing
+  setProcessing,
 }: UseE2eeActionsProps) {
   const { t } = useTranslation();
   const { isDemoMode } = useDeploymentMode();
@@ -37,15 +37,13 @@ export function useE2eeActions({
   const handleUnlock = async () => {
     setProcessing(true);
     try {
-      const success = isDemoMode
-        ? (setDemoE2eeDeviceLocked(false), true)
-        : await e2ee.unlockUser();
+      const success = isDemoMode ? (setDemoE2eeDeviceLocked(false), true) : await e2ee.unlockUser();
       if (success) {
         setIsUnlocked(true);
         toasterRef.current?.show({
           message: t("account.e2ee.unlockSuccess"),
           intent: Intent.SUCCESS,
-          icon: "tick"
+          icon: "tick",
         });
         await loadStatus();
         onRefresh?.();
@@ -55,7 +53,7 @@ export function useE2eeActions({
       toasterRef.current?.show({
         message: (err as Error).message || t("account.e2ee.unlockError"),
         intent: Intent.DANGER,
-        icon: "error"
+        icon: "error",
       });
     } finally {
       setProcessing(false);
@@ -69,7 +67,7 @@ export function useE2eeActions({
       toasterRef.current?.show({
         message: t("account.e2ee.keypairGenSuccess"),
         intent: Intent.SUCCESS,
-        icon: "tick"
+        icon: "tick",
       });
       await loadStatus();
       onRefresh?.();
@@ -78,7 +76,7 @@ export function useE2eeActions({
       toasterRef.current?.show({
         message: (err as Error).message || t("account.e2ee.keypairGenError"),
         intent: Intent.DANGER,
-        icon: "error"
+        icon: "error",
       });
     } finally {
       setProcessing(false);
@@ -92,7 +90,7 @@ export function useE2eeActions({
       toasterRef.current?.show({
         message: t("account.e2ee.upgradePqcSuccess", "已成功升级到 CNSA 2.0 后量子加密 (ML-KEM-1024)"),
         intent: Intent.SUCCESS,
-        icon: "tick"
+        icon: "tick",
       });
       await loadStatus();
       onRefresh?.();
@@ -101,7 +99,7 @@ export function useE2eeActions({
       toasterRef.current?.show({
         message: (err as Error).message || t("account.e2ee.upgradePqcError", "升级到后量子加密失败"),
         intent: Intent.DANGER,
-        icon: "error"
+        icon: "error",
       });
     } finally {
       setProcessing(false);
@@ -118,7 +116,7 @@ export function useE2eeActions({
         toasterRef.current?.show({
           message: t("account.e2ee.allPasskeysEnrolled", "所有通行密钥均已关联至端到端加密。"),
           intent: Intent.PRIMARY,
-          icon: "info-sign"
+          icon: "info-sign",
         });
         return;
       }
@@ -128,7 +126,7 @@ export function useE2eeActions({
         toasterRef.current?.show({
           message: t("account.e2ee.enrollPasskeySuccess", "已成功将通行密钥关联至端到端加密！"),
           intent: Intent.SUCCESS,
-          icon: "tick"
+          icon: "tick",
         });
         await loadStatus();
         onRefresh?.();
@@ -140,7 +138,7 @@ export function useE2eeActions({
       toasterRef.current?.show({
         message: (err as Error).message || t("account.e2ee.enrollPasskeyFailed", "关联通行密钥失败"),
         intent: Intent.DANGER,
-        icon: "error"
+        icon: "error",
       });
     } finally {
       setProcessing(false);
@@ -158,13 +156,13 @@ export function useE2eeActions({
         toasterRef.current?.show({
           message: t("account.e2ee.resetAndInitPasskeySuccess", "密钥对已成功重置并使用通行密钥重新加密！"),
           intent: Intent.SUCCESS,
-          icon: "tick"
+          icon: "tick",
         });
       } else {
         toasterRef.current?.show({
           message: t("account.e2ee.resetSuccessEnterRecovery", "旧密钥已清除，请使用恢复密钥初始化新密钥对。"),
           intent: Intent.WARNING,
-          icon: "refresh"
+          icon: "refresh",
         });
         setInitRecoveryDialogOpen(true);
       }
@@ -175,7 +173,7 @@ export function useE2eeActions({
       toasterRef.current?.show({
         message: (err as Error).message || t("account.e2ee.resetFailed", "重置密钥对失败"),
         intent: Intent.DANGER,
-        icon: "error"
+        icon: "error",
       });
     } finally {
       setProcessing(false);
@@ -190,6 +188,6 @@ export function useE2eeActions({
     handleEnrollPasskey,
     isResetAlertOpen,
     setIsResetAlertOpen,
-    handleResetAndReinit
+    handleResetAndReinit,
   };
 }

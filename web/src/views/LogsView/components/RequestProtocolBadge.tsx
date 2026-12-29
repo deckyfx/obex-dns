@@ -33,22 +33,9 @@ function renderRoundedGlyph(char: string, dx: number, key: string): React.ReactN
         />
       );
     case "o":
-      return (
-        <ellipse
-          key={key}
-          cx={dx + 3.3}
-          cy={9.65}
-          rx={3.3}
-          ry={3.35}
-        />
-      );
+      return <ellipse key={key} cx={dx + 3.3} cy={9.65} rx={3.3} ry={3.35} />;
     case "H":
-      return (
-        <path
-          key={key}
-          d={`M${dx} 3 V13 M${dx + 7.2} 3 V13 M${dx} 8 H${dx + 7.2}`}
-        />
-      );
+      return <path key={key} d={`M${dx} 3 V13 M${dx + 7.2} 3 V13 M${dx} 8 H${dx + 7.2}`} />;
     case "3":
       return (
         <path
@@ -57,12 +44,7 @@ function renderRoundedGlyph(char: string, dx: number, key: string): React.ReactN
         />
       );
     case "T":
-      return (
-        <path
-          key={key}
-          d={`M${dx} 3 H${dx + 7.2} M${dx + 3.6} 3 V13`}
-        />
-      );
+      return <path key={key} d={`M${dx} 3 H${dx + 7.2} M${dx + 3.6} 3 V13`} />;
     case "Q":
       return (
         <path
@@ -78,12 +60,7 @@ function renderRoundedGlyph(char: string, dx: number, key: string): React.ReactN
         />
       );
     case "l":
-      return (
-        <path
-          key={key}
-          d={`M${dx + 0.4} 3 V11.7 Q${dx + 0.4} 13 ${dx + 1.8} 13`}
-        />
-      );
+      return <path key={key} d={`M${dx + 0.4} 3 V11.7 Q${dx + 0.4} 13 ${dx + 1.8} 13`} />;
     case "s":
       return (
         <path
@@ -92,16 +69,7 @@ function renderRoundedGlyph(char: string, dx: number, key: string): React.ReactN
         />
       );
     case ".":
-      return (
-        <circle
-          key={key}
-          cx={dx + 1.3}
-          cy={12.8}
-          r={1.45}
-          fill="currentColor"
-          stroke="none"
-        />
-      );
+      return <circle key={key} cx={dx + 1.3} cy={12.8} r={1.45} fill="currentColor" stroke="none" />;
     default:
       return null;
   }
@@ -144,13 +112,7 @@ const KNOWN_GLYPH_LAYOUTS: Record<KnownProtocolKey, readonly GlyphPlacement[]> =
 
 function normalizeKnownProtocol(protocol: string): KnownProtocolKey | null {
   const upper = protocol.trim().toUpperCase();
-  if (
-    upper === "DOH" ||
-    upper === "DOH3" ||
-    upper === "DOT" ||
-    upper === "DOQ" ||
-    upper === "CLASSIC"
-  ) {
+  if (upper === "DOH" || upper === "DOH3" || upper === "DOT" || upper === "DOQ" || upper === "CLASSIC") {
     return upper;
   }
   return null;
@@ -196,10 +158,7 @@ export function deriveUpstreamProtocol(upstream?: string | null): string | null 
  * @param props - Component props containing the request protocol label and optional classes.
  * @returns Compact bold translucent rounded vector SVG label with outer drop shadow and localized tooltip.
  */
-export const RequestProtocolBadge: React.FC<RequestProtocolBadgeProps> = ({
-  protocol,
-  className,
-}): React.ReactNode => {
+export const RequestProtocolBadge: React.FC<RequestProtocolBadgeProps> = ({ protocol, className }): React.ReactNode => {
   const { t } = useTranslation();
   const known = normalizeKnownProtocol(protocol);
   const fullTitle = known ? PROTOCOL_TITLES[known] : protocol.trim() || "DNS";
@@ -212,7 +171,7 @@ export const RequestProtocolBadge: React.FC<RequestProtocolBadgeProps> = ({
         "inline-flex items-center justify-end shrink-0 select-none",
         "text-gray-700/60 dark:text-gray-200/55",
         "w-[20px] h-[7px]",
-        className
+        className,
       )}
       title={tooltip}
       aria-label={fullTitle}
@@ -226,16 +185,8 @@ export const RequestProtocolBadge: React.FC<RequestProtocolBadgeProps> = ({
         aria-hidden="true"
       >
         {glyphPlacements ? (
-          <g
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={3}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            {glyphPlacements.map((item, idx) =>
-              renderRoundedGlyph(item.char, item.dx, `${item.char}-${idx}`)
-            )}
+          <g fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+            {glyphPlacements.map((item, idx) => renderRoundedGlyph(item.char, item.dx, `${item.char}-${idx}`))}
           </g>
         ) : (
           <text

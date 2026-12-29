@@ -60,7 +60,7 @@ const StickyTitleText: React.FC<StickyTitleTextProps> = ({ title, isVisible }) =
       opacity: isVisible ? 1 : 0,
       transition: isVisible
         ? "transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease-out"
-        : "transform 240ms cubic-bezier(0.4, 0, 1, 1), opacity 180ms ease-out"
+        : "transform 240ms cubic-bezier(0.4, 0, 1, 1), opacity 180ms ease-out",
     }}
     className="block truncate text-sm sm:text-base font-bold tracking-tight text-gray-900 dark:text-gray-100 will-change-[transform,opacity]"
   >
@@ -146,9 +146,7 @@ export const HeaderNavbar: React.FC<HeaderNavbarProps> = ({
               className="font-bold! text-blue-600! dark:text-blue-400! px-2!"
               endIcon={<ChevronDown size={14} />}
             >
-              <span className="truncate max-w-36 md:max-w-xs inline-block align-middle">
-                {selectedProfile.name}
-              </span>
+              <span className="truncate max-w-36 md:max-w-xs inline-block align-middle">{selectedProfile.name}</span>
             </Button>
           </PopoverNext>
         )}

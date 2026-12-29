@@ -6,12 +6,7 @@ import { RuleModel } from "../../models/rule";
 import { generateId } from "../auth";
 import { syncProfileKeysToDo, upsertAccessKeysInDo } from "../accessKeyRegistry";
 import { getDefaultUpstreamUrl } from "../../constants/presets";
-import {
-  DEFAULT_DEMO_DOMAIN,
-  DEMO_ACCESS_POINT_SPECS,
-  DEMO_EXTERNAL_LISTS,
-  DemoRuleSpec,
-} from "../demoConfig";
+import { DEFAULT_DEMO_DOMAIN, DEMO_ACCESS_POINT_SPECS, DEMO_EXTERNAL_LISTS, DemoRuleSpec } from "../demoConfig";
 
 /**
  * Resolves or creates the companion secondary demo Profiles ("Office Network" & "Kids Safe")
@@ -20,7 +15,7 @@ import {
 export async function ensureDemoProfiles(
   env: Env,
   userId: string,
-  profileModel: ProfileModel
+  profileModel: ProfileModel,
 ): Promise<{ primary: Profile; office: Profile; kids: Profile }> {
   let profiles = await profileModel.listByOwner(userId);
   const defaultUpstream = getDefaultUpstreamUrl(env);
@@ -95,14 +90,12 @@ export async function ensureDemoAccessPoints(
   env: Env,
   userId: string,
   profiles: { primary: Profile; office: Profile; kids: Profile },
-  apModel: AccessPointModel
+  apModel: AccessPointModel,
 ) {
   let currentAps = await apModel.getAccessPointsByOwner(userId);
   const maxAps = Math.max(1, Number(env.MAX_ACCESS_POINTS_PER_PROFILE) || 100);
   const existingNames = new Set(currentAps.map((ap) => ap.name.toLowerCase()));
-  const missingSpecs = DEMO_ACCESS_POINT_SPECS.filter(
-    (spec) => !existingNames.has(spec.name.toLowerCase())
-  );
+  const missingSpecs = DEMO_ACCESS_POINT_SPECS.filter((spec) => !existingNames.has(spec.name.toLowerCase()));
 
   if (missingSpecs.length > 0 && currentAps.length < maxAps) {
     const availableSlots = maxAps - currentAps.length;
@@ -122,12 +115,7 @@ export async function ensureDemoAccessPoints(
       else if (spec.targetProfileRole === "kids") targetProfileId = profiles.kids.id;
       else if (spec.targetProfileRole === "unbound") targetProfileId = null;
 
-      const created = await apModel.addAccessPointForOwner(
-        userId,
-        spec.name,
-        targetProfileId,
-        spec.deviceType
-      );
+      const created = await apModel.addAccessPointForOwner(userId, spec.name, targetProfileId, spec.deviceType);
       createdForDo.push({
         accessKey: created.token,
         profileId: targetProfileId || "default",
@@ -167,7 +155,7 @@ export async function ensureDemoRules(
   ruleModel: RuleModel,
   profileId: string,
   specs: readonly DemoRuleSpec[],
-  demoDomain: string
+  demoDomain: string,
 ): Promise<void> {
   const existing = await ruleModel.getRules(profileId);
   if (existing.length > 0) return;
@@ -184,18 +172,14 @@ export async function ensureDemoRules(
       v_cname: spec.v_cname ? spec.v_cname.replace(DEFAULT_DEMO_DOMAIN, demoDomain) : undefined,
       v_txt: spec.v_txt ?? undefined,
       created_at: baseTs + idx * 60,
-    }))
+    })),
   );
 }
 
 /**
  * Seeds External Blocklist subscriptions and pre-populated metadata counts for FilteringView.
  */
-export async function ensureDemoLists(
-  env: Env,
-  listModel: ListModel,
-  primaryProfileId: string
-): Promise<void> {
+export async function ensureDemoLists(env: Env, listModel: ListModel, primaryProfileId: string): Promise<void> {
   const existing = await listModel.getLists(primaryProfileId);
   const existingProfileLists = existing.filter((l) => l.scope === "profile");
   if (existingProfileLists.length > 0) return;
@@ -214,7 +198,7 @@ export async function ensureDemoLists(
       `"demo-etag"`,
       syncedAt - 3600,
       null,
-      spec.stats
+      spec.stats,
     );
   }
 }

@@ -121,7 +121,10 @@ export const SetupView: React.FC<SetupViewProps> = ({ profiles, toasterRef }) =>
   const [edgeLocation, setEdgeLocation] = useState<string | null>(null);
   const [siteDomainIps, setSiteDomainIps] = useState<{ ipv4: string[]; ipv6: string[] }>({ ipv4: [], ipv6: [] });
   const [isSiteCloudflare, setIsSiteCloudflare] = useState<boolean>(false);
-  const [substituteDomainIps, setSubstituteDomainIps] = useState<{ ipv4: string[]; ipv6: string[] }>({ ipv4: [], ipv6: [] });
+  const [substituteDomainIps, setSubstituteDomainIps] = useState<{ ipv4: string[]; ipv6: string[] }>({
+    ipv4: [],
+    ipv6: [],
+  });
   const [verifyResult, setVerifyResult] = useState<{ success: boolean; profileMatch: boolean } | null>(null);
 
   const copyToClipboard = (text: string) => {
@@ -132,158 +135,156 @@ export const SetupView: React.FC<SetupViewProps> = ({ profiles, toasterRef }) =>
     });
   };
 
-  const handleVerify = useCallback(async (targetProfileId?: string | null) => {
-    setIsVerifying(true);
-    setVerifyResult(null);
-    try {
-      const clientData = await getClientInfo();
-      const traceResult =
-        isServerfull || clientData.isDemoMode ? null : await getTraceInfo();
+  const handleVerify = useCallback(
+    async (targetProfileId?: string | null) => {
+      setIsVerifying(true);
+      setVerifyResult(null);
+      try {
+        const clientData = await getClientInfo();
+        const traceResult = isServerfull || clientData.isDemoMode ? null : await getTraceInfo();
 
-      if (clientData.isDemoMode) {
-        setClientInfo(clientData);
-        setTraceInfo(null);
-        setEdgeLocation([clientData.city, clientData.country].filter(Boolean).join(", "));
-        try {
-          const sub = await getSubstituteInfo();
-          const demoIps = {
-            ipv4: sub.ipv4List && sub.ipv4List.length > 0 ? sub.ipv4List : sub.ip ? [sub.ip] : [],
-            ipv6: sub.ipv6List && sub.ipv6List.length > 0 ? sub.ipv6List : sub.ipv6 ? [sub.ipv6] : [],
-          };
-          setSiteDomainIps(demoIps);
-          const demoIsCf = Boolean(clientData.isCloudflareDomain);
-          setIsSiteCloudflare(demoIsCf);
-          if (demoIsCf) {
-            setSubstituteDomainIps(demoIps);
-          } else {
-            setSubstituteDomainIps({ ipv4: [], ipv6: [] });
-          }
-        } catch {
-          setSiteDomainIps({ ipv4: [], ipv6: [] });
-          setSubstituteDomainIps({ ipv4: [], ipv6: [] });
-        }
-        setVerifyResult({
-          success: Boolean(targetProfileId),
-          profileMatch: Boolean(targetProfileId),
-        });
-        return;
-      }
-
-      // Fallback GeoIP lookup if country or city is unknown for a public IP
-      const isPrivateNetwork = clientData.country === "Private Network";
-      const needsGeoFallback =
-        clientData.country === "UNKNOWN" ||
-        !clientData.country ||
-        (!isPrivateNetwork && (clientData.city === "UNKNOWN" || !clientData.city));
-      if (clientData.ip && needsGeoFallback) {
-        try {
-          const fallbackRes = await fetch(`/api/geoip?ip=${encodeURIComponent(clientData.ip)}`);
-          if (fallbackRes.ok) {
-            const fallbackGeo = await fallbackRes.json();
-            if (fallbackGeo.success) {
-              if (fallbackGeo.country) clientData.country = fallbackGeo.country;
-              if (fallbackGeo.region) clientData.region = fallbackGeo.region;
-              if (fallbackGeo.city) clientData.city = fallbackGeo.city;
-              if (fallbackGeo.timezone?.id) clientData.timezone = fallbackGeo.timezone.id;
-              if (fallbackGeo.connection?.org) clientData.asOrganization = fallbackGeo.connection.org;
-            }
-          }
-        } catch {
-          // Ignore fallback errors
-        }
-      }
-
-      setClientInfo(clientData);
-      setTraceInfo(traceResult);
-
-      if (clientData.timezone && clientData.timezone !== "UNKNOWN") {
-        setSystemTimeZone(clientData.timezone);
-      }
-
-      const isLocalHost =
-        window.location.hostname === "localhost" ||
-        window.location.hostname === "127.0.0.1" ||
-        window.location.hostname === "::1" ||
-        window.location.hostname.startsWith("192.168.") ||
-        window.location.hostname.startsWith("10.") ||
-        /^172\.(1[6-9]|2\d|3[01])\./.test(window.location.hostname);
-
-      const hasValidDotDomain = Boolean(
-        clientData.dotDomain && !isDummyOrPlaceholderDomain(clientData.dotDomain)
-      );
-
-      const domainToResolve =
-        isLocalHost && hasValidDotDomain
-          ? clientData.dotDomain!
-          : hasValidDotDomain
-            ? clientData.dotDomain!
-            : window.location.hostname || "";
-
-      getDomainGeoLocation(domainToResolve)
-        .then((loc) => setEdgeLocation(loc))
-        .catch((e) => console.warn("Failed fetching domain geo location:", e));
-
-      const siteHost = window.location.hostname || "";
-      if (siteHost && siteHost !== "localhost") {
-        resolveDomainWithCloudflareCheck(siteHost)
-          .then((resolved) => {
-            if (resolved.ipv4.length > 0 || resolved.ipv6.length > 0) {
-              setSiteDomainIps({ ipv4: resolved.ipv4, ipv6: resolved.ipv6 });
-            } else {
-              void resolveDomainDnsIps(siteHost)
-                .then((ips) => setSiteDomainIps(ips))
-                .catch(() => {});
-            }
-
-            setIsSiteCloudflare(resolved.isCloudflare);
-            if (resolved.isCloudflare) {
-              const targetSubstituteDomain = clientData.substituteDomain || "www.wto.org";
-              getSubstituteInfo()
-                .then((sub) => {
-                  setSubstituteDomainIps((prev) => {
-                    if (prev.ipv4.length > 0 || prev.ipv6.length > 0) return prev;
-                    return {
-                      ipv4: sub.ip ? [sub.ip] : [],
-                      ipv6: sub.ipv6 ? [sub.ipv6] : [],
-                    };
-                  });
-                })
-                .catch(() => {});
-
-              resolveDomainDnsIps(targetSubstituteDomain)
-                .then((ips) => {
-                  if (ips.ipv4.length > 0 || ips.ipv6.length > 0) {
-                    setSubstituteDomainIps(ips);
-                  }
-                })
-                .catch((e) => console.warn("Failed resolving substitute domain DNS IPs:", e));
+        if (clientData.isDemoMode) {
+          setClientInfo(clientData);
+          setTraceInfo(null);
+          setEdgeLocation([clientData.city, clientData.country].filter(Boolean).join(", "));
+          try {
+            const sub = await getSubstituteInfo();
+            const demoIps = {
+              ipv4: sub.ipv4List && sub.ipv4List.length > 0 ? sub.ipv4List : sub.ip ? [sub.ip] : [],
+              ipv6: sub.ipv6List && sub.ipv6List.length > 0 ? sub.ipv6List : sub.ipv6 ? [sub.ipv6] : [],
+            };
+            setSiteDomainIps(demoIps);
+            const demoIsCf = Boolean(clientData.isCloudflareDomain);
+            setIsSiteCloudflare(demoIsCf);
+            if (demoIsCf) {
+              setSubstituteDomainIps(demoIps);
             } else {
               setSubstituteDomainIps({ ipv4: [], ipv6: [] });
             }
-          })
-          .catch((e) => {
-            console.warn("Failed resolving current site domain DNS IPs:", e);
-            setIsSiteCloudflare(false);
+          } catch {
+            setSiteDomainIps({ ipv4: [], ipv6: [] });
             setSubstituteDomainIps({ ipv4: [], ipv6: [] });
+          }
+          setVerifyResult({
+            success: Boolean(targetProfileId),
+            profileMatch: Boolean(targetProfileId),
           });
-      } else {
-        setSiteDomainIps({ ipv4: [], ipv6: [] });
-        setIsSiteCloudflare(false);
-        setSubstituteDomainIps({ ipv4: [], ipv6: [] });
-      }
+          return;
+        }
 
-      setVerifyResult({
-        success: Boolean(clientData.connectedProfileId),
-        profileMatch: Boolean(
-          targetProfileId && clientData.connectedProfileId === targetProfileId
-        ),
-      });
-    } catch (e) {
-      console.error("Verification failed", e);
-    } finally {
-      setIsVerifying(false);
-    }
-  }, [isServerfull]);
+        // Fallback GeoIP lookup if country or city is unknown for a public IP
+        const isPrivateNetwork = clientData.country === "Private Network";
+        const needsGeoFallback =
+          clientData.country === "UNKNOWN" ||
+          !clientData.country ||
+          (!isPrivateNetwork && (clientData.city === "UNKNOWN" || !clientData.city));
+        if (clientData.ip && needsGeoFallback) {
+          try {
+            const fallbackRes = await fetch(`/api/geoip?ip=${encodeURIComponent(clientData.ip)}`);
+            if (fallbackRes.ok) {
+              const fallbackGeo = await fallbackRes.json();
+              if (fallbackGeo.success) {
+                if (fallbackGeo.country) clientData.country = fallbackGeo.country;
+                if (fallbackGeo.region) clientData.region = fallbackGeo.region;
+                if (fallbackGeo.city) clientData.city = fallbackGeo.city;
+                if (fallbackGeo.timezone?.id) clientData.timezone = fallbackGeo.timezone.id;
+                if (fallbackGeo.connection?.org) clientData.asOrganization = fallbackGeo.connection.org;
+              }
+            }
+          } catch {
+            // Ignore fallback errors
+          }
+        }
+
+        setClientInfo(clientData);
+        setTraceInfo(traceResult);
+
+        if (clientData.timezone && clientData.timezone !== "UNKNOWN") {
+          setSystemTimeZone(clientData.timezone);
+        }
+
+        const isLocalHost =
+          window.location.hostname === "localhost" ||
+          window.location.hostname === "127.0.0.1" ||
+          window.location.hostname === "::1" ||
+          window.location.hostname.startsWith("192.168.") ||
+          window.location.hostname.startsWith("10.") ||
+          /^172\.(1[6-9]|2\d|3[01])\./.test(window.location.hostname);
+
+        const hasValidDotDomain = Boolean(clientData.dotDomain && !isDummyOrPlaceholderDomain(clientData.dotDomain));
+
+        const domainToResolve =
+          isLocalHost && hasValidDotDomain
+            ? clientData.dotDomain!
+            : hasValidDotDomain
+              ? clientData.dotDomain!
+              : window.location.hostname || "";
+
+        getDomainGeoLocation(domainToResolve)
+          .then((loc) => setEdgeLocation(loc))
+          .catch((e) => console.warn("Failed fetching domain geo location:", e));
+
+        const siteHost = window.location.hostname || "";
+        if (siteHost && siteHost !== "localhost") {
+          resolveDomainWithCloudflareCheck(siteHost)
+            .then((resolved) => {
+              if (resolved.ipv4.length > 0 || resolved.ipv6.length > 0) {
+                setSiteDomainIps({ ipv4: resolved.ipv4, ipv6: resolved.ipv6 });
+              } else {
+                void resolveDomainDnsIps(siteHost)
+                  .then((ips) => setSiteDomainIps(ips))
+                  .catch(() => {});
+              }
+
+              setIsSiteCloudflare(resolved.isCloudflare);
+              if (resolved.isCloudflare) {
+                const targetSubstituteDomain = clientData.substituteDomain || "www.wto.org";
+                getSubstituteInfo()
+                  .then((sub) => {
+                    setSubstituteDomainIps((prev) => {
+                      if (prev.ipv4.length > 0 || prev.ipv6.length > 0) return prev;
+                      return {
+                        ipv4: sub.ip ? [sub.ip] : [],
+                        ipv6: sub.ipv6 ? [sub.ipv6] : [],
+                      };
+                    });
+                  })
+                  .catch(() => {});
+
+                resolveDomainDnsIps(targetSubstituteDomain)
+                  .then((ips) => {
+                    if (ips.ipv4.length > 0 || ips.ipv6.length > 0) {
+                      setSubstituteDomainIps(ips);
+                    }
+                  })
+                  .catch((e) => console.warn("Failed resolving substitute domain DNS IPs:", e));
+              } else {
+                setSubstituteDomainIps({ ipv4: [], ipv6: [] });
+              }
+            })
+            .catch((e) => {
+              console.warn("Failed resolving current site domain DNS IPs:", e);
+              setIsSiteCloudflare(false);
+              setSubstituteDomainIps({ ipv4: [], ipv6: [] });
+            });
+        } else {
+          setSiteDomainIps({ ipv4: [], ipv6: [] });
+          setIsSiteCloudflare(false);
+          setSubstituteDomainIps({ ipv4: [], ipv6: [] });
+        }
+
+        setVerifyResult({
+          success: Boolean(clientData.connectedProfileId),
+          profileMatch: Boolean(targetProfileId && clientData.connectedProfileId === targetProfileId),
+        });
+      } catch (e) {
+        console.error("Verification failed", e);
+      } finally {
+        setIsVerifying(false);
+      }
+    },
+    [isServerfull],
+  );
 
   useEffect(() => {
     void handleVerify(activeAp?.profile_id || null);
@@ -359,7 +360,7 @@ export const SetupView: React.FC<SetupViewProps> = ({ profiles, toasterRef }) =>
           <span>
             {t(
               "setup.createAccessPointHint",
-              "Create an Access Point first and bind it to a Profile to obtain endpoint credentials."
+              "Create an Access Point first and bind it to a Profile to obtain endpoint credentials.",
             )}
           </span>
           <Button
@@ -406,7 +407,7 @@ export const SetupView: React.FC<SetupViewProps> = ({ profiles, toasterRef }) =>
               <span>
                 {t(
                   "setup.unboundProfileWarningDesc",
-                  "This Access Point is not currently bound to any Profile. DNS queries using it fall back to Fail-Open upstream without filtering or logging. Manage bindings in Access Points -> Manage."
+                  "This Access Point is not currently bound to any Profile. DNS queries using it fall back to Fail-Open upstream without filtering or logging. Manage bindings in Access Points -> Manage.",
                 )}
               </span>
               <Button

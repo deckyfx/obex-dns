@@ -4,7 +4,7 @@
  * for the SQLite Web Worker local storage engine.
  */
 
-import type { LogEntry } from '../../views/LogsView/types';
+import type { LogEntry } from "../../views/LogsView/types";
 
 export type WorkerLogEntry = LogEntry;
 
@@ -71,22 +71,22 @@ export interface WorkerQueryParamsISPs {
 export interface WorkerMessageRequest {
   id: string;
   type:
-    | 'INIT'
-    | 'SWITCH_TO_MEMORY'
-    | 'SET_CIPHERTEXT_MODE'
-    | 'CLEAR_EPHEMERAL_PLAINTEXT'
-    | 'SYNC_BATCH'
-    | 'UPDATE_WATERMARK_BOUNDS'
-    | 'UPDATE_LOGS_BATCH'
-    | 'GET_ENCRYPTED_LOGS'
-    | 'GET_WATERMARK'
-    | 'QUERY_LOGS'
-    | 'QUERY_ANALYTICS'
-    | 'QUERY_ISPS'
-    | 'CLEANUP'
-    | 'GET_STORAGE_INFO'
-    | 'CLEAR_PROFILE'
-    | 'CLEAR_ALL';
+    | "INIT"
+    | "SWITCH_TO_MEMORY"
+    | "SET_CIPHERTEXT_MODE"
+    | "CLEAR_EPHEMERAL_PLAINTEXT"
+    | "SYNC_BATCH"
+    | "UPDATE_WATERMARK_BOUNDS"
+    | "UPDATE_LOGS_BATCH"
+    | "GET_ENCRYPTED_LOGS"
+    | "GET_WATERMARK"
+    | "QUERY_LOGS"
+    | "QUERY_ANALYTICS"
+    | "QUERY_ISPS"
+    | "CLEANUP"
+    | "GET_STORAGE_INFO"
+    | "CLEAR_PROFILE"
+    | "CLEAR_ALL";
   payload?: unknown;
 }
 

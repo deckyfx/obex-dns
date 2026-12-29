@@ -1,12 +1,5 @@
 import React, { useState } from "react";
-import {
-  Dialog,
-  Classes,
-  Callout,
-  FormGroup,
-  Button,
-  Intent
-} from "@blueprintjs/core";
+import { Dialog, Classes, Callout, FormGroup, Button, Intent } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 import { RecoveryKeyInput } from "../../../../../components/RecoveryKeyInput";
 
@@ -27,7 +20,7 @@ export const InitRecoveryDialog: React.FC<InitRecoveryDialogProps> = ({
   setInitRecoveryKeyInput,
   initRecoveryError,
   processing,
-  onSubmit
+  onSubmit,
 }) => {
   const { t } = useTranslation();
   const [isValid, setIsValid] = useState<boolean>(false);
@@ -42,9 +35,7 @@ export const InitRecoveryDialog: React.FC<InitRecoveryDialogProps> = ({
     >
       <form onSubmit={onSubmit} autoComplete="off">
         <div className={Classes.DIALOG_BODY}>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
-            {t("account.e2ee.initWithRecoveryDesc")}
-          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">{t("account.e2ee.initWithRecoveryDesc")}</p>
           {initRecoveryError && (
             <Callout intent={Intent.DANGER} className="mb-3 text-xs">
               {initRecoveryError}

@@ -4,7 +4,7 @@
  * for local SQLite storage.
  */
 
-import type { LogEntry } from '../../views/LogsView/types';
+import type { LogEntry } from "../../views/LogsView/types";
 
 export interface LogE2eeProvider {
   isProfileUnlocked(profileId: string): boolean;
@@ -32,7 +32,7 @@ interface PaginatedDecryptOptions {
 async function runPaginatedReDecrypt(
   bridge: LocalBridgeRequester,
   cryptoProvider: LogE2eeProvider,
-  options: PaginatedDecryptOptions
+  options: PaginatedDecryptOptions,
 ): Promise<number> {
   const { profileId, since, until, maxBatches, batchSize = REDECRYPT_BATCH_SIZE } = options;
   if (!cryptoProvider.isProfileUnlocked(profileId)) return 0;
@@ -43,15 +43,13 @@ async function runPaginatedReDecrypt(
   let beforeId: number | undefined;
 
   for (let batchIdx = 0; batchIdx < maxBatches; batchIdx++) {
-    const res = await bridge.sendRequest<{ rows: LogEntry[] }>('GET_ENCRYPTED_LOGS', {
+    const res = await bridge.sendRequest<{ rows: LogEntry[] }>("GET_ENCRYPTED_LOGS", {
       profileId,
       limit: batchSize,
       excludeCachedInMemory: true,
       ...(since !== undefined ? { since } : {}),
       ...(until !== undefined ? { until } : {}),
-      ...(beforeTimestamp !== undefined && beforeId !== undefined
-        ? { beforeTimestamp, beforeId }
-        : {}),
+      ...(beforeTimestamp !== undefined && beforeId !== undefined ? { beforeTimestamp, beforeId } : {}),
     });
 
     if (!res.rows || res.rows.length === 0) {
@@ -66,7 +64,7 @@ async function runPaginatedReDecrypt(
     const successfullyDecrypted = decrypted.filter((l) => (l.encrypt_version ?? 0) === 0);
 
     if (successfullyDecrypted.length > 0) {
-      const updateRes = await bridge.sendRequest<{ updated: number }>('UPDATE_LOGS_BATCH', {
+      const updateRes = await bridge.sendRequest<{ updated: number }>("UPDATE_LOGS_BATCH", {
         profileId,
         logs: successfullyDecrypted,
       });
@@ -91,7 +89,7 @@ async function runPaginatedReDecrypt(
 export async function runCursorReDecrypt(
   bridge: LocalBridgeRequester,
   cryptoProvider: LogE2eeProvider,
-  profileId: string
+  profileId: string,
 ): Promise<number> {
   return runPaginatedReDecrypt(bridge, cryptoProvider, {
     profileId,
@@ -110,7 +108,7 @@ export async function ensureWindowDecrypted(
   profileId: string,
   since?: number,
   until?: number,
-  maxRows: number = WINDOW_MATERIALIZE_MAX_ROWS
+  maxRows: number = WINDOW_MATERIALIZE_MAX_ROWS,
 ): Promise<number> {
   const maxBatches = Math.max(1, Math.min(MAX_REDECRYPT_BATCHES, Math.ceil(maxRows / REDECRYPT_BATCH_SIZE)));
   return runPaginatedReDecrypt(bridge, cryptoProvider, {
@@ -130,7 +128,7 @@ export async function decryptRowsOnRead(
   bridge: LocalBridgeRequester,
   cryptoProvider: LogE2eeProvider,
   profileId: string,
-  rows: LogEntry[]
+  rows: LogEntry[],
 ): Promise<LogEntry[]> {
   if (!rows || rows.length === 0 || !cryptoProvider.isProfileUnlocked(profileId)) {
     return rows;
@@ -149,12 +147,12 @@ export async function decryptRowsOnRead(
 
   const decryptedRows = await cryptoProvider.decryptLogsBatch(profileId, rows);
   const newlyDecrypted = decryptedRows.filter(
-    (row, idx) => pendingIndices.has(idx) && (row.encrypt_version ?? 0) === 0
+    (row, idx) => pendingIndices.has(idx) && (row.encrypt_version ?? 0) === 0,
   );
 
   if (newlyDecrypted.length > 0) {
     void bridge
-      .sendRequest('UPDATE_LOGS_BATCH', {
+      .sendRequest("UPDATE_LOGS_BATCH", {
         profileId,
         logs: newlyDecrypted,
       })

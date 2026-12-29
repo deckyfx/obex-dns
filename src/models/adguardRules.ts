@@ -34,14 +34,14 @@ export class AdguardRulesModel {
     const compacted: AdGuardPayload = {
       exceptions: payload.exceptions.map(({ raw: _raw, ...rest }) => rest),
       rewrites: compactRewrites,
-      patterns: payload.patterns.map(({ raw: _raw, ...rest }) => rest)
+      patterns: payload.patterns.map(({ raw: _raw, ...rest }) => rest),
     };
 
     const compactJson = JSON.stringify(compacted);
     const compactBytes = payloadTextEncoder.encode(compactJson).length;
     if (compactBytes > MAX_ADGUARD_PAYLOAD_BYTES) {
       throw new Error(
-        `AdGuard payload exceeds safe D1 storage limit (${compactBytes} > ${MAX_ADGUARD_PAYLOAD_BYTES} bytes)`
+        `AdGuard payload exceeds safe D1 storage limit (${compactBytes} > ${MAX_ADGUARD_PAYLOAD_BYTES} bytes)`,
       );
     }
     return compactJson;
@@ -54,10 +54,7 @@ export class AdguardRulesModel {
     if (typeof urlOrId === "string") {
       return urlOrId.trim().replace(/\/+$/, "");
     }
-    const row = await this.db
-      .prepare("SELECT url FROM lists WHERE id = ?")
-      .bind(urlOrId)
-      .first<{ url: string }>();
+    const row = await this.db.prepare("SELECT url FROM lists WHERE id = ?").bind(urlOrId).first<{ url: string }>();
     return row?.url ? row.url.trim().replace(/\/+$/, "") : null;
   }
 
@@ -72,17 +69,21 @@ export class AdguardRulesModel {
     const jsonStr = this.serializePayloadBounded(payload);
 
     // Ensure parent metadata row exists
-    await this.db.prepare(
-      "INSERT OR IGNORE INTO global_list_metadata (url, created_at) VALUES (?, ?)"
-    ).bind(canonicalUrl, now).run();
+    await this.db
+      .prepare("INSERT OR IGNORE INTO global_list_metadata (url, created_at) VALUES (?, ?)")
+      .bind(canonicalUrl, now)
+      .run();
 
-    const result = await this.db.prepare(
-      `INSERT INTO global_list_adguard_rules (url, payload, updated_at)
+    const result = await this.db
+      .prepare(
+        `INSERT INTO global_list_adguard_rules (url, payload, updated_at)
        VALUES (?, ?, ?)
        ON CONFLICT(url) DO UPDATE SET
          payload = excluded.payload,
-         updated_at = excluded.updated_at`
-    ).bind(canonicalUrl, jsonStr, now).run();
+         updated_at = excluded.updated_at`,
+      )
+      .bind(canonicalUrl, jsonStr, now)
+      .run();
 
     return result.success;
   }
@@ -93,9 +94,10 @@ export class AdguardRulesModel {
   async getListRules(urlOrId: string | number): Promise<AdGuardPayload | null> {
     const canonicalUrl = await this.resolveUrl(urlOrId);
     if (!canonicalUrl) return null;
-    const row = await this.db.prepare(
-      "SELECT payload FROM global_list_adguard_rules WHERE url = ?"
-    ).bind(canonicalUrl).first<{ payload: string }>();
+    const row = await this.db
+      .prepare("SELECT payload FROM global_list_adguard_rules WHERE url = ?")
+      .bind(canonicalUrl)
+      .first<{ payload: string }>();
 
     if (!row || !row.payload) return null;
     try {
@@ -111,9 +113,10 @@ export class AdguardRulesModel {
   async deleteListRules(urlOrId: string | number): Promise<boolean> {
     const canonicalUrl = await this.resolveUrl(urlOrId);
     if (!canonicalUrl) return false;
-    const result = await this.db.prepare(
-      "DELETE FROM global_list_adguard_rules WHERE url = ?"
-    ).bind(canonicalUrl).run();
+    const result = await this.db
+      .prepare("DELETE FROM global_list_adguard_rules WHERE url = ?")
+      .bind(canonicalUrl)
+      .run();
     return result.success;
   }
 
@@ -124,13 +127,16 @@ export class AdguardRulesModel {
    */
   async upsertProfileRules(profileId: string, payload: AdGuardPayload, now: number): Promise<boolean> {
     const jsonStr = this.serializePayloadBounded(payload);
-    const result = await this.db.prepare(
-      `INSERT INTO profile_adguard_rules (profile_id, payload, updated_at)
+    const result = await this.db
+      .prepare(
+        `INSERT INTO profile_adguard_rules (profile_id, payload, updated_at)
        VALUES (?, ?, ?)
        ON CONFLICT(profile_id) DO UPDATE SET
          payload = excluded.payload,
-         updated_at = excluded.updated_at`
-    ).bind(profileId, jsonStr, now).run();
+         updated_at = excluded.updated_at`,
+      )
+      .bind(profileId, jsonStr, now)
+      .run();
 
     return result.success;
   }
@@ -139,9 +145,10 @@ export class AdguardRulesModel {
    * Retrieves the compiled AdGuard rules payload for an active profile.
    */
   async getProfileRules(profileId: string): Promise<AdGuardPayload | null> {
-    const row = await this.db.prepare(
-      "SELECT payload FROM profile_adguard_rules WHERE profile_id = ?"
-    ).bind(profileId).first<{ payload: string }>();
+    const row = await this.db
+      .prepare("SELECT payload FROM profile_adguard_rules WHERE profile_id = ?")
+      .bind(profileId)
+      .first<{ payload: string }>();
 
     if (!row || !row.payload) return null;
     try {
@@ -155,9 +162,10 @@ export class AdguardRulesModel {
    * Clears the active compiled AdGuard rules for a profile.
    */
   async clearProfileRules(profileId: string): Promise<boolean> {
-    const result = await this.db.prepare(
-      "DELETE FROM profile_adguard_rules WHERE profile_id = ?"
-    ).bind(profileId).run();
+    const result = await this.db
+      .prepare("DELETE FROM profile_adguard_rules WHERE profile_id = ?")
+      .bind(profileId)
+      .run();
     return result.success;
   }
 
@@ -168,13 +176,16 @@ export class AdguardRulesModel {
    */
   async upsertProfileRulesStaging(profileId: string, payload: AdGuardPayload, now: number): Promise<boolean> {
     const jsonStr = this.serializePayloadBounded(payload);
-    const result = await this.db.prepare(
-      `INSERT INTO profile_adguard_rules_staging (profile_id, payload, updated_at)
+    const result = await this.db
+      .prepare(
+        `INSERT INTO profile_adguard_rules_staging (profile_id, payload, updated_at)
        VALUES (?, ?, ?)
        ON CONFLICT(profile_id) DO UPDATE SET
          payload = excluded.payload,
-         updated_at = excluded.updated_at`
-    ).bind(profileId, jsonStr, now).run();
+         updated_at = excluded.updated_at`,
+      )
+      .bind(profileId, jsonStr, now)
+      .run();
 
     return result.success;
   }
@@ -183,9 +194,10 @@ export class AdguardRulesModel {
    * Clears the staged AdGuard rules for a profile.
    */
   async clearProfileRulesStaging(profileId: string): Promise<boolean> {
-    const result = await this.db.prepare(
-      "DELETE FROM profile_adguard_rules_staging WHERE profile_id = ?"
-    ).bind(profileId).run();
+    const result = await this.db
+      .prepare("DELETE FROM profile_adguard_rules_staging WHERE profile_id = ?")
+      .bind(profileId)
+      .run();
     return result.success;
   }
 
@@ -193,9 +205,10 @@ export class AdguardRulesModel {
    * Atomically promotes staged AdGuard rules to active profile_adguard_rules table.
    */
   async promoteProfileRules(profileId: string, now: number): Promise<boolean> {
-    const staging = await this.db.prepare(
-      "SELECT payload FROM profile_adguard_rules_staging WHERE profile_id = ?"
-    ).bind(profileId).first<{ payload: string }>();
+    const staging = await this.db
+      .prepare("SELECT payload FROM profile_adguard_rules_staging WHERE profile_id = ?")
+      .bind(profileId)
+      .first<{ payload: string }>();
 
     if (!staging || !staging.payload) {
       await this.clearProfileRules(profileId);
@@ -204,13 +217,13 @@ export class AdguardRulesModel {
 
     const statements = [
       this.db.prepare("DELETE FROM profile_adguard_rules WHERE profile_id = ?").bind(profileId),
-      this.db.prepare(
-        "INSERT INTO profile_adguard_rules (profile_id, payload, updated_at) VALUES (?, ?, ?)"
-      ).bind(profileId, staging.payload, now),
-      this.db.prepare("DELETE FROM profile_adguard_rules_staging WHERE profile_id = ?").bind(profileId)
+      this.db
+        .prepare("INSERT INTO profile_adguard_rules (profile_id, payload, updated_at) VALUES (?, ?, ?)")
+        .bind(profileId, staging.payload, now),
+      this.db.prepare("DELETE FROM profile_adguard_rules_staging WHERE profile_id = ?").bind(profileId),
     ];
 
     const results = await this.db.batch(statements);
-    return results.every(r => r.success);
+    return results.every((r) => r.success);
   }
 }

@@ -29,7 +29,7 @@ export const SignupRecoveryStep: React.FC<SignupRecoveryStepProps> = ({
   totpRecoveryKeys,
   copiedRecovery,
   onCopy,
-  onSuccess
+  onSuccess,
 }) => {
   const { t } = useTranslation();
 
@@ -56,20 +56,11 @@ export const SignupRecoveryStep: React.FC<SignupRecoveryStepProps> = ({
         <Button
           fill
           icon={<Copy size={14} />}
-          text={
-            copiedRecovery
-              ? t("account.totp.copied", "Copied!")
-              : t("account.totp.copyKeys", "Copy Key")
-          }
+          text={copiedRecovery ? t("account.totp.copied", "Copied!") : t("account.totp.copyKeys", "Copy Key")}
           intent={copiedRecovery ? Intent.SUCCESS : Intent.NONE}
           onClick={onCopy}
         />
-        <Button
-          fill
-          intent={Intent.PRIMARY}
-          text={t("account.totp.done", "Done")}
-          onClick={onSuccess}
-        />
+        <Button fill intent={Intent.PRIMARY} text={t("account.totp.done", "Done")} onClick={onSuccess} />
       </div>
     </div>
   );

@@ -1,14 +1,5 @@
 import React, { useState, useEffect } from "react";
-import {
-  Button,
-  ButtonGroup,
-  FormGroup,
-  InputGroup,
-  Tooltip,
-  Position,
-  Intent,
-  Callout
-} from "@blueprintjs/core";
+import { Button, ButtonGroup, FormGroup, InputGroup, Tooltip, Position, Intent, Callout } from "@blueprintjs/core";
 import { Key, Lock, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { DigitInput } from "../../../components/DigitInput";
@@ -33,7 +24,7 @@ export const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ me, onRe
   const isPasswordlessAccount = me?.has_password === false;
 
   const [authMethod, setAuthMethod] = useState<PwAuthMethod>(() =>
-    me?.has_password === false ? (hasPasskey ? "passkey" : hasTotp ? "totp" : "passkey") : "password"
+    me?.has_password === false ? (hasPasskey ? "passkey" : hasTotp ? "totp" : "passkey") : "password",
   );
   const [oldPassword, setOldPassword] = useState("");
   const [showOldPassword, setShowOldPassword] = useState(false);
@@ -59,8 +50,11 @@ export const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ me, onRe
     e.preventDefault();
     if (!PASSWORD_REGEX.test(newPassword)) {
       setMessage({
-        text: t("account.formatTipPassword", "Password must be 12-100 characters and contain letters, numbers, and symbols."),
-        intent: Intent.DANGER
+        text: t(
+          "account.formatTipPassword",
+          "Password must be 12-100 characters and contain letters, numbers, and symbols.",
+        ),
+        intent: Intent.DANGER,
       });
       return;
     }
@@ -68,7 +62,7 @@ export const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ me, onRe
     if (!me?.username) {
       setMessage({
         text: t("auth.sessionExpired", "Session expired. Please log in again."),
-        intent: Intent.DANGER
+        intent: Intent.DANGER,
       });
       return;
     }
@@ -80,8 +74,11 @@ export const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ me, onRe
       const breachCheck = await checkPasswordBreached(newPassword, me.username);
       if (breachCheck.breached) {
         setMessage({
-          text: t("auth.passwordLeaked", "This password has been exposed in a data breach or is too predictable. Please choose a different password."),
-          intent: Intent.DANGER
+          text: t(
+            "auth.passwordLeaked",
+            "This password has been exposed in a data breach or is too predictable. Please choose a different password.",
+          ),
+          intent: Intent.DANGER,
         });
         setLoading(false);
         return;
@@ -93,26 +90,26 @@ export const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ me, onRe
         const passkeyAssertion = await startPasskeyAuthentication(options);
         await updatePassword({
           passkeyAssertion,
-          newPassword: newPasswordPayload
+          newPassword: newPasswordPayload,
         });
       } else if (authMethod === "totp") {
         if (totpToken.length !== 6) {
           setMessage({
             text: t("account.totp.invalidCode", "Please enter a 6-digit code"),
-            intent: Intent.DANGER
+            intent: Intent.DANGER,
           });
           setLoading(false);
           return;
         }
         await updatePassword({
           totpToken,
-          newPassword: newPasswordPayload
+          newPassword: newPasswordPayload,
         });
       } else {
         if (!oldPassword) {
           setMessage({
             text: t("auth.passwordRequired", "Current password is required"),
-            intent: Intent.DANGER
+            intent: Intent.DANGER,
           });
           setLoading(false);
           return;
@@ -123,7 +120,7 @@ export const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ me, onRe
         }
         await updatePassword({
           oldPassword: oldPasswordPayload,
-          newPassword: newPasswordPayload
+          newPassword: newPasswordPayload,
         });
       }
 
@@ -131,7 +128,7 @@ export const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ me, onRe
         text: isPasswordlessAccount
           ? t("account.passwordAddedSuccess", "密码添加成功！")
           : t("account.passwordSuccess", "Password updated successfully!"),
-        intent: Intent.SUCCESS
+        intent: Intent.SUCCESS,
       });
       setOldPassword("");
       setTotpToken("");
@@ -140,26 +137,20 @@ export const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ me, onRe
     } catch (err: any) {
       setMessage({
         text: formatApiErrorMessage(err, t),
-        intent: Intent.DANGER
+        intent: Intent.DANGER,
       });
     } finally {
       setLoading(false);
     }
   };
 
-  const showMethodSelector = isPasswordlessAccount
-    ? hasPasskey && hasTotp
-    : hasPasskey || hasTotp;
+  const showMethodSelector = isPasswordlessAccount ? hasPasskey && hasTotp : hasPasskey || hasTotp;
 
   return (
     <StickyCard
       className="isolate"
       icon={<Key size={20} className="text-orange-500" />}
-      title={
-        isPasswordlessAccount
-          ? t("account.addPassword", "增加密码")
-          : t("account.changePassword", "修改密码")
-      }
+      title={isPasswordlessAccount ? t("account.addPassword", "增加密码") : t("account.changePassword", "修改密码")}
     >
       {/* Verification method selector (never show password option for passwordless accounts) */}
       {showMethodSelector && (
@@ -257,7 +248,7 @@ export const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ me, onRe
             <span className="text-xs">
               {t(
                 "account.passkey.changePwNotice",
-                "You will be prompted to verify via biometric authentication or your security key when submitting."
+                "You will be prompted to verify via biometric authentication or your security key when submitting.",
               )}
             </span>
           </Callout>
@@ -265,7 +256,10 @@ export const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ me, onRe
 
         <FormGroup label={t("account.newPassword", "New Password")}>
           <Tooltip
-            content={t("account.formatTipPassword", "Password must be 12-100 characters and contain letters, numbers, and symbols.")}
+            content={t(
+              "account.formatTipPassword",
+              "Password must be 12-100 characters and contain letters, numbers, and symbols.",
+            )}
             isOpen={newPasswordFocused}
             position={Position.TOP}
             intent={Intent.PRIMARY}
@@ -310,8 +304,8 @@ export const ChangePasswordCard: React.FC<ChangePasswordCardProps> = ({ me, onRe
                 ? t("account.addPasswordWithPasskey", "通过通行密钥验证并添加密码")
                 : t("account.addPasswordBtn", "添加密码")
               : authMethod === "passkey"
-              ? t("account.changePasswordWithPasskey", "Verify with Passkey & Update")
-              : t("account.updatePassword", "Update Password")
+                ? t("account.changePasswordWithPasskey", "Verify with Passkey & Update")
+                : t("account.updatePassword", "Update Password")
           }
         />
       </form>

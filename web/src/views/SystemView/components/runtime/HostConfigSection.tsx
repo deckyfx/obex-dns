@@ -15,12 +15,7 @@ export interface HostConfigSectionProps {
  * Displays host CLI hints (`dns-worker config` & `dns-worker config edit`) in `/system`
  * with a `sudo` prefix toggle so administrators can inspect and edit the active `.env` file.
  */
-export const HostConfigSection: React.FC<HostConfigSectionProps> = ({
-  status,
-  sudoOverride,
-  onToggleSudo,
-  t,
-}) => {
+export const HostConfigSection: React.FC<HostConfigSectionProps> = ({ status, sudoOverride, onToggleSudo, t }) => {
   const [copiedTarget, setCopiedTarget] = useState<"edit" | "show" | null>(null);
   const copyTimerRef = useRef<number | null>(null);
 
@@ -35,9 +30,7 @@ export const HostConfigSection: React.FC<HostConfigSectionProps> = ({
   const supportsSudoToggle = status.platform !== "win32";
   const defaultUseSudo =
     supportsSudoToggle &&
-    (status.serviceManager === "systemd" ||
-      status.installMethod === "npm-global" ||
-      status.installMethod === "npx");
+    (status.serviceManager === "systemd" || status.installMethod === "npm-global" || status.installMethod === "npx");
   const useSudo = supportsSudoToggle && (sudoOverride ?? defaultUseSudo);
   const prefix = useSudo ? "sudo " : "";
   const showCommand = `${prefix}dns-worker config`;
@@ -76,16 +69,14 @@ export const HostConfigSection: React.FC<HostConfigSectionProps> = ({
         <div className="text-xs text-gray-600 dark:text-gray-300">
           {t(
             "system.runtime.configEditGuide",
-            "在宿主机终端运行下方命令，可使用默认编辑器直接修改当前生效的环境变量配置文件（如 /etc/dns-worker/.env）；修改保存后点击右上角重启服务即可生效。"
+            "在宿主机终端运行下方命令，可使用默认编辑器直接修改当前生效的环境变量配置文件（如 /etc/dns-worker/.env）；修改保存后点击右上角重启服务即可生效。",
           )}
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
           <div className="flex items-center justify-between gap-2 rounded bg-gray-100 dark:bg-gray-950/70 px-3 py-2 border border-gray-200/80 dark:border-gray-800">
             <div className="min-w-0 flex items-center gap-2">
-              <span className="text-[11px] text-gray-500 shrink-0">
-                {t("system.runtime.configEditLabel", "编辑:")}
-              </span>
+              <span className="text-[11px] text-gray-500 shrink-0">{t("system.runtime.configEditLabel", "编辑:")}</span>
               <code
                 className="text-xs font-mono text-gray-800 dark:text-gray-200 overflow-x-auto whitespace-nowrap select-all"
                 title={editCommand}
@@ -96,13 +87,7 @@ export const HostConfigSection: React.FC<HostConfigSectionProps> = ({
             <Button
               minimal
               small
-              icon={
-                copiedTarget === "edit" ? (
-                  <Check size={14} className="text-green-500" />
-                ) : (
-                  <Copy size={14} />
-                )
-              }
+              icon={copiedTarget === "edit" ? <Check size={14} className="text-green-500" /> : <Copy size={14} />}
               title={t("common.copy", "复制")}
               onClick={() => handleCopy("edit", editCommand)}
             />
@@ -110,9 +95,7 @@ export const HostConfigSection: React.FC<HostConfigSectionProps> = ({
 
           <div className="flex items-center justify-between gap-2 rounded bg-gray-100 dark:bg-gray-950/70 px-3 py-2 border border-gray-200/80 dark:border-gray-800">
             <div className="min-w-0 flex items-center gap-2">
-              <span className="text-[11px] text-gray-500 shrink-0">
-                {t("system.runtime.configShowLabel", "路径:")}
-              </span>
+              <span className="text-[11px] text-gray-500 shrink-0">{t("system.runtime.configShowLabel", "路径:")}</span>
               <code
                 className="text-xs font-mono text-gray-800 dark:text-gray-200 overflow-x-auto whitespace-nowrap select-all"
                 title={showCommand}
@@ -123,13 +106,7 @@ export const HostConfigSection: React.FC<HostConfigSectionProps> = ({
             <Button
               minimal
               small
-              icon={
-                copiedTarget === "show" ? (
-                  <Check size={14} className="text-green-500" />
-                ) : (
-                  <Copy size={14} />
-                )
-              }
+              icon={copiedTarget === "show" ? <Check size={14} className="text-green-500" /> : <Copy size={14} />}
               title={t("common.copy", "复制")}
               onClick={() => handleCopy("show", showCommand)}
             />

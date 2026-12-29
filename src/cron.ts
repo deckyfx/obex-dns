@@ -1,14 +1,14 @@
-import { ScheduledEvent } from '@cloudflare/workers-types';
-import { Env, ExecutionContext } from './types';
-import { LogModel } from './models/log';
-import { UserModel } from './models/user';
-import { syncNextGlobalList } from './utils/sync';
-import { syncCloudflareIpRanges } from './utils/ech';
-import { cacheUtils } from './utils/cache';
-import { syncAllAccessKeysSnapshotToDo } from './lib/accessKeyRegistry';
+import { ScheduledEvent } from "@cloudflare/workers-types";
+import { Env, ExecutionContext } from "./types";
+import { LogModel } from "./models/log";
+import { UserModel } from "./models/user";
+import { syncNextGlobalList } from "./utils/sync";
+import { syncCloudflareIpRanges } from "./utils/ech";
+import { cacheUtils } from "./utils/cache";
+import { syncAllAccessKeysSnapshotToDo } from "./lib/accessKeyRegistry";
 
-import { SystemSettingsModel } from './models/systemSettings';
-import { resolveLogRetentionLimits } from './constants/presets';
+import { SystemSettingsModel } from "./models/systemSettings";
+import { resolveLogRetentionLimits } from "./constants/presets";
 
 /** In-memory throttle tracker for cron cleanup phase across executions in the same isolate */
 let lastCleanupMemoryTs = 0;
@@ -25,13 +25,9 @@ let lastDoKeysSyncMemoryTs = 0;
  *   2. Cloudflare IPs  — sync official Cloudflare IP ranges once daily
  *   3. Sync            — process ONE pending list for a profile (CPU-bound, incremental)
  */
-export async function handleScheduled(
-  _event: ScheduledEvent,
-  env: Env,
-  ctx: ExecutionContext
-): Promise<void> {
+export async function handleScheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
   try {
-    const cache = typeof caches !== 'undefined' ? (caches as any).default : null;
+    const cache = typeof caches !== "undefined" ? (caches as any).default : null;
     const now = Math.floor(Date.now() / 1000);
 
     // ── CLEANUP (Hourly Throttled) ────────────────────────────────────────────
@@ -87,7 +83,7 @@ export async function handleScheduled(
         if (clearedProfiles > 0 || deletedUsers > 0 || (purgedLogsCount && purgedLogsCount > 0)) {
           console.log(
             `[Cron] Inactivity policy: purged ${purgedLogsCount || 0} query log(s), ` +
-            `cleared ${clearedProfiles} profile(s) from abandoned accounts, deleted ${deletedUsers} abandoned user(s).`
+              `cleared ${clearedProfiles} profile(s) from abandoned accounts, deleted ${deletedUsers} abandoned user(s).`,
           );
         }
       } catch (e) {
@@ -113,7 +109,7 @@ export async function handleScheduled(
         const {
           globalMaxRetention: maxRetentionDays,
           cleanupBatchLimit,
-          cleanupDailyBudget
+          cleanupDailyBudget,
         } = resolveLogRetentionLimits(env);
         await logModel.cleanupGlobal(maxRetentionDays, cleanupBatchLimit, cleanupDailyBudget);
       } catch (e) {
@@ -121,7 +117,7 @@ export async function handleScheduled(
       }
 
       try {
-        const { SessionModel } = await import('./models/session');
+        const { SessionModel } = await import("./models/session");
         const sessionModel = new SessionModel(env.DB);
         const { deletedSessions, deletedPending } = await sessionModel.deleteExpiredSessions(now);
         if (deletedSessions > 0 || deletedPending > 0) {
@@ -139,7 +135,7 @@ export async function handleScheduled(
     // so minute-level cron isolate rebuilds do not query system_settings every trigger.
     try {
       const cfSyncCacheKey = "cron:cf_ips_synced_v1";
-      let shouldSyncCfIps = !lastCfIpsSyncMemoryTs || (now - lastCfIpsSyncMemoryTs >= 86400);
+      let shouldSyncCfIps = !lastCfIpsSyncMemoryTs || now - lastCfIpsSyncMemoryTs >= 86400;
       if (shouldSyncCfIps && cache) {
         const cachedCfSync = await cacheUtils.get<number>(cache, cfSyncCacheKey).catch(() => null);
         if (cachedCfSync && now - cachedCfSync < 86400) {
@@ -167,7 +163,7 @@ export async function handleScheduled(
       try {
         const doSyncCacheKey = "cron:do_access_keys_synced_v1";
         const DO_SYNC_INTERVAL_SEC = 900;
-        let shouldSyncDoKeys = !lastDoKeysSyncMemoryTs || (now - lastDoKeysSyncMemoryTs >= DO_SYNC_INTERVAL_SEC);
+        let shouldSyncDoKeys = !lastDoKeysSyncMemoryTs || now - lastDoKeysSyncMemoryTs >= DO_SYNC_INTERVAL_SEC;
         if (shouldSyncDoKeys && cache) {
           const cachedDoSync = await cacheUtils.get<number>(cache, doSyncCacheKey).catch(() => null);
           if (cachedDoSync && now - cachedDoSync < DO_SYNC_INTERVAL_SEC) {
@@ -198,7 +194,7 @@ export async function handleScheduled(
       const lastIdleSyncKey = "cron:last_idle_sync_check";
       const IDLE_SYNC_INTERVAL_SEC = Number(env.SYNC_IDLE_INTERVAL_SEC) || 1800;
       const lastIdleCheck = await cacheUtils.get<number>(cache, lastIdleSyncKey);
-      const isIdleThrottled = Boolean(lastIdleCheck && (now - lastIdleCheck < IDLE_SYNC_INTERVAL_SEC));
+      const isIdleThrottled = Boolean(lastIdleCheck && now - lastIdleCheck < IDLE_SYNC_INTERVAL_SEC);
 
       if (!isIdleThrottled) {
         const didWork = await syncNextGlobalList(env, ctx);

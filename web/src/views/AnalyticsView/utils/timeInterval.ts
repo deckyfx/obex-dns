@@ -25,7 +25,7 @@ export function calculateTimeInterval(
   selectedRange: TimeRange,
   customStart?: string,
   customEnd?: string,
-  referenceTimeSec?: number
+  referenceTimeSec?: number,
 ): TimeInterval {
   const now = referenceTimeSec ?? Math.floor(Date.now() / 1000);
 
@@ -64,7 +64,7 @@ export function calculateTimeInterval(
 export function buildAnalyticsQueryParams(
   selectedRange: TimeRange,
   interval: { since: number; until: number },
-  apIdFilter?: string | null
+  apIdFilter?: string | null,
 ): string {
   let queryParams = `?range=${selectedRange}`;
   if (selectedRange === "custom") {

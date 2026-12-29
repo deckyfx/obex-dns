@@ -7,13 +7,13 @@ import { TOTP_TOKEN_REGEX } from "../utils/validator";
 import { zeroizeBuffer, zeroizeBuffers } from "../utils/memory";
 import { generateMnemonic128, normalizeRecoveryKeyForHash } from "./crypto/bip39";
 
-const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 /**
  * Encodes a Uint8Array to a Base32 string.
  */
 function base32Encode(bytes: Uint8Array): string {
-  let result = '';
+  let result = "";
   let buffer = 0;
   let bitsLeft = 0;
 
@@ -38,7 +38,7 @@ function base32Encode(bytes: Uint8Array): string {
  */
 function base32Decode(input: string): Uint8Array {
   let end = input.length;
-  while (end > 0 && input[end - 1] === '=') {
+  while (end > 0 && input[end - 1] === "=") {
     end--;
   }
   const normalized = input.slice(0, end).toUpperCase();
@@ -91,15 +91,9 @@ async function computeHOTP(secret: string, counter: number): Promise<string> {
     view.setUint32(4, counter >>> 0, false);
     view.setUint32(0, Math.floor(counter / 0x100000000) >>> 0, false);
 
-    const cryptoKey = await crypto.subtle.importKey(
-      'raw',
-      keyBytes,
-      { name: 'HMAC', hash: 'SHA-1' },
-      false,
-      ['sign']
-    );
+    const cryptoKey = await crypto.subtle.importKey("raw", keyBytes, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
 
-    signature = await crypto.subtle.sign('HMAC', cryptoKey, counterBytes);
+    signature = await crypto.subtle.sign("HMAC", cryptoKey, counterBytes);
     hmac = new Uint8Array(signature);
 
     // Dynamic truncation
@@ -110,7 +104,7 @@ async function computeHOTP(secret: string, counter: number): Promise<string> {
       ((hmac[offset + 2] & 0xff) << 8) |
       (hmac[offset + 3] & 0xff);
 
-    return (code % 1_000_000).toString().padStart(6, '0');
+    return (code % 1_000_000).toString().padStart(6, "0");
   } finally {
     zeroizeBuffers(keyBytes, counterBytes, hmac, signature);
   }
@@ -138,7 +132,7 @@ export interface TotpVerificationResult {
 export async function verifyTOTPWithStep(
   secret: string,
   token: string,
-  salt?: string
+  salt?: string,
 ): Promise<TotpVerificationResult> {
   if (!secret || !token) return { valid: false };
   if (!salt && !TOTP_TOKEN_REGEX.test(token)) return { valid: false };
@@ -155,10 +149,10 @@ export async function verifyTOTPWithStep(
         const data = new TextEncoder().encode(expected + salt);
         let hashBuffer: ArrayBuffer | null = null;
         try {
-          hashBuffer = await crypto.subtle.digest('SHA-256', data);
+          hashBuffer = await crypto.subtle.digest("SHA-256", data);
           const hashHex = Array.from(new Uint8Array(hashBuffer))
-            .map((b) => b.toString(16).padStart(2, '0'))
-            .join('');
+            .map((b) => b.toString(16).padStart(2, "0"))
+            .join("");
           if (hashHex === token) return { valid: true, timeStep: step };
         } finally {
           zeroizeBuffers(data, hashBuffer);
@@ -199,9 +193,9 @@ export function getTOTPUri(secret: string, username: string, issuer: string): st
   const params = new URLSearchParams({
     secret,
     issuer,
-    algorithm: 'SHA1',
-    digits: '6',
-    period: '30',
+    algorithm: "SHA1",
+    digits: "6",
+    period: "30",
   });
   return `otpauth://totp/${label}?${params.toString()}`;
 }
@@ -219,7 +213,7 @@ export function generateRecoveryGroup(): string {
     const val = randomBytes[0] % 100000;
     const rem = val % 11;
     if (rem < 10) {
-      const first5 = val.toString().padStart(5, '0');
+      const first5 = val.toString().padStart(5, "0");
       const checkDigit = rem.toString();
       return `${first5}${checkDigit}`;
     }
@@ -318,8 +312,7 @@ export async function findMatchingRecoveryKey(key: string, storedItems: unknown[
   if (!normalizedInput) return -1;
 
   const isLegacySha256Hex = (val: string): boolean => /^[a-f0-9]{64}$/i.test(val.trim());
-  const isSaltedV2Hash = (val: string): boolean =>
-    /^v2:[a-f0-9]{32}:[a-f0-9]{64}$/i.test(val.trim());
+  const isSaltedV2Hash = (val: string): boolean => /^v2:[a-f0-9]{32}:[a-f0-9]{64}$/i.test(val.trim());
 
   let legacyUnsaltedInputHash: string | null = null;
   const getLegacyInputHash = async (): Promise<string> => {
@@ -377,5 +370,3 @@ export async function findMatchingRecoveryKey(key: string, storedItems: unknown[
 
   return -1;
 }
-
-

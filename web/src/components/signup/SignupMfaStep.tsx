@@ -1,13 +1,5 @@
 import React from "react";
-import {
-  Button,
-  FormGroup,
-  Callout,
-  Intent,
-  Card,
-  Elevation,
-  Tag
-} from "@blueprintjs/core";
+import { Button, FormGroup, Callout, Intent, Card, Elevation, Tag } from "@blueprintjs/core";
 import { Key, Smartphone, ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { QRCodeCanvas } from "../../views/AccountView/components/QRCodeCanvas";
@@ -45,7 +37,7 @@ export const SignupMfaStep: React.FC<SignupMfaStepProps> = ({
   totpSetupLoading,
   onTotpSubmit,
   onSkip,
-  requireMfa = false
+  requireMfa = false,
 }) => {
   const { t } = useTranslation();
 
@@ -58,7 +50,7 @@ export const SignupMfaStep: React.FC<SignupMfaStepProps> = ({
             <span className="text-xs">
               {t(
                 "auth.passwordlessMfaRequiredHint",
-                "您选择了无密码账号注册，请绑定通行密钥 (Passkey) 或数字验证器 (TOTP) 以继续。"
+                "您选择了无密码账号注册，请绑定通行密钥 (Passkey) 或数字验证器 (TOTP) 以继续。",
               )}
             </span>
           </Callout>
@@ -97,7 +89,7 @@ export const SignupMfaStep: React.FC<SignupMfaStepProps> = ({
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-0 leading-relaxed">
                     {t(
                       "auth.passkeySignupDesc",
-                      "使用本设备生物识别 (Touch ID / Face ID / Windows Hello) 或硬件密钥 (YubiKey)，一键快捷且防钓鱼。"
+                      "使用本设备生物识别 (Touch ID / Face ID / Windows Hello) 或硬件密钥 (YubiKey)，一键快捷且防钓鱼。",
                     )}
                   </p>
                 </div>
@@ -136,7 +128,7 @@ export const SignupMfaStep: React.FC<SignupMfaStepProps> = ({
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 mb-0 leading-relaxed">
                     {t(
                       "account.totp.setupDesc",
-                      "使用 Google Authenticator、1Password 等验证器应用扫码绑定 6 位动态验证码。"
+                      "使用 Google Authenticator、1Password 等验证器应用扫码绑定 6 位动态验证码。",
                     )}
                   </p>
                 </div>
@@ -203,10 +195,7 @@ export const SignupMfaStep: React.FC<SignupMfaStepProps> = ({
       <form onSubmit={onTotpSubmit} className="space-y-4">
         <FormGroup
           label={t("account.totp.enterCode", "Enter the 6-digit code:")}
-          helperText={t(
-            "account.totp.enterCodeHint",
-            "Enter the 6-digit code to confirm."
-          )}
+          helperText={t("account.totp.enterCodeHint", "Enter the 6-digit code to confirm.")}
         >
           <DigitInput
             length={6}

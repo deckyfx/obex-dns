@@ -56,7 +56,7 @@ export const LogsView: React.FC<LogsViewProps> = ({ profileId, onQuickAction, to
 
     // export
     exporting,
-    handleExportLogs
+    handleExportLogs,
   } = useLogs({ profileId, toasterRef });
 
   const {
@@ -74,18 +74,20 @@ export const LogsView: React.FC<LogsViewProps> = ({ profileId, onQuickAction, to
     copiedKey,
     handleCopyRotatedKey,
     handleUnlockPasskey,
-    handleUnlockRecoveryKey
+    handleUnlockRecoveryKey,
   } = useLogsE2ee({
     profileId,
     range,
     onUnlocked: () => reloadLocalLogs(range),
-    toasterRef
+    toasterRef,
   });
 
   const nowStr = new Date().toLocaleString("sv-SE").replace(" ", "T").slice(0, 16);
 
   return (
-    <div className={`h-full flex flex-col overflow-hidden bg-gray-50/30 dark:bg-gray-950/10 ${PAGE_CONTAINER_WIDE} mx-auto w-full pt-14`}>
+    <div
+      className={`h-full flex flex-col overflow-hidden bg-gray-50/30 dark:bg-gray-950/10 ${PAGE_CONTAINER_WIDE} mx-auto w-full pt-14`}
+    >
       <LogsHeader
         profileId={profileId}
         range={range}

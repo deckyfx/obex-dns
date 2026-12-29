@@ -1,7 +1,10 @@
 import { Env } from "../../types";
 import {
-  readRefreshTokenCookie, parseRefreshTokenString, invalidateSession, createBlankRefreshTokenCookie,
-  generateSessionHash
+  readRefreshTokenCookie,
+  parseRefreshTokenString,
+  invalidateSession,
+  createBlankRefreshTokenCookie,
+  generateSessionHash,
 } from "../../lib/auth";
 import { SessionModel } from "../../models/session";
 import { ActivityLogModel } from "../../models/activityLog";
@@ -30,7 +33,7 @@ export async function handleLogoutRequest(request: Request, env: Env): Promise<R
       invalidateAuthUserCache(parsed.sid);
       if (userId) {
         const sessionHash = await generateSessionHash(parsed.sid, userId);
-        await activityLog.record(userId, 'logout', clientIp, userAgent, { reason: 'user_active' }, sessionHash);
+        await activityLog.record(userId, "logout", clientIp, userAgent, { reason: "user_active" }, sessionHash);
       }
     }
   }
@@ -38,6 +41,6 @@ export async function handleLogoutRequest(request: Request, env: Env): Promise<R
   responseHeaders.append("Set-Cookie", createBlankRefreshTokenCookie());
   responseHeaders.append("Set-Cookie", "csrf_token=; SameSite=Lax; Path=/; Max-Age=0; Secure");
   return new Response(JSON.stringify({ success: true }), {
-    headers: responseHeaders
+    headers: responseHeaders,
   });
 }

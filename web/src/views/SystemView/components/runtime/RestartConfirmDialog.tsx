@@ -34,14 +34,14 @@ export const RestartConfirmDialog: React.FC<RestartConfirmDialogProps> = ({
       <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed m-0">
         {t(
           "system.runtime.restartConfirmDesc",
-          "确认重启 DNS Worker 服务吗？服务会先刷新日志与 SQLite WAL 检查点并优雅退出，随后由 systemd 或 Docker 自动拉起。"
+          "确认重启 DNS Worker 服务吗？服务会先刷新日志与 SQLite WAL 检查点并优雅退出，随后由 systemd 或 Docker 自动拉起。",
         )}
       </p>
       <Callout intent={Intent.WARNING}>
         <div className="text-xs leading-relaxed">
           {t(
             "system.runtime.restartConfirmWarning",
-            "重启期间 UDP / DoT / DoH 解析与 Web 控制台将短暂不可用（约 5–10 秒）。请确认当前使用 systemd 或设置了容器自动重启策略（restart: unless-stopped / always）。"
+            "重启期间 UDP / DoT / DoH 解析与 Web 控制台将短暂不可用（约 5–10 秒）。请确认当前使用 systemd 或设置了容器自动重启策略（restart: unless-stopped / always）。",
           )}
         </div>
       </Callout>

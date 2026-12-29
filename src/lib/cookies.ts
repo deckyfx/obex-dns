@@ -1,7 +1,7 @@
-import { Env } from '../types';
+import { Env } from "../types";
 
 export const REFRESH_TOKEN_COOKIE_NAME = "auth_refresh";
-export const PREAUTH_COOKIE_NAME = 'preauth_session';
+export const PREAUTH_COOKIE_NAME = "preauth_session";
 
 /**
  * Returns a serialized Set-Cookie header string for a new refresh token.

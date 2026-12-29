@@ -10,12 +10,12 @@ async function runTests() {
   // Mock database stores
   let profileStore: any = {
     id: "prof_1",
-    list_updated_at: 1000 // Prior timestamp
+    list_updated_at: 1000, // Prior timestamp
   };
 
   const listStore = [
     { id: 1, profile_id: "prof_1", url: "https://example.com/list1.txt", enabled: 1 },
-    { id: 2, profile_id: "prof_1", url: "https://example.com/list2.txt", enabled: 1 }
+    { id: 2, profile_id: "prof_1", url: "https://example.com/list2.txt", enabled: 1 },
   ];
 
   // Create two separate bloom filters matching testEnv parameters
@@ -26,7 +26,7 @@ async function runTests() {
 
   const globalBloomStore = new Map<string, ArrayBuffer>([
     ["https://example.com/list1.txt", bloom1.toUint8Array().buffer as ArrayBuffer],
-    ["https://example.com/list2.txt", bloom2.toUint8Array().buffer as ArrayBuffer]
+    ["https://example.com/list2.txt", bloom2.toUint8Array().buffer as ArrayBuffer],
   ]);
 
   let profileBloomStore: ArrayBuffer | null = null;
@@ -49,7 +49,7 @@ async function runTests() {
             },
             async all() {
               if (sql.includes("FROM lists") && sql.includes("profile_id = ?")) {
-                return { results: listStore.filter(l => l.profile_id === args[0]) };
+                return { results: listStore.filter((l) => l.profile_id === args[0]) };
               }
               if (sql.includes("FROM global_list_blooms WHERE url = ?")) {
                 const buf = globalBloomStore.get(args[0]);
@@ -71,9 +71,9 @@ async function runTests() {
                 return { success: true };
               }
               return { success: true };
-            }
+            },
           };
-        }
+        },
       };
     },
     async batch(statements: any[]) {
@@ -81,21 +81,21 @@ async function runTests() {
         await stmt.run();
       }
       return statements.map(() => ({ success: true }));
-    }
+    },
   };
 
   const testEnv: Env = {
     DB: mockDb,
     ASSETS: {},
     MAX_SYNC_DOMAINS: 10000,
-    BLOOM_FALSE_POSITIVE_RATE: 0.001
+    BLOOM_FALSE_POSITIVE_RATE: 0.001,
   };
 
   const mockCtx: any = {
     waitUntil(p: Promise<any>) {
       // simulate execution context
       p.catch(() => {});
-    }
+    },
   };
 
   // Test 1: Rebuild with 2 active lists

@@ -3,14 +3,14 @@
  * @description Hrana v2 protocol types and value serialization/deserialization.
  */
 
-import { Buffer } from 'node:buffer';
+import { Buffer } from "node:buffer";
 
 export type HranaValue =
-  | { type: 'null' }
-  | { type: 'integer'; value: string }
-  | { type: 'float'; value: number }
-  | { type: 'text'; value: string }
-  | { type: 'blob'; base64: string; value?: string };
+  | { type: "null" }
+  | { type: "integer"; value: string }
+  | { type: "float"; value: number }
+  | { type: "text"; value: string }
+  | { type: "blob"; base64: string; value?: string };
 
 export interface HranaStmt {
   sql: string;
@@ -18,7 +18,7 @@ export interface HranaStmt {
 }
 
 export interface HranaRequest {
-  type: 'execute' | 'close';
+  type: "execute" | "close";
   stmt?: HranaStmt;
 }
 
@@ -35,9 +35,9 @@ export interface HranaExecuteResult {
 }
 
 export interface HranaStepResult {
-  type: 'ok' | 'error';
+  type: "ok" | "error";
   response?: {
-    type: 'execute' | 'close';
+    type: "execute" | "close";
     result?: HranaExecuteResult;
   };
   error?: {
@@ -60,32 +60,32 @@ export interface HranaPipelineResponse {
  */
 export function toHranaValue(val: unknown): HranaValue {
   if (val === null || val === undefined) {
-    return { type: 'null' };
+    return { type: "null" };
   }
-  if (typeof val === 'boolean') {
-    return { type: 'integer', value: val ? '1' : '0' };
+  if (typeof val === "boolean") {
+    return { type: "integer", value: val ? "1" : "0" };
   }
-  if (typeof val === 'number') {
+  if (typeof val === "number") {
     if (Number.isInteger(val)) {
-      return { type: 'integer', value: String(val) };
+      return { type: "integer", value: String(val) };
     }
-    return { type: 'float', value: val };
+    return { type: "float", value: val };
   }
-  if (typeof val === 'bigint') {
-    return { type: 'integer', value: val.toString() };
+  if (typeof val === "bigint") {
+    return { type: "integer", value: val.toString() };
   }
-  if (typeof val === 'string') {
-    return { type: 'text', value: val };
+  if (typeof val === "string") {
+    return { type: "text", value: val };
   }
   if (val instanceof ArrayBuffer) {
-    const base64 = Buffer.from(val).toString('base64');
-    return { type: 'blob', base64 };
+    const base64 = Buffer.from(val).toString("base64");
+    return { type: "blob", base64 };
   }
   if (ArrayBuffer.isView(val)) {
-    const base64 = Buffer.from(val.buffer, val.byteOffset, val.byteLength).toString('base64');
-    return { type: 'blob', base64 };
+    const base64 = Buffer.from(val.buffer, val.byteOffset, val.byteLength).toString("base64");
+    return { type: "blob", base64 };
   }
-  return { type: 'text', value: String(val) };
+  return { type: "text", value: String(val) };
 }
 
 /**
@@ -95,22 +95,22 @@ export function toHranaValue(val: unknown): HranaValue {
  * @returns Native JavaScript value (number, string, ArrayBuffer, null).
  */
 export function fromHranaValue(val: HranaValue | any): any {
-  if (!val || val.type === 'null') {
+  if (!val || val.type === "null") {
     return null;
   }
-  if (val.type === 'integer') {
+  if (val.type === "integer") {
     const num = Number(val.value);
     return Number.isSafeInteger(num) ? num : BigInt(val.value);
   }
-  if (val.type === 'float') {
+  if (val.type === "float") {
     return Number(val.value);
   }
-  if (val.type === 'text') {
+  if (val.type === "text") {
     return val.value;
   }
-  if (val.type === 'blob') {
-    const b64 = val.base64 || val.value || '';
-    const buf = Buffer.from(b64, 'base64');
+  if (val.type === "blob") {
+    const b64 = val.base64 || val.value || "";
+    const buf = Buffer.from(b64, "base64");
     const ab = new ArrayBuffer(buf.length);
     new Uint8Array(ab).set(buf);
     return ab;

@@ -89,7 +89,7 @@ export async function verifyCloudflareDomainEchSupport(
   domain: string,
   targetIp: string,
   frontingDomain: string,
-  forcePqc: boolean = isForcePqcEnabled()
+  forcePqc: boolean = isForcePqcEnabled(),
 ): Promise<boolean | null> {
   const normalized = domain.trim().toLowerCase().replace(/\.+$/, "");
   if (!normalized || !targetIp) return null;
@@ -136,7 +136,13 @@ export async function verifyCloudflareDomainEchSupport(
       if (firstTry.retryConfigBase64) {
         setActiveCfEchConfig(firstTry.retryConfigBase64);
         const refreshedConfig = buildCloudflareEchConfig(frontingDomain, firstTry.retryConfigBase64);
-        const secondTry = await probeEchHandshakeOnce(targetIp, normalized, refreshedConfig, ECH_PROBE_TIMEOUT_MS, forcePqc);
+        const secondTry = await probeEchHandshakeOnce(
+          targetIp,
+          normalized,
+          refreshedConfig,
+          ECH_PROBE_TIMEOUT_MS,
+          forcePqc,
+        );
         if (secondTry) {
           writeProbeCache(normalized, secondTry.accepted);
           return secondTry.accepted;

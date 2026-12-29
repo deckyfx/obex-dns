@@ -26,7 +26,7 @@ export function parseHttpDateToUnix(headerVal: string | null | undefined): numbe
  * 解析 HTTP `Content-Range: bytes start-end/total` 响应头，提取区间终点与资源总长度。
  */
 export function parseContentRangeHeader(
-  headerVal: string | null
+  headerVal: string | null,
 ): { start: number; end: number; total: number | null } | null {
   if (!headerVal) return null;
   const match = /^bytes\s+(\d+)-(\d+)\/(\d+|\*)$/i.exec(headerVal.trim());
@@ -46,7 +46,7 @@ export async function performPinnedNodeFetch(
   targetUrl: string,
   headers: Record<string, string>,
   timeoutMs: number,
-  forcePqc: boolean
+  forcePqc: boolean,
 ): Promise<Response> {
   const parsed = new URL(targetUrl);
   const isHttps = parsed.protocol === "https:";
@@ -74,9 +74,7 @@ export async function performPinnedNodeFetch(
       lookup: safeNodeDnsLookup,
       ...(isHttps
         ? {
-            servername: netMod.isIP(parsed.hostname.replace(/^\[|\]$/g, ""))
-              ? undefined
-              : parsed.hostname,
+            servername: netMod.isIP(parsed.hostname.replace(/^\[|\]$/g, "")) ? undefined : parsed.hostname,
             ...pqcOpts,
           }
         : {}),
@@ -135,7 +133,7 @@ export async function performSafeFetch(
   extraHeaders: Record<string, string>,
   deadline: number,
   allowstatuses?: Set<number>,
-  forcePqc: boolean = false
+  forcePqc: boolean = false,
 ): Promise<FetchAttemptOutcome> {
   let activeUrl = initialUrl;
   let lastError: string | null = null;
@@ -181,9 +179,7 @@ export async function performSafeFetch(
         };
 
         const usePinnedNode =
-          isNodeRuntime() &&
-          ORIGINAL_GLOBAL_FETCH !== null &&
-          globalThis.fetch === ORIGINAL_GLOBAL_FETCH;
+          isNodeRuntime() && ORIGINAL_GLOBAL_FETCH !== null && globalThis.fetch === ORIGINAL_GLOBAL_FETCH;
 
         response = usePinnedNode
           ? await performPinnedNodeFetch(currentUrl, requestHeaders, remainingTimeout, forcePqc)
@@ -261,7 +257,7 @@ export async function performSafeFetch(
           const fallback = KNOWN_TLS_MIRROR_FALLBACKS[normalized];
           if (fallback && currentUrl !== fallback) {
             console.warn(
-              `[Fetcher] Origin ${currentUrl} failed with HTTP 525 (TLS renegotiation). Falling back to official mirror: ${fallback}`
+              `[Fetcher] Origin ${currentUrl} failed with HTTP 525 (TLS renegotiation). Falling back to official mirror: ${fallback}`,
             );
             activeUrl = fallback;
             continue;
@@ -273,7 +269,7 @@ export async function performSafeFetch(
 
         if (TRANSIENT_HTTP_STATUSES.has(response.status) && attempt < MAX_RETRIES && deadline - Date.now() > 2000) {
           console.warn(
-            `[Fetcher] Transient HTTP ${response.status} for ${initialUrl}. Retrying attempt ${attempt + 1}/${MAX_RETRIES}...`
+            `[Fetcher] Transient HTTP ${response.status} for ${initialUrl}. Retrying attempt ${attempt + 1}/${MAX_RETRIES}...`,
           );
           continue;
         }
@@ -287,14 +283,14 @@ export async function performSafeFetch(
       const fallback = KNOWN_TLS_MIRROR_FALLBACKS[normalized];
       if (fallback && currentUrl !== fallback) {
         console.warn(
-          `[Fetcher] Connection error for ${currentUrl} (${lastError}). Falling back to official mirror: ${fallback}`
+          `[Fetcher] Connection error for ${currentUrl} (${lastError}). Falling back to official mirror: ${fallback}`,
         );
         activeUrl = fallback;
         continue;
       }
       if (attempt < MAX_RETRIES && deadline - Date.now() > 2000) {
         console.warn(
-          `[Fetcher] Transient network error for ${initialUrl}: ${lastError}. Retrying attempt ${attempt + 1}/${MAX_RETRIES}...`
+          `[Fetcher] Transient network error for ${initialUrl}: ${lastError}. Retrying attempt ${attempt + 1}/${MAX_RETRIES}...`,
         );
         continue;
       }

@@ -47,7 +47,7 @@ interface ListUsersSummaryInput extends Record<string, unknown> {
 
 function projectSafeDatabaseStatus(
   status: DatabaseStatusResponse,
-  snapshots?: DatabaseSnapshotOverview | null
+  snapshots?: DatabaseSnapshotOverview | null,
 ): Record<string, unknown> {
   const storage = snapshots?.storage ?? status.snapshotOverview?.storage ?? null;
   const items = snapshots?.snapshots ?? status.snapshotOverview?.snapshots ?? [];
@@ -155,9 +155,7 @@ export function createAdminOpsWebMcpTools(deps: AdminOpsToolDeps): AppToolDefini
     execute: async (input) => {
       const [status, snapshots] = await Promise.all([
         deps.getDatabaseStatus(),
-        input.includeSnapshots !== false
-          ? deps.getDatabaseSnapshots().catch(() => null)
-          : Promise.resolve(null),
+        input.includeSnapshots !== false ? deps.getDatabaseSnapshots().catch(() => null) : Promise.resolve(null),
       ]);
       return wrapUntrustedData("admin_database_status", projectSafeDatabaseStatus(status, snapshots));
     },

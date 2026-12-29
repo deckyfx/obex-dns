@@ -19,7 +19,7 @@ export async function handlePinRequest(
   env: Env,
   user: User,
   _pathParts: string[],
-  _ctx: ExecutionContext
+  _ctx: ExecutionContext,
 ): Promise<Response> {
   const userModel = new UserModel(env.DB, env);
   const dbUser = await userModel.getById(user.id);
@@ -44,7 +44,7 @@ export async function handlePinRequest(
     // Store the client-side PIN hash directly to support challenge-response unlock verification
     await userModel.updatePinHash(user.id, pinHash);
     return new Response(JSON.stringify({ success: true }), {
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json" },
     });
   }
 
@@ -52,7 +52,7 @@ export async function handlePinRequest(
   if (request.method === "DELETE") {
     await userModel.updatePinHash(user.id, null);
     return new Response(JSON.stringify({ success: true }), {
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json" },
     });
   }
 

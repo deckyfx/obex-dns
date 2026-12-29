@@ -48,7 +48,7 @@ export function createListProfilesSummaryTool(deps: AnalyticsLogsToolDeps): AppT
             updatedAt: p.updated_at,
             policy: parseSafeProfileSettingsSummary(p.settings),
           })),
-          50
+          50,
         ),
       });
     },

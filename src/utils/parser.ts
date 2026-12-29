@@ -25,7 +25,7 @@ export function parseLine(line: string): string | null {
  */
 export function parseList(content: string): string[] {
   const domains = new Set<string>();
-  const lines = content.split('\n');
+  const lines = content.split("\n");
   for (const line of lines) {
     const domain = parseLine(line);
     if (domain) {

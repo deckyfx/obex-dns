@@ -54,12 +54,7 @@ export const DashboardHomeView = ({
   const [isRenaming, setIsRenaming] = useState(false);
   const [renameError, setRenameError] = useState("");
 
-  const {
-    fileInputRef,
-    importing,
-    handleImportClick,
-    handleFileChange,
-  } = useImportProfile(onRefresh);
+  const { fileInputRef, importing, handleImportClick, handleFileChange } = useImportProfile(onRefresh);
 
   useEffect(() => {
     preloadMainViews();
@@ -107,13 +102,7 @@ export const DashboardHomeView = ({
 
   return (
     <div className={`w-full ${PAGE_CONTAINER_COLLECTIONS} mx-auto p-2 md:px-6 pb-24`}>
-      <input
-        type="file"
-        ref={fileInputRef}
-        className="hidden"
-        accept=".json"
-        onChange={handleFileChange}
-      />
+      <input type="file" ref={fileInputRef} className="hidden" accept=".json" onChange={handleFileChange} />
 
       <div className="flex justify-between items-center mb-6">
         <div>
@@ -122,9 +111,7 @@ export const DashboardHomeView = ({
               {t("nav.collections", "Collections")}
             </H3>
           </div>
-          <p className="bp6-text-muted text-sm m-0 mt-1">
-            {t("common.selectProfile")}
-          </p>
+          <p className="bp6-text-muted text-sm m-0 mt-1">{t("common.selectProfile")}</p>
         </div>
         <div className="flex gap-1">
           <Button

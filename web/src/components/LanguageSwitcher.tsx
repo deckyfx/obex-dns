@@ -1,11 +1,5 @@
 import { useState } from "react";
-import {
-  Button,
-  Menu,
-  MenuItem,
-  PopoverNext,
-  Spinner,
-} from "@blueprintjs/core";
+import { Button, Menu, MenuItem, PopoverNext, Spinner } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 import { Globe } from "lucide-react";
 import { updateLocale } from "../utils/locale";
@@ -30,8 +24,7 @@ export const LanguageSwitcher = ({
   /** The locale currently being downloaded (null = idle). */
   const [loadingLocale, setLoadingLocale] = useState<string | null>(null);
 
-  const currentLang =
-    LOCALE.find((lang) => lang.value === i18n.language) || LOCALE[0];
+  const currentLang = LOCALE.find((lang) => lang.value === i18n.language) || LOCALE[0];
 
   const handleLanguageChange = async (locale: string) => {
     if (locale === i18n.language || loadingLocale !== null) return;
@@ -58,9 +51,7 @@ export const LanguageSwitcher = ({
               text={lang.label + " [" + lang.flag + "]"}
               active={i18n.language === lang.value}
               disabled={isLoading}
-              labelElement={
-                loadingLocale === lang.value ? <Spinner size={12} /> : undefined
-              }
+              labelElement={loadingLocale === lang.value ? <Spinner size={12} /> : undefined}
               onClick={() => handleLanguageChange(lang.value)}
             />
           ))}

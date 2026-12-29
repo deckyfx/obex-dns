@@ -4,10 +4,10 @@
  * Reads `.env.serverfull` from the package root rather than duplicating template strings in source code.
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { execFileSync } from 'node:child_process';
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { execFileSync } from "node:child_process";
 
 let cachedEnvTemplate: string | null = null;
 
@@ -20,14 +20,14 @@ export function resolveServerfullEnvTemplatePath(): string {
   try {
     const currentDir = path.dirname(fileURLToPath(import.meta.url));
     candidates.push(
-      path.join(currentDir, '.env.serverfull'),
-      path.resolve(currentDir, '..', '.env.serverfull'),
-      path.resolve(currentDir, '../..', '.env.serverfull')
+      path.join(currentDir, ".env.serverfull"),
+      path.resolve(currentDir, "..", ".env.serverfull"),
+      path.resolve(currentDir, "../..", ".env.serverfull"),
     );
   } catch {
     // Fallback to CWD when import.meta.url is unavailable
   }
-  candidates.push(path.join(process.cwd(), '.env.serverfull'));
+  candidates.push(path.join(process.cwd(), ".env.serverfull"));
 
   for (const candidate of candidates) {
     try {
@@ -54,7 +54,7 @@ export function getDefaultEnvServerfullTemplate(): string {
   if (!fs.existsSync(templatePath)) {
     throw new Error(`Canonical configuration template ".env.serverfull" was not found (checked: ${templatePath})`);
   }
-  cachedEnvTemplate = fs.readFileSync(templatePath, 'utf-8');
+  cachedEnvTemplate = fs.readFileSync(templatePath, "utf-8");
   return cachedEnvTemplate;
 }
 
@@ -91,8 +91,8 @@ const SECTION_BANNER_LINE_REGEX = /^#\s*[=-]{4,}\s*$/;
  * that remains open onto subsequent lines.
  */
 function opensMultilineBlock(assignmentLine: string, isCommented: boolean): boolean {
-  const withoutHash = isCommented ? assignmentLine.replace(/^#\s*/, '') : assignmentLine;
-  const eqIdx = withoutHash.indexOf('=');
+  const withoutHash = isCommented ? assignmentLine.replace(/^#\s*/, "") : assignmentLine;
+  const eqIdx = withoutHash.indexOf("=");
   if (eqIdx === -1) return false;
   const rhs = withoutHash.slice(eqIdx + 1).trimStart();
   if (!rhs.startsWith('"""')) return false;
@@ -128,7 +128,7 @@ export function parseEnvTemplateBlocks(content: string): EnvTemplateBlock[] {
     const match = commentedMatch || activeMatch;
 
     if (!match) {
-      if (trimmed.startsWith('#')) {
+      if (trimmed.startsWith("#")) {
         pendingComments.push(line);
       }
       continue;
@@ -153,7 +153,7 @@ export function parseEnvTemplateBlocks(content: string): EnvTemplateBlock[] {
     blocks.push({
       key,
       commentedOut,
-      rawBlock: blockLines.join('\n'),
+      rawBlock: blockLines.join("\n"),
     });
   }
 
@@ -205,7 +205,7 @@ export function syncMissingEnvFields(targetPath: string, options: EnvSyncOptions
 
   let existingContent: string;
   try {
-    existingContent = fs.readFileSync(targetPath, 'utf-8');
+    existingContent = fs.readFileSync(targetPath, "utf-8");
   } catch {
     return { path: targetPath, exists: true, addedKeys: [], skippedReadOnly: true };
   }
@@ -232,23 +232,24 @@ export function syncMissingEnvFields(targetPath: string, options: EnvSyncOptions
     return { path: targetPath, exists: true, addedKeys, dryRun: true };
   }
 
-  const separator = existingContent.length === 0
-    ? ''
-    : existingContent.endsWith('\n\n')
-      ? ''
-      : existingContent.endsWith('\n')
-        ? '\n'
-        : '\n\n';
-  const sectionHeader = '# --- Auto-synced missing configuration fields from .env.serverfull ---\n';
-  const appendedText = `${separator}${sectionHeader}${missingBlocks.map((b) => b.rawBlock).join('\n\n')}\n`;
+  const separator =
+    existingContent.length === 0
+      ? ""
+      : existingContent.endsWith("\n\n")
+        ? ""
+        : existingContent.endsWith("\n")
+          ? "\n"
+          : "\n\n";
+  const sectionHeader = "# --- Auto-synced missing configuration fields from .env.serverfull ---\n";
+  const appendedText = `${separator}${sectionHeader}${missingBlocks.map((b) => b.rawBlock).join("\n\n")}\n`;
 
   try {
-    fs.writeFileSync(targetPath, existingContent + appendedText, { encoding: 'utf-8', mode: 0o600 });
-    if (process.platform === 'linux' && process.env.SUDO_USER && process.env.SUDO_USER !== 'root') {
+    fs.writeFileSync(targetPath, existingContent + appendedText, { encoding: "utf-8", mode: 0o600 });
+    if (process.platform === "linux" && process.env.SUDO_USER && process.env.SUDO_USER !== "root") {
       const sudoUser = process.env.SUDO_USER.trim();
       if (/^[a-zA-Z0-9._-]+$/.test(sudoUser)) {
         try {
-          execFileSync('chown', [sudoUser, targetPath]);
+          execFileSync("chown", [sudoUser, targetPath]);
         } catch {}
       }
     }
@@ -276,12 +277,12 @@ export function writeDefaultConfigFile(targetPath: string, force: boolean = fals
   }
 
   const content = getDefaultEnvServerfullTemplate();
-  fs.writeFileSync(targetPath, content, { encoding: 'utf-8', mode: 0o644 });
-  if (process.platform === 'linux' && process.env.SUDO_USER && process.env.SUDO_USER !== 'root') {
+  fs.writeFileSync(targetPath, content, { encoding: "utf-8", mode: 0o644 });
+  if (process.platform === "linux" && process.env.SUDO_USER && process.env.SUDO_USER !== "root") {
     const sudoUser = process.env.SUDO_USER.trim();
     if (/^[a-zA-Z0-9._-]+$/.test(sudoUser)) {
       try {
-        execFileSync('chown', [sudoUser, targetPath]);
+        execFileSync("chown", [sudoUser, targetPath]);
       } catch {}
     }
   }

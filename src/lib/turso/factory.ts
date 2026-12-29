@@ -3,9 +3,9 @@
  * @description Factory and isolate-level client cache for Turso / libSQL D1Database adapter.
  */
 
-import { Env } from '../../types';
-import { TursoD1Database } from './database';
-import { isForcePqcEnabled } from '../../utils/tlsConfig';
+import { Env } from "../../types";
+import { TursoD1Database } from "./database";
+import { isForcePqcEnabled } from "../../utils/tlsConfig";
 
 /**
  * Factory creating a new TursoD1Database instance.
@@ -30,20 +30,15 @@ let cachedTursoForcePqc = false;
  * @returns TursoD1Database client.
  */
 export function getTursoDatabase(env: Env | Record<string, any>): TursoD1Database {
-  const url = (env.TURSO_DATABASE_URL || env.TURSO_URL || '').trim();
-  const token = (env.TURSO_AUTH_TOKEN || '').trim();
+  const url = (env.TURSO_DATABASE_URL || env.TURSO_URL || "").trim();
+  const token = (env.TURSO_AUTH_TOKEN || "").trim();
   const strictPqc = isForcePqcEnabled(env as Partial<Env>);
 
   if (!url || !token) {
-    throw new Error('[Turso] Missing TURSO_DATABASE_URL or TURSO_AUTH_TOKEN in environment.');
+    throw new Error("[Turso] Missing TURSO_DATABASE_URL or TURSO_AUTH_TOKEN in environment.");
   }
 
-  if (
-    cachedTursoClient &&
-    cachedTursoUrl === url &&
-    cachedTursoToken === token &&
-    cachedTursoForcePqc === strictPqc
-  ) {
+  if (cachedTursoClient && cachedTursoUrl === url && cachedTursoToken === token && cachedTursoForcePqc === strictPqc) {
     return cachedTursoClient;
   }
 

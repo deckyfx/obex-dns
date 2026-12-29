@@ -15,11 +15,7 @@ export class DNSFilter {
    * @param patternOrRule - Rule 对象或 pattern 字符串
    * @param explicitIncludeSubdomains - 可选的显式子域名匹配控制开关
    */
-  static isMatch(
-    domain: string,
-    patternOrRule: string | Rule,
-    explicitIncludeSubdomains?: boolean
-  ): boolean {
+  static isMatch(domain: string, patternOrRule: string | Rule, explicitIncludeSubdomains?: boolean): boolean {
     const d = domain.toLowerCase().replace(/\.$/, "");
     let p: string;
     let matchSubdomains = false;

@@ -11,7 +11,7 @@ import {
   Cpu,
   MonitorSmartphone,
   KeyRound,
-  Database
+  Database,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useScrollingIntro } from "../hooks/useScrollingIntro";

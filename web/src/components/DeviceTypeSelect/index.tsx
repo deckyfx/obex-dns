@@ -44,7 +44,7 @@ export const DeviceTypeSelect: React.FC<DeviceTypeSelectProps> = ({
           icon: <DeviceTypeEmblem deviceType={item.value} size={14} />,
         })),
       })),
-    [t]
+    [t],
   );
 
   return (

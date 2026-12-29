@@ -38,7 +38,7 @@ export function useAnalyticsSync({
   customRange,
   accessPointIdFilter,
   toasterRef,
-  onRefreshLocal
+  onRefreshLocal,
 }: UseAnalyticsSyncParams): UseAnalyticsSyncReturn {
   const { t } = useTranslation();
   const [syncing, setSyncing] = useState<boolean>(false);
@@ -68,9 +68,7 @@ export function useAnalyticsSync({
       lastSync !== null &&
       lastSync.range === range &&
       lastSync.accessPointId === accessPointIdFilter &&
-      (range !== "custom" ||
-        (lastSync.customStart === customRange.start &&
-          lastSync.customEnd === customRange.end));
+      (range !== "custom" || (lastSync.customStart === customRange.start && lastSync.customEnd === customRange.end));
 
     // If interval has not changed and was recently synchronized (within 30 seconds),
     // records are guaranteed up to date without redundant execution.
@@ -78,7 +76,7 @@ export function useAnalyticsSync({
       toasterRef?.current?.show({
         message: t("analytics.syncAlreadyUpToDate", "本地记录已是最新"),
         intent: Intent.PRIMARY,
-        icon: "tick"
+        icon: "tick",
       });
       return;
     }
@@ -104,7 +102,7 @@ export function useAnalyticsSync({
             setSyncProgress(progress);
             onRefreshLocal(interval);
           }
-        }
+        },
       );
 
       if (!signal.aborted) {
@@ -113,7 +111,7 @@ export function useAnalyticsSync({
           customStart: customRange.start,
           customEnd: customRange.end,
           accessPointId: accessPointIdFilter,
-          completedAt: Math.floor(Date.now() / 1000)
+          completedAt: Math.floor(Date.now() / 1000),
         };
 
         analyticsCache.invalidateProfile(profileId);
@@ -122,7 +120,7 @@ export function useAnalyticsSync({
           toasterRef?.current?.show({
             message: t("analytics.syncAlreadyUpToDate", "本地记录已是最新"),
             intent: Intent.PRIMARY,
-            icon: "tick"
+            icon: "tick",
           });
         } else {
           setSyncProgress(1);
@@ -130,7 +128,7 @@ export function useAnalyticsSync({
           toasterRef?.current?.show({
             message: t("analytics.syncSuccess", "本地记录同步完成"),
             intent: Intent.SUCCESS,
-            icon: "tick"
+            icon: "tick",
           });
           await new Promise((r) => setTimeout(r, 600));
         }
@@ -141,7 +139,7 @@ export function useAnalyticsSync({
         toasterRef?.current?.show({
           message: t("analytics.syncFailed", "本地记录同步失败"),
           intent: Intent.DANGER,
-          icon: "error"
+          icon: "error",
         });
       }
     } finally {
@@ -160,7 +158,7 @@ export function useAnalyticsSync({
     toasterRef?.current?.show({
       message: t("analytics.syncStopped", "同步已停止"),
       intent: Intent.WARNING,
-      icon: "stop"
+      icon: "stop",
     });
   }, [toasterRef, t]);
 
@@ -168,6 +166,6 @@ export function useAnalyticsSync({
     syncing,
     syncProgress,
     syncTargetRange,
-    stopSync
+    stopSync,
   };
 }

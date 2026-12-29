@@ -5,7 +5,7 @@ import {
   deriveStoredHashClient,
   hmacSha256,
   isPasswordLeaked,
-  formatApiErrorMessage
+  formatApiErrorMessage,
 } from "../../../utils/auth";
 import { setAccessToken } from "../../../utils/token";
 import { login, ApiError, migratePassword, localDb } from "../../../services";
@@ -50,7 +50,7 @@ export function useLoginAuth({
   nonce,
   serverSalt,
   keepLoggedIn,
-  onSuccess
+  onSuccess,
 }: UseLoginAuthProps): UseLoginAuthReturn {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
@@ -77,7 +77,7 @@ export function useLoginAuth({
         totpToken: credentials.totpToken,
         totpTokenHash: credentials.totpTokenHash,
         totpSalt: credentials.totpSalt,
-        recoveryKey: credentials.recoveryKey
+        recoveryKey: credentials.recoveryKey,
       };
 
       // If user entered password, compute challenge response
@@ -141,6 +141,6 @@ export function useLoginAuth({
     setError,
     rotatedRecoveryKey,
     setRotatedRecoveryKey,
-    executeLogin
+    executeLogin,
   };
 }

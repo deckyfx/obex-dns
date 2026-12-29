@@ -12,7 +12,7 @@ import { normalizeBoundedLimit } from "../../../utils/sql";
 export class LogDestinationAnalytics {
   constructor(
     private readonly db: D1Database,
-    private readonly aggregation?: LogAggregationModel
+    private readonly aggregation?: LogAggregationModel,
   ) {}
 
   /**
@@ -30,7 +30,7 @@ export class LogDestinationAnalytics {
     since: number,
     until: number,
     accessPointId?: string,
-    limit = 250
+    limit = 250,
   ): Promise<DestinationCountResult[]> {
     const safeLimit = normalizeBoundedLimit(limit, 250, 1000);
     const queryRawDestinations = async (fromTs: number, toTs: number): Promise<DestinationCountResult[]> => {
@@ -76,7 +76,7 @@ export class LogDestinationAnalytics {
 
     const [latestRollupHour, isE2eeActive] = await Promise.all([
       this.aggregation.getLatestDestinationRollupHour(profileId),
-      hasActiveE2eeKey(this.db, profileId)
+      hasActiveE2eeKey(this.db, profileId),
     ]);
     const window = computeRollupWindow(since, until, latestRollupHour);
 
@@ -90,7 +90,8 @@ export class LogDestinationAnalytics {
       until,
       window,
       (startHour, endHour) => {
-        let where = "profile_id = ? AND metric_type = 'dest' AND key NOT LIKE 'enc:%' AND hour_timestamp >= ? AND hour_timestamp < ?";
+        let where =
+          "profile_id = ? AND metric_type = 'dest' AND key NOT LIKE 'enc:%' AND hour_timestamp >= ? AND hour_timestamp < ?";
         const params: (string | number)[] = [profileId, startHour, endHour];
         if (accessPointId) {
           where += " AND access_point_id = ?";
@@ -98,7 +99,7 @@ export class LogDestinationAnalytics {
         }
         return {
           sql: `SELECT key as country_code, sub_key as country, count FROM hourly_rollups WHERE ${where}`,
-          params
+          params,
         };
       },
       (fromTs, toTs) => {
@@ -133,14 +134,18 @@ export class LogDestinationAnalytics {
             WHERE ${logWhere}
             GROUP BY country_code
           `,
-          params
+          params,
         };
       },
-      { skipTailLogs: isE2eeActive }
+      { skipTailLogs: isE2eeActive },
     );
 
     const { results } = await this.db
-      .prepare("SELECT country_code, MAX(country) as country, SUM(count) as count FROM (" + union.sql + ") WHERE country_code != '' GROUP BY country_code ORDER BY count DESC LIMIT ?")
+      .prepare(
+        "SELECT country_code, MAX(country) as country, SUM(count) as count FROM (" +
+          union.sql +
+          ") WHERE country_code != '' GROUP BY country_code ORDER BY count DESC LIMIT ?",
+      )
       .bind(...union.params, safeLimit)
       .all<DestinationCountResult>();
 
@@ -166,7 +171,7 @@ export class LogDestinationAnalytics {
     since: number,
     until: number,
     accessPointId?: string,
-    limit = 250
+    limit = 250,
   ): Promise<ISPCountResult[]> {
     const safeLimit = normalizeBoundedLimit(limit, 250, 1000);
     const rawLogsQuery = async (fromTs: number, toTs: number): Promise<ISPCountResult[]> => {
@@ -214,7 +219,7 @@ export class LogDestinationAnalytics {
 
       return results.map((r) => ({
         name: r.name || "Unknown",
-        count: r.count
+        count: r.count,
       }));
     };
 
@@ -225,7 +230,7 @@ export class LogDestinationAnalytics {
 
     const [latestRollupHour, isE2eeActive] = await Promise.all([
       this.aggregation.getLatestISPRollupHour(profileId),
-      hasActiveE2eeKey(this.db, profileId)
+      hasActiveE2eeKey(this.db, profileId),
     ]);
     const window = computeRollupWindow(since, until, latestRollupHour);
 
@@ -239,7 +244,8 @@ export class LogDestinationAnalytics {
       until,
       window,
       (startHour, endHour) => {
-        let where = "profile_id = ? AND metric_type = 'isp' AND key NOT LIKE 'enc:%' AND hour_timestamp >= ? AND hour_timestamp < ?";
+        let where =
+          "profile_id = ? AND metric_type = 'isp' AND key NOT LIKE 'enc:%' AND hour_timestamp >= ? AND hour_timestamp < ?";
         const params: (string | number)[] = [profileId, startHour, endHour];
         if (countryCode) {
           where += " AND key = ?";
@@ -251,7 +257,7 @@ export class LogDestinationAnalytics {
         }
         return {
           sql: `SELECT sub_key as name, count FROM hourly_rollups WHERE ${where}`,
-          params
+          params,
         };
       },
       (fromTs, toTs) => {
@@ -293,20 +299,24 @@ export class LogDestinationAnalytics {
             WHERE ${logWhere}
             GROUP BY name
           `,
-          params
+          params,
         };
       },
-      { skipTailLogs: isE2eeActive }
+      { skipTailLogs: isE2eeActive },
     );
 
     const { results } = await this.db
-      .prepare("SELECT name, SUM(count) as count FROM (" + union.sql + ") WHERE name IS NOT NULL AND name != '' GROUP BY name ORDER BY count DESC LIMIT ?")
+      .prepare(
+        "SELECT name, SUM(count) as count FROM (" +
+          union.sql +
+          ") WHERE name IS NOT NULL AND name != '' GROUP BY name ORDER BY count DESC LIMIT ?",
+      )
       .bind(...union.params, safeLimit)
       .all<{ name: string | null; count: number }>();
 
     return results.map((r) => ({
       name: r.name || "Unknown",
-      count: r.count
+      count: r.count,
     }));
   }
 }

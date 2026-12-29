@@ -41,7 +41,7 @@ async function runIssueVerificationTests() {
     // 1. Verify fetchListContent truncation and MAX_LIST_BYTES behavior
     // =========================================================================
     console.log("1. Testing fetchListContent truncation detection...");
-    
+
     // Create a mock list stream with 100 domains (~2.5 KB)
     const domainLines: string[] = [];
     for (let i = 0; i < 100; i++) {
@@ -54,7 +54,7 @@ async function runIssueVerificationTests() {
     globalThis.fetch = (async (url: string | URL | Request) => {
       return new Response(samplePayloadBytes, {
         status: 200,
-        headers: { "Content-Type": "text/plain" }
+        headers: { "Content-Type": "text/plain" },
       });
     }) as any;
 
@@ -64,7 +64,7 @@ async function runIssueVerificationTests() {
       capturedHeaders = init?.headers;
       return new Response(samplePayloadBytes, {
         status: 200,
-        headers: { "Content-Type": "text/plain" }
+        headers: { "Content-Type": "text/plain" },
       });
     }) as any;
 
@@ -73,7 +73,8 @@ async function runIssueVerificationTests() {
     assert.strictEqual(resNormal.error, null);
     assert.strictEqual(resNormal.truncated, false, "Should not be truncated when size is within limit");
     assert.ok(capturedHeaders, "Headers should be provided to fetch");
-    const ua = capturedHeaders["User-Agent"] || (capturedHeaders instanceof Headers ? capturedHeaders.get("User-Agent") : "");
+    const ua =
+      capturedHeaders["User-Agent"] || (capturedHeaders instanceof Headers ? capturedHeaders.get("User-Agent") : "");
     assert.ok(ua?.includes("DNS-Worker"), `User-Agent should identify as DNS-Worker, got: ${ua}`);
     console.log("   ✓ Non-truncated list parsed completely with standardized DNS-Worker User-Agent.");
 
@@ -88,7 +89,7 @@ async function runIssueVerificationTests() {
       // Second attempt succeeds
       return new Response(samplePayloadBytes, {
         status: 200,
-        headers: { "Content-Type": "text/plain" }
+        headers: { "Content-Type": "text/plain" },
       });
     }) as any;
 
@@ -102,7 +103,7 @@ async function runIssueVerificationTests() {
     globalThis.fetch = (async (url: string | URL | Request) => {
       return new Response(samplePayloadBytes, {
         status: 200,
-        headers: { "Content-Type": "text/plain" }
+        headers: { "Content-Type": "text/plain" },
       });
     }) as any;
 
@@ -122,27 +123,40 @@ async function runIssueVerificationTests() {
     let savedSyncStatus: any = null;
     const mockListModel: any = {
       getGlobalListMetadata: async () => null,
-      updateGlobalListMetadata: async (url: string, now: number, etag?: string | null, lastModified?: number | string | null, syncError?: string | null) => {
+      updateGlobalListMetadata: async (
+        url: string,
+        now: number,
+        etag?: string | null,
+        lastModified?: number | string | null,
+        syncError?: string | null,
+      ) => {
         savedSyncStatus = { url, now, syncError: syncError ?? null };
         return true;
-      }
+      },
     };
     const mockListBloomModel: any = {
-      upsertListBloom: async () => true
+      upsertListBloom: async () => true,
     };
     const mockEnv: Env = {
       MAX_LIST_BYTES: 500, // force truncation
       DB: {
         prepare: () => ({
           bind: () => ({
-            run: async () => ({ success: true })
-          })
-        })
+            run: async () => ({ success: true }),
+          }),
+        }),
       } as any,
-      ASSETS: {}
+      ASSETS: {},
     };
 
-    const syncRes = await syncSingleList("prof_trunc_test", { id: 42, url: mockListUrl }, mockEnv, mockListModel, mockListBloomModel, Math.floor(Date.now() / 1000));
+    const syncRes = await syncSingleList(
+      "prof_trunc_test",
+      { id: 42, url: mockListUrl },
+      mockEnv,
+      mockListModel,
+      mockListBloomModel,
+      Math.floor(Date.now() / 1000),
+    );
     const syncWarning = syncRes.syncError;
     assert.ok(syncWarning !== null, "syncError should not be null on truncation");
     assert.ok(syncWarning?.includes("truncated"), "syncError should mention truncation");
@@ -160,7 +174,10 @@ async function runIssueVerificationTests() {
     const buf1 = bfStandard.toUint8Array();
     const buf2 = bfOptimized.toUint8Array();
     assert.strictEqual(buf1.length, buf2.length);
-    assert.ok(buf1.every((byte, idx) => byte === buf2[idx]), "addPipePipe must match standard add(||domain) bit for bit");
+    assert.ok(
+      buf1.every((byte, idx) => byte === buf2[idx]),
+      "addPipePipe must match standard add(||domain) bit for bit",
+    );
     console.log("   ✓ addPipePipe zero-heap-allocation prefix hash verified bit-for-bit identical.");
 
     // Test 1.5: HTTP 304 Not Modified conditional request handling
@@ -170,13 +187,19 @@ async function runIssueVerificationTests() {
       // Per RFC 7230 / WHATWG Fetch spec: status 304 must have null body
       return new Response(null, {
         status: 304,
-        headers: { "ETag": '"etag-v123"', "Last-Modified": "Wed, 21 Oct 2026 07:28:00 GMT" }
+        headers: { ETag: '"etag-v123"', "Last-Modified": "Wed, 21 Oct 2026 07:28:00 GMT" },
       });
     }) as any;
 
-    const res304 = await fetchListContent(mockListUrl, 10000, 5000, () => {
-      assert.fail("Callback should not be invoked on 304 Not Modified");
-    }, { etag: '"etag-v123"' });
+    const res304 = await fetchListContent(
+      mockListUrl,
+      10000,
+      5000,
+      () => {
+        assert.fail("Callback should not be invoked on 304 Not Modified");
+      },
+      { etag: '"etag-v123"' },
+    );
 
     assert.strictEqual(res304.notModified, true, "Should report notModified: true");
     assert.strictEqual(res304.count, 0, "No domains should be parsed on 304");
@@ -222,20 +245,20 @@ async function runIssueVerificationTests() {
             }
             return { results: [] };
           },
-          raw: async () => []
-        })
-      })
+          raw: async () => [],
+        }),
+      }),
     };
 
     const dummyCtx: any = {
-      waitUntil: (p: Promise<any>) => p
+      waitUntil: (p: Promise<any>) => p,
     };
 
     const context: Context = {
       profileId,
       env: { DB: mockD1, ASSETS: {} },
       ctx: dummyCtx,
-      startTime: Date.now()
+      startTime: Date.now(),
     };
 
     // Step A: Load config from D1 (simulating first query after blocklist added)
@@ -258,18 +281,26 @@ async function runIssueVerificationTests() {
     await pipelineCache.clear(profileId, true, context.env);
 
     // Verify that current version key was deleted from L2
-    assert(mockCache.deleted.includes(cacheUtils.generateCacheUrl(profileCacheKey)), "profile_v8 cache key must be deleted by clear()");
+    assert(
+      mockCache.deleted.includes(cacheUtils.generateCacheUrl(profileCacheKey)),
+      "profile_v8 cache key must be deleted by clear()",
+    );
     assert(mockCache.deleted.includes(bloomUrl), "bloom-bin cache key must be deleted by clear()");
     console.log("   ✓ pipelineCache.clear successfully invalidated profile_v8 and bloom-bin.");
 
     // Step C: Verify fallback rehydration if L2 contains config with hasBloom=true but bloom-bin is missing
     console.log("   - Testing L2 fallback rehydration when Bloom binary was evicted...");
     // Put profile config back in L2 with hasBloom: true, but leave bloom-bin empty
-    await cacheUtils.set(mockCache as any, profileCacheKey, {
-      settings: { upstream: ["1.1.1.1"] },
-      rules: [],
-      hasBloom: true
-    }, 86400);
+    await cacheUtils.set(
+      mockCache as any,
+      profileCacheKey,
+      {
+        settings: { upstream: ["1.1.1.1"] },
+        rules: [],
+        hasBloom: true,
+      },
+      86400,
+    );
     mockCache.store.delete(bloomUrl); // simulate bloom eviction
 
     d1BloomReadCount = 0;
@@ -278,7 +309,6 @@ async function runIssueVerificationTests() {
     assert.strictEqual(loadedFallback?.bloom?.test("blocked-test.com"), true);
     assert.strictEqual(d1BloomReadCount, 1, "D1 Bloom should have been queried exactly once as fallback");
     console.log("   ✓ Fallback gracefully rehydrated Bloom filter from D1 and repopulated L2.");
-
   } finally {
     (globalThis as any).caches = originalCaches;
     globalThis.fetch = originalFetch;

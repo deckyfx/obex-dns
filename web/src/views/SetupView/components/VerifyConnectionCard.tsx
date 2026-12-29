@@ -88,7 +88,7 @@ export const VerifyConnectionCard: React.FC<VerifyConnectionCardProps> = ({
     <div
       className={clsx(
         "bg-white dark:bg-gray-900 p-4 rounded-lg border border-gray-100 dark:border-gray-800 shadow-sm flex items-start gap-3 select-none h-full transition-all",
-        !isServerfull
+        !isServerfull,
       )}
     >
       <Server size={18} className="text-purple-500 mt-1 shrink-0" />
@@ -98,11 +98,11 @@ export const VerifyConnectionCard: React.FC<VerifyConnectionCardProps> = ({
         </div>
         <div
           className="font-bold truncate"
-          title={isServerfull ? (edgeLocation || "") : (edgeLocation || traceInfo?.colo || "")}
+          title={isServerfull ? edgeLocation || "" : edgeLocation || traceInfo?.colo || ""}
         >
           {isServerfull
-            ? (edgeLocation || t("setup.detecting"))
-            : (edgeLocation || traceInfo?.colo || t("setup.detecting"))}
+            ? edgeLocation || t("setup.detecting")
+            : edgeLocation || traceInfo?.colo || t("setup.detecting")}
         </div>
       </div>
     </div>
@@ -116,18 +116,30 @@ export const VerifyConnectionCard: React.FC<VerifyConnectionCardProps> = ({
             <div className="flex flex-col md:flex-row items-center gap-4 text-center md:text-left">
               <div
                 className={`p-3 rounded-full ${
-                  verifyResult?.success ? "bg-green-100 text-green-600" : verifyResult ? "bg-red-100 text-red-600" : "bg-blue-100 text-blue-600"
+                  verifyResult?.success
+                    ? "bg-green-100 text-green-600"
+                    : verifyResult
+                      ? "bg-red-100 text-red-600"
+                      : "bg-blue-100 text-blue-600"
                 }`}
               >
-                {isVerifying ? <Spinner size={24} /> : verifyResult?.success ? <ShieldCheck size={24} /> : <Server size={24} />}
+                {isVerifying ? (
+                  <Spinner size={24} />
+                ) : verifyResult?.success ? (
+                  <ShieldCheck size={24} />
+                ) : (
+                  <Server size={24} />
+                )}
               </div>
               <div>
                 <div className="font-bold text-lg">
-                  {isVerifying ? t("setup.verifying") : verifyResult?.success ? t("setup.connected") : t("setup.notConnected")}
+                  {isVerifying
+                    ? t("setup.verifying")
+                    : verifyResult?.success
+                      ? t("setup.connected")
+                      : t("setup.notConnected")}
                 </div>
-                <div className="text-sm opacity-75">
-                  {statusDescription}
-                </div>
+                <div className="text-sm opacity-75">{statusDescription}</div>
               </div>
             </div>
             <Button
@@ -148,12 +160,20 @@ export const VerifyConnectionCard: React.FC<VerifyConnectionCardProps> = ({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <div className="text-[10px] uppercase font-bold opacity-65">{t("setup.egressIp")}</div>
-                    <button onClick={() => setShowIp(!showIp)} className="text-gray-400 hover:text-blue-500 transition-colors">
+                    <button
+                      onClick={() => setShowIp(!showIp)}
+                      className="text-gray-400 hover:text-blue-500 transition-colors"
+                    >
                       {showIp ? <Eye size={16} /> : <EyeOff size={16} />}
                     </button>
                   </div>
                   <div className="font-mono font-bold text-blue-600 dark:text-blue-400 truncate">
-                    <span className={clsx("transition-[filter] duration-200 inline-block", !showIp && "filter blur-[6px] select-none")}>
+                    <span
+                      className={clsx(
+                        "transition-[filter] duration-200 inline-block",
+                        !showIp && "filter blur-[6px] select-none",
+                      )}
+                    >
                       {clientInfo.ip}
                     </span>
                   </div>
@@ -164,15 +184,23 @@ export const VerifyConnectionCard: React.FC<VerifyConnectionCardProps> = ({
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between">
                     <div className="text-[10px] uppercase font-bold opacity-65">{t("setup.currentLocation")}</div>
-                    <button onClick={() => setShowLocation(!showLocation)} className="text-gray-400 hover:text-red-500 transition-colors">
+                    <button
+                      onClick={() => setShowLocation(!showLocation)}
+                      className="text-gray-400 hover:text-red-500 transition-colors"
+                    >
                       {showLocation ? <Eye size={16} /> : <EyeOff size={16} />}
                     </button>
                   </div>
                   <div className="font-bold truncate">
-                    <span className={clsx("transition-[filter] duration-200 inline-block", !showLocation && "filter blur-[6px] select-none")}>
+                    <span
+                      className={clsx(
+                        "transition-[filter] duration-200 inline-block",
+                        !showLocation && "filter blur-[6px] select-none",
+                      )}
+                    >
                       {(() => {
                         const parts = [clientInfo.city, clientInfo.region, clientInfo.country].filter(
-                          (p): p is string => Boolean(p && p !== "UNKNOWN")
+                          (p): p is string => Boolean(p && p !== "UNKNOWN"),
                         );
                         return parts.length > 0 ? parts.join(", ") : t("setup.detecting");
                       })()}

@@ -3,9 +3,9 @@
  * @description Local E2EE orchestration service for batch re-decrypting local encrypted logs.
  */
 
-import type { LocalDbWorkerBridge } from './workerBridge';
-import { e2ee } from '../e2ee';
-import { runCursorReDecrypt } from './logDecryption';
+import type { LocalDbWorkerBridge } from "./workerBridge";
+import { e2ee } from "../e2ee";
+import { runCursorReDecrypt } from "./logDecryption";
 
 /**
  * Service managing client-side decryption of local logs stored in SQLite WASM.

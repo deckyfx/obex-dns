@@ -36,7 +36,7 @@ async function runTests(): Promise<void> {
   const now = Math.floor(Date.now() / 1000);
   rawDb
     .prepare(
-      "INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      "INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale) VALUES (?, ?, ?, ?, ?, ?, ?)",
     )
     .run("u_bloom", "bloomtester", "hash", "user", now, "UTC", "en-US");
 
@@ -89,11 +89,11 @@ async function runTests(): Promise<void> {
     const ruleCapRes = await syncGlobalList(ruleCapUrl, ruleCapEnv, listModel, listBloomModel, now);
     assert.ok(
       ruleCapRes.syncError?.includes("5 rules"),
-      `Rule cap truncation must report rule count limit, got: ${ruleCapRes.syncError}`
+      `Rule cap truncation must report rule count limit, got: ${ruleCapRes.syncError}`,
     );
     assert.ok(
       !ruleCapRes.syncError?.includes("64 MB"),
-      `Rule cap truncation must NOT falsely blame 64 MB, got: ${ruleCapRes.syncError}`
+      `Rule cap truncation must NOT falsely blame 64 MB, got: ${ruleCapRes.syncError}`,
     );
 
     const byteCapEnv = {
@@ -108,7 +108,7 @@ async function runTests(): Promise<void> {
     const byteCapRes = await syncGlobalList(byteCapUrl, byteCapEnv, listModel, listBloomModel, now);
     assert.ok(
       byteCapRes.syncError?.includes("MB"),
-      `Byte cap truncation must report byte size limit, got: ${byteCapRes.syncError}`
+      `Byte cap truncation must report byte size limit, got: ${byteCapRes.syncError}`,
     );
     console.log("   ✓ Rule-cap and byte-cap truncation diagnostics are accurate and distinct.");
 
@@ -148,13 +148,9 @@ async function runTests(): Promise<void> {
       [],
       collidingBloom,
       () => {},
-      exactEngine
+      exactEngine,
     );
-    assert.equal(
-      exactMatch,
-      null,
-      "Exact-only profile must NEVER emit a phantom ||bing.com parent block"
-    );
+    assert.equal(exactMatch, null, "Exact-only profile must NEVER emit a phantom ||bing.com parent block");
     console.log("   ✓ Exact-only lists skip parent testPipePipe checks and eliminate phantom ||parent blocks.");
 
     // 3. Test ||rule avoids double-insertion into BloomFilter
@@ -180,12 +176,12 @@ async function runTests(): Promise<void> {
     assert.equal(
       adFilter.testPipePipe("single-insert-tracker.example"),
       true,
-      "||rule must be indexed under PipePipe seed"
+      "||rule must be indexed under PipePipe seed",
     );
     assert.equal(
       adFilter.test("single-insert-tracker.example"),
       false,
-      "||rule must NOT redundantly insert a duplicate bare-domain hash"
+      "||rule must NOT redundantly insert a duplicate bare-domain hash",
     );
     const adRules = await adguardModel.getListRules(adguardUrl);
     assert.equal(adRules?.hasSubdomainRules, true, "AdGuard || list must set hasSubdomainRules = true");
@@ -204,13 +200,13 @@ async function runTests(): Promise<void> {
       now,
       200000, // Different dimension than 100000 used to build adguardUrl
       0.0001,
-      adEnv
+      adEnv,
     );
     const clearedMeta = await listModel.getGlobalListMetadata(adguardUrl);
     assert.equal(
       clearedMeta?.etag,
       null,
-      "Single-list dimension mismatch must invalidate cached ETag so next sync rebuilds with updated capacity"
+      "Single-list dimension mismatch must invalidate cached ETag so next sync rebuilds with updated capacity",
     );
     console.log("   ✓ Single-list dimension mismatch triggers clean cache invalidation.");
 
@@ -249,7 +245,7 @@ async function runTests(): Promise<void> {
         unsupported_lines: 0,
         total_bytes: 1024,
         truncated: true,
-      }
+      },
     );
 
     let receivedIfNoneMatch: string | undefined;
@@ -280,7 +276,7 @@ async function runTests(): Promise<void> {
     assert.equal(
       receivedIfNoneMatch,
       undefined,
-      "Stale truncated/mismatched cache recovery must NOT send If-None-Match"
+      "Stale truncated/mismatched cache recovery must NOT send If-None-Match",
     );
     const recoveredMeta = await listModel.getGlobalListMetadata(staleUrl);
     assert.equal(recoveredMeta?.sync_error, null, "sync_error must be cleared after recovery");

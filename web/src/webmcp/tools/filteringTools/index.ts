@@ -20,8 +20,5 @@ export type { FilteringToolDeps, PresetFilterItem } from "./types";
  * Creates the Phase 2 `filtering` WebMCP tool group.
  */
 export function createFilteringWebMcpTools(deps: FilteringToolDeps): AppToolDefinition[] {
-  return [
-    ...createFilteringReadTools(deps),
-    ...createFilteringWriteTools(deps),
-  ];
+  return [...createFilteringReadTools(deps), ...createFilteringWriteTools(deps)];
 }

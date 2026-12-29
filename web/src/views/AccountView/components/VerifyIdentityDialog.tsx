@@ -1,10 +1,5 @@
 import React, { useState, useEffect } from "react";
-import {
-  Dialog,
-  Intent,
-  Callout,
-  Classes
-} from "@blueprintjs/core";
+import { Dialog, Intent, Callout, Classes } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 import { hashPasswordClient, formatApiErrorMessage, validateRecoveryKeyInput } from "../../../utils/auth";
 import { getPasskeyAuthOptions, type VerifyIdentityPayload } from "../../../services/account";
@@ -43,8 +38,7 @@ const getInitialMethod = (user: UserInfo | null, allowedMethods?: AuthMethod[]):
   return (
     allowed.find(
       (m) =>
-        (m !== "password" || (user?.has_password !== false && !hasAnyMfa)) &&
-        (m !== "recovery_key" || hasRecovery)
+        (m !== "password" || (user?.has_password !== false && !hasAnyMfa)) && (m !== "recovery_key" || hasRecovery),
     ) ||
     allowed[0] ||
     "passkey"
@@ -57,7 +51,7 @@ export const VerifyIdentityDialog: React.FC<VerifyIdentityDialogProps> = ({
   user,
   title,
   onVerify,
-  allowedMethods
+  allowedMethods,
 }) => {
   const { t } = useTranslation();
 
@@ -98,12 +92,12 @@ export const VerifyIdentityDialog: React.FC<VerifyIdentityDialogProps> = ({
     const firstValid: AuthMethod = hasPasskey
       ? "passkey"
       : hasTotp
-      ? "totp"
-      : hasPassword
-      ? "password"
-      : hasRecoveryKey
-      ? "recovery_key"
-      : "passkey";
+        ? "totp"
+        : hasPassword
+          ? "password"
+          : hasRecoveryKey
+            ? "recovery_key"
+            : "passkey";
     if (
       (method === "passkey" && !hasPasskey) ||
       (method === "totp" && !hasTotp) ||
@@ -179,8 +173,8 @@ export const VerifyIdentityDialog: React.FC<VerifyIdentityDialogProps> = ({
         validation.reason === "checksum_mismatch"
           ? t("auth.recoveryChecksumFailedSubmit", "恢复密钥校验码错误，请核对后重试")
           : validation.reason === "unknown_word"
-          ? t("auth.recoveryUnknownWordSubmit", "存在不在 BIP-39 词库中的助记词，请核对拼写")
-          : t("account.recoveryKey.keyRequired", "Recovery key is required")
+            ? t("auth.recoveryUnknownWordSubmit", "存在不在 BIP-39 词库中的助记词，请核对拼写")
+            : t("account.recoveryKey.keyRequired", "Recovery key is required"),
       );
       return;
     }
@@ -210,7 +204,7 @@ export const VerifyIdentityDialog: React.FC<VerifyIdentityDialogProps> = ({
         <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
           {t(
             "account.verifyIdentityDesc",
-            "To protect your account security, please verify your identity before proceeding."
+            "To protect your account security, please verify your identity before proceeding.",
           )}
         </p>
 
@@ -243,20 +237,10 @@ export const VerifyIdentityDialog: React.FC<VerifyIdentityDialogProps> = ({
           />
         )}
 
-        {method === "passkey" && (
-          <PasskeyVerifyForm
-            loading={loading}
-            onVerify={handleVerifyPasskey}
-          />
-        )}
+        {method === "passkey" && <PasskeyVerifyForm loading={loading} onVerify={handleVerifyPasskey} />}
 
         {method === "totp" && (
-          <TotpVerifyForm
-            totpCode={totpCode}
-            setTotpCode={setTotpCode}
-            loading={loading}
-            onVerify={handleVerifyTotp}
-          />
+          <TotpVerifyForm totpCode={totpCode} setTotpCode={setTotpCode} loading={loading} onVerify={handleVerifyTotp} />
         )}
 
         {method === "password" && (

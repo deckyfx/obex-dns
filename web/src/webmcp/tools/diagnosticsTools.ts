@@ -30,14 +30,14 @@ export interface DiagnosticsToolDeps {
   testResolution: (
     profileId: string,
     payload: { domain: string; type: string },
-    options?: ProfileFetchOptions
+    options?: ProfileFetchOptions,
   ) => Promise<TestResponse>;
   getProfileLists: (profileId: string, options?: ProfileFetchOptions) => Promise<FilterList[]>;
   checkDomainAgainstList: (
     profileId: string,
     listId: number,
     domain: string,
-    options?: ProfileFetchOptions
+    options?: ProfileFetchOptions,
   ) => Promise<ListCheckResult>;
   getProfileRules: (profileId: string, options?: ProfileFetchOptions) => Promise<Rule[]>;
   getClientInfo: () => Promise<ClientInfo>;
@@ -154,15 +154,13 @@ export function createDiagnosticsWebMcpTools(deps: DiagnosticsToolDeps): AppTool
                   data: sanitizeUntrustedString(ans.data, 180),
                   ttl: ans.ttl,
                 })),
-                10
+                10,
               ),
             }
           : {
               error: sanitizeUntrustedString(
-                resolutionRes.reason instanceof Error
-                  ? resolutionRes.reason.message
-                  : "Resolution test failed",
-                180
+                resolutionRes.reason instanceof Error ? resolutionRes.reason.message : "Resolution test failed",
+                180,
               ),
             };
 
@@ -175,19 +173,17 @@ export function createDiagnosticsWebMcpTools(deps: DiagnosticsToolDeps): AppTool
             type: r.type,
             pattern: sanitizeUntrustedString(r.pattern, 160),
           })),
-        20
+        20,
       );
 
       const allLists = listsRes.status === "fulfilled" ? listsRes.value : [];
-      const enabledLists = allLists
-        .filter((item) => Boolean(item.enabled))
-        .slice(0, MAX_LIST_CHECKS_PER_DIAGNOSIS);
+      const enabledLists = allLists.filter((item) => Boolean(item.enabled)).slice(0, MAX_LIST_CHECKS_PER_DIAGNOSIS);
 
       const listChecks = await Promise.allSettled(
         enabledLists.map(async (list) => {
           const verdict = await deps.checkDomainAgainstList(profileId, list.id, input.domain, fetchOpts);
           return { list, verdict };
-        })
+        }),
       );
 
       const externalListMatches: Array<Record<string, unknown>> = [];
@@ -207,9 +203,7 @@ export function createDiagnosticsWebMcpTools(deps: DiagnosticsToolDeps): AppTool
             synced: verdict.synced,
             blocked: verdict.blocked,
             whitelisted: Boolean(verdict.whitelisted),
-            matchedEntry: verdict.matchedEntry
-              ? sanitizeUntrustedString(verdict.matchedEntry, 160)
-              : null,
+            matchedEntry: verdict.matchedEntry ? sanitizeUntrustedString(verdict.matchedEntry, 160) : null,
           });
         }
       }
@@ -279,12 +273,9 @@ export function createDiagnosticsWebMcpTools(deps: DiagnosticsToolDeps): AppTool
       if (!profileCheck.ok) {
         throw new Error(profileCheck.error);
       }
-      const res = await deps.checkDomainAgainstList(
-        profileCheck.value,
-        input.listId,
-        input.domain,
-        { redirectOn404: false }
-      );
+      const res = await deps.checkDomainAgainstList(profileCheck.value, input.listId, input.domain, {
+        redirectOn404: false,
+      });
       return wrapUntrustedData("filter_list_check", {
         profileId: profileCheck.value,
         listId: input.listId,
@@ -321,10 +312,7 @@ export function createDiagnosticsWebMcpTools(deps: DiagnosticsToolDeps): AppTool
       roleScope: "user",
     },
     execute: async () => {
-      const [clientRes, subRes] = await Promise.allSettled([
-        deps.getClientInfo(),
-        deps.getSubstituteInfo(),
-      ]);
+      const [clientRes, subRes] = await Promise.allSettled([deps.getClientInfo(), deps.getSubstituteInfo()]);
 
       const clientInfo =
         clientRes.status === "fulfilled"
@@ -333,17 +321,13 @@ export function createDiagnosticsWebMcpTools(deps: DiagnosticsToolDeps): AppTool
               asn: clientRes.value.asn,
               asOrganization: sanitizeUntrustedString(clientRes.value.asOrganization, 128),
               country: sanitizeUntrustedString(clientRes.value.country, 64),
-              region: clientRes.value.region
-                ? sanitizeUntrustedString(clientRes.value.region, 64)
-                : null,
+              region: clientRes.value.region ? sanitizeUntrustedString(clientRes.value.region, 64) : null,
               city: sanitizeUntrustedString(clientRes.value.city, 64),
               mode: clientRes.value.mode ?? null,
               substituteDomain: clientRes.value.substituteDomain
                 ? sanitizeUntrustedString(clientRes.value.substituteDomain, 160)
                 : null,
-              dotDomain: clientRes.value.dotDomain
-                ? sanitizeUntrustedString(clientRes.value.dotDomain, 160)
-                : null,
+              dotDomain: clientRes.value.dotDomain ? sanitizeUntrustedString(clientRes.value.dotDomain, 160) : null,
             }
           : null;
 
@@ -364,9 +348,5 @@ export function createDiagnosticsWebMcpTools(deps: DiagnosticsToolDeps): AppTool
     },
   };
 
-  return [
-    defineWebMcpTool(diagnoseDomainTool),
-    defineWebMcpTool(checkListDomainTool),
-    networkProbeTool,
-  ];
+  return [defineWebMcpTool(diagnoseDomainTool), defineWebMcpTool(checkListDomainTool), networkProbeTool];
 }

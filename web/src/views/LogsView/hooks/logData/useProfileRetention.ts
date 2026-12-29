@@ -12,18 +12,12 @@ export function useProfileRetention(profileId: string): number {
       .then((data) => {
         try {
           const settings = JSON.parse(data.settings || "{}");
-          setLogRetentionDays(
-            settings.log_retention_days !== undefined
-              ? Number(settings.log_retention_days)
-              : 30
-          );
+          setLogRetentionDays(settings.log_retention_days !== undefined ? Number(settings.log_retention_days) : 30);
         } catch (e) {
           console.error("[useProfileRetention] Failed to parse settings:", e);
         }
       })
-      .catch((e) =>
-        console.error("[useProfileRetention] Failed to fetch profile details:", e)
-      );
+      .catch((e) => console.error("[useProfileRetention] Failed to fetch profile details:", e));
   }, [profileId]);
 
   return logRetentionDays;

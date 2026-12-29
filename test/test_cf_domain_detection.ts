@@ -84,12 +84,18 @@ async function runTests(): Promise<void> {
 
     console.log("4. Testing /api/resolve isCloudflare flag...");
     {
-      const cfRes = await handleSystemRequest(new Request("https://cf-site.example.com/api/resolve?name=cf-site.example.com"), baseEnv);
+      const cfRes = await handleSystemRequest(
+        new Request("https://cf-site.example.com/api/resolve?name=cf-site.example.com"),
+        baseEnv,
+      );
       const cfBody = (await cfRes.json()) as { ipv4: string[]; isCloudflare?: boolean };
       assert.deepStrictEqual(cfBody.ipv4, ["104.16.1.1"]);
       assert.strictEqual(cfBody.isCloudflare, true);
 
-      const vpsRes = await handleSystemRequest(new Request("https://vps-site.example.com/api/resolve?name=vps-site.example.com"), baseEnv);
+      const vpsRes = await handleSystemRequest(
+        new Request("https://vps-site.example.com/api/resolve?name=vps-site.example.com"),
+        baseEnv,
+      );
       const vpsBody = (await vpsRes.json()) as { ipv4: string[]; isCloudflare?: boolean };
       assert.deepStrictEqual(vpsBody.ipv4, ["45.77.1.2"]);
       assert.strictEqual(vpsBody.isCloudflare, false);
@@ -98,17 +104,18 @@ async function runTests(): Promise<void> {
 
     console.log("5. Testing Demo Mode /api/clientinfo isCloudflareDomain...");
     {
-      const cfDemoRes = await handleSystemRequest(
-        new Request("https://dns.worker.domain/api/clientinfo"),
-        { DB: mockDb, DEMO_MODE: "true" } as Partial<Env> as Env
-      );
+      const cfDemoRes = await handleSystemRequest(new Request("https://dns.worker.domain/api/clientinfo"), {
+        DB: mockDb,
+        DEMO_MODE: "true",
+      } as Partial<Env> as Env);
       const cfDemoBody = (await cfDemoRes.json()) as { isCloudflareDomain?: boolean };
       assert.strictEqual(cfDemoBody.isCloudflareDomain, true);
 
-      const serverfullDemoRes = await handleSystemRequest(
-        new Request("https://dns.worker.domain/api/clientinfo"),
-        { DB: mockDb, DEMO_MODE: "true", SERVERFULL_HOST: "0.0.0.0" } as Partial<Env> as Env
-      );
+      const serverfullDemoRes = await handleSystemRequest(new Request("https://dns.worker.domain/api/clientinfo"), {
+        DB: mockDb,
+        DEMO_MODE: "true",
+        SERVERFULL_HOST: "0.0.0.0",
+      } as Partial<Env> as Env);
       const serverfullDemoBody = (await serverfullDemoRes.json()) as { isCloudflareDomain?: boolean };
       assert.strictEqual(serverfullDemoBody.isCloudflareDomain, false);
       console.log("   ✓ Demo Mode reflects mode-appropriate isCloudflareDomain");

@@ -73,7 +73,7 @@ async function runTests() {
       geo_country: "CN",
       dest_country_code: "US",
       dest_country: "United States",
-      record_type: "A"
+      record_type: "A",
     },
     {
       profile_id: "test_prof",
@@ -84,7 +84,7 @@ async function runTests() {
       geo_country: "CN",
       dest_country_code: "US",
       dest_country: "United States",
-      record_type: "A"
+      record_type: "A",
     },
     {
       profile_id: "test_prof",
@@ -95,8 +95,8 @@ async function runTests() {
       geo_country: "CN",
       dest_country_code: "SG",
       dest_country: "Singapore",
-      record_type: "A"
-    }
+      record_type: "A",
+    },
   ];
 
   // 3. Test in-memory micro-aggregation & statement generation
@@ -108,69 +108,111 @@ async function runTests() {
   await db.batch(rollupStatements);
 
   // 5. Verify aggregated counts in hourly_rollups
-  const actionRows = rawDb.prepare("SELECT key, count FROM hourly_rollups WHERE metric_type = 'action'").all() as { key: string; count: number }[];
-  const passAction = actionRows.find(r => r.key === "PASS");
-  const blockAction = actionRows.find(r => r.key === "BLOCK");
+  const actionRows = rawDb.prepare("SELECT key, count FROM hourly_rollups WHERE metric_type = 'action'").all() as {
+    key: string;
+    count: number;
+  }[];
+  const passAction = actionRows.find((r) => r.key === "PASS");
+  const blockAction = actionRows.find((r) => r.key === "BLOCK");
   assert.strictEqual(passAction?.count, 2, "PASS action count must fold to 2");
   assert.strictEqual(blockAction?.count, 1, "BLOCK action count must be 1");
   console.log("  PASS: In-memory folding folded multiple PASS actions into count=2");
 
   // Domain rollups are high-cardinality, so the micro-batch path must not write them...
-  const liveDomainRows = rawDb.prepare("SELECT count(*) as count FROM hourly_rollups WHERE metric_type = 'domain'").get() as { count: number };
+  const liveDomainRows = rawDb
+    .prepare("SELECT count(*) as count FROM hourly_rollups WHERE metric_type = 'domain'")
+    .get() as { count: number };
   assert.strictEqual(liveDomainRows.count, 0, "Micro-batch rollups must not write domain metrics");
   console.log("  PASS: Micro-batch path skips high-cardinality domain rollups");
 
   // ...instead the hourly cron aggregates them from raw logs of completed hours.
   const insertLog = rawDb.prepare(
-    "INSERT INTO logs (profile_id, timestamp, id, domain, record_type, action, client_ip, geo_country, dest_country_code, dest_country) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+    "INSERT INTO logs (profile_id, timestamp, id, domain, record_type, action, client_ip, geo_country, dest_country_code, dest_country) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
-  sampleLogs.forEach((log, i) => insertLog.run(
-    log.profile_id, log.timestamp, i + 1, log.domain, log.record_type, log.action,
-    log.client_ip ?? null, log.geo_country ?? null, log.dest_country_code ?? null, log.dest_country ?? null
-  ));
+  sampleLogs.forEach((log, i) =>
+    insertLog.run(
+      log.profile_id,
+      log.timestamp,
+      i + 1,
+      log.domain,
+      log.record_type,
+      log.action,
+      log.client_ip ?? null,
+      log.geo_country ?? null,
+      log.dest_country_code ?? null,
+      log.dest_country ?? null,
+    ),
+  );
   const insertedDomainRows = await logModel.aggregateDomainRollups();
   assert.strictEqual(insertedDomainRows, 2, "aggregateDomainRollups must insert github.com and ads.track.com");
   const rerunDomainRows = await logModel.aggregateDomainRollups();
   assert.strictEqual(rerunDomainRows, 0, "A second run must not re-aggregate hours that are already rolled up");
 
-  const domainRows = rawDb.prepare("SELECT key, sub_key, count FROM hourly_rollups WHERE metric_type = 'domain'").all() as { key: string; sub_key: string; count: number }[];
-  const githubDomain = domainRows.find(r => r.key === "github.com");
+  const domainRows = rawDb
+    .prepare("SELECT key, sub_key, count FROM hourly_rollups WHERE metric_type = 'domain'")
+    .all() as { key: string; sub_key: string; count: number }[];
+  const githubDomain = domainRows.find((r) => r.key === "github.com");
   assert.strictEqual(githubDomain?.count, 2, "github.com domain count must fold to 2");
   assert.strictEqual(githubDomain?.sub_key, "PASS", "github.com sub_key must record PASS action");
   console.log("  PASS: Hourly domain aggregation folded occurrences and is idempotent");
 
-  const clientRows = rawDb.prepare("SELECT key, sub_key, count FROM hourly_rollups WHERE metric_type = 'client'").all() as { key: string; sub_key: string; count: number }[];
-  const client100 = clientRows.find(r => r.key === "192.168.1.100");
+  const clientRows = rawDb
+    .prepare("SELECT key, sub_key, count FROM hourly_rollups WHERE metric_type = 'client'")
+    .all() as { key: string; sub_key: string; count: number }[];
+  const client100 = clientRows.find((r) => r.key === "192.168.1.100");
   assert.strictEqual(client100?.count, 2, "client 192.168.1.100 count must fold to 2");
   assert.strictEqual(client100?.sub_key, "CN", "client geo_country must be CN");
   console.log("  PASS: Client IP metric preserved accurately");
 
   // 6. Test analytics query models directly against hourly_rollups
   const summary = await logModel.getSummary("test_prof", hourTs - 3600, hourTs + 7200);
-  assert.ok(summary.some(s => s.action === "PASS" && s.count >= 2), "getSummary must return rolled-up PASS count");
-  assert.ok(summary.some(s => s.action === "BLOCK" && s.count >= 1), "getSummary must return rolled-up BLOCK count");
+  assert.ok(
+    summary.some((s) => s.action === "PASS" && s.count >= 2),
+    "getSummary must return rolled-up PASS count",
+  );
+  assert.ok(
+    summary.some((s) => s.action === "BLOCK" && s.count >= 1),
+    "getSummary must return rolled-up BLOCK count",
+  );
   console.log("  PASS: logModel.getSummary reads cleanly from hourly_rollups");
 
   const topAllowed = await logModel.getTopAllowed("test_prof", hourTs - 3600, hourTs + 7200);
-  assert.ok(topAllowed.some(d => d.domain === "github.com" && d.count >= 2), "getTopAllowed must return github.com");
+  assert.ok(
+    topAllowed.some((d) => d.domain === "github.com" && d.count >= 2),
+    "getTopAllowed must return github.com",
+  );
   console.log("  PASS: logModel.getTopAllowed reads cleanly from hourly_rollups");
 
   const topBlocked = await logModel.getTopBlocked("test_prof", hourTs - 3600, hourTs + 7200);
-  assert.ok(topBlocked.some(d => d.domain === "ads.track.com" && d.count >= 1), "getTopBlocked must return ads.track.com");
+  assert.ok(
+    topBlocked.some((d) => d.domain === "ads.track.com" && d.count >= 1),
+    "getTopBlocked must return ads.track.com",
+  );
   console.log("  PASS: logModel.getTopBlocked reads cleanly from hourly_rollups");
 
   const clients = await logModel.getClients("test_prof", hourTs - 3600, hourTs + 7200);
-  assert.ok(clients.some(c => c.client_ip === "192.168.1.100" && c.count >= 2), "getClients must return 192.168.1.100");
+  assert.ok(
+    clients.some((c) => c.client_ip === "192.168.1.100" && c.count >= 2),
+    "getClients must return 192.168.1.100",
+  );
   console.log("  PASS: logModel.getClients reads cleanly from hourly_rollups");
 
   const destinations = await logModel.getDestinations("test_prof", hourTs - 3600, hourTs + 7200);
-  assert.ok(destinations.some(d => d.country_code === "US" && d.count >= 2), "getDestinations must return US");
-  assert.ok(destinations.some(d => d.country_code === "SG" && d.count >= 1), "getDestinations must return SG");
+  assert.ok(
+    destinations.some((d) => d.country_code === "US" && d.count >= 2),
+    "getDestinations must return US",
+  );
+  assert.ok(
+    destinations.some((d) => d.country_code === "SG" && d.count >= 1),
+    "getDestinations must return SG",
+  );
   console.log("  PASS: logModel.getDestinations reads cleanly from hourly_rollups");
 
   // 7. Test atomic cleanup / retention
   await rawDb.exec("DELETE FROM hourly_rollups WHERE profile_id = 'test_prof'");
-  const remaining = rawDb.prepare("SELECT count(*) as count FROM hourly_rollups WHERE profile_id = 'test_prof'").get() as { count: number };
+  const remaining = rawDb
+    .prepare("SELECT count(*) as count FROM hourly_rollups WHERE profile_id = 'test_prof'")
+    .get() as { count: number };
   assert.strictEqual(remaining.count, 0, "hourly_rollups must delete cleanly");
   console.log("  PASS: hourly_rollups single-table cleanup succeeded");
 
@@ -192,27 +234,44 @@ async function runTests() {
   `);
   const aggregatedCount = await logModel.aggregateHourlyRollups(hourTs - 3600, hourTs, 1);
   assert.ok(aggregatedCount > 0, "aggregateHourlyRollups must aggregate rows for profile");
-  const actionCheck = rawDb.prepare("SELECT key, count FROM hourly_rollups WHERE profile_id = 'test_prof' AND metric_type = 'action'").all() as { key: string; count: number }[];
-  assert.ok(actionCheck.some(r => r.key === "PASS" && r.count >= 1), "Aggregated PASS action must exist in hourly_rollups");
+  const actionCheck = rawDb
+    .prepare("SELECT key, count FROM hourly_rollups WHERE profile_id = 'test_prof' AND metric_type = 'action'")
+    .all() as { key: string; count: number }[];
+  assert.ok(
+    actionCheck.some((r) => r.key === "PASS" && r.count >= 1),
+    "Aggregated PASS action must exist in hourly_rollups",
+  );
   console.log("  PASS: profile-bounded aggregateHourlyRollups executed safely with index range seek");
 
   // 9. Test E2EE optimization: non-action metrics skipped for encryptedProfiles
   const e2eeStmts = await logModel.aggregation.createRollupUpsertStatements(sampleLogs, {
     encryptedProfiles: new Set(["test_prof"]),
   });
-  assert.strictEqual(e2eeStmts.length, 2, "E2EE rollup statements must only include the 2 action buckets (PASS, BLOCK) and skip client/dest/isp");
+  assert.strictEqual(
+    e2eeStmts.length,
+    2,
+    "E2EE rollup statements must only include the 2 action buckets (PASS, BLOCK) and skip client/dest/isp",
+  );
   console.log("  PASS: E2EE optimization skips unread enc: client/dest/isp rollup writes");
 
   // 10. Test idempotency of aggregateHourlyRollups (count = excluded.count prevents double-counting)
-  const beforeCountRow = rawDb.prepare(
-    "SELECT count FROM hourly_rollups WHERE profile_id = 'test_prof' AND metric_type = 'action' AND hour_timestamp = ? AND key = 'PASS'"
-  ).get(prevHourTs) as { count: number } | undefined;
+  const beforeCountRow = rawDb
+    .prepare(
+      "SELECT count FROM hourly_rollups WHERE profile_id = 'test_prof' AND metric_type = 'action' AND hour_timestamp = ? AND key = 'PASS'",
+    )
+    .get(prevHourTs) as { count: number } | undefined;
   assert.ok(beforeCountRow, "PASS rollup row must exist before idempotency re-run");
   await logModel.aggregateHourlyRollups(hourTs - 3600, hourTs, 1);
-  const afterCountRow = rawDb.prepare(
-    "SELECT count FROM hourly_rollups WHERE profile_id = 'test_prof' AND metric_type = 'action' AND hour_timestamp = ? AND key = 'PASS'"
-  ).get(prevHourTs) as { count: number } | undefined;
-  assert.strictEqual(afterCountRow?.count, beforeCountRow.count, "Re-running aggregateHourlyRollups must not double-count");
+  const afterCountRow = rawDb
+    .prepare(
+      "SELECT count FROM hourly_rollups WHERE profile_id = 'test_prof' AND metric_type = 'action' AND hour_timestamp = ? AND key = 'PASS'",
+    )
+    .get(prevHourTs) as { count: number } | undefined;
+  assert.strictEqual(
+    afterCountRow?.count,
+    beforeCountRow.count,
+    "Re-running aggregateHourlyRollups must not double-count",
+  );
   console.log("  PASS: aggregateHourlyRollups is idempotent (no double-counting on re-run)");
 
   console.log("\n======================================================");
@@ -220,7 +279,7 @@ async function runTests() {
   console.log("======================================================");
 }
 
-runTests().catch(err => {
+runTests().catch((err) => {
   console.error("Test failed:", err);
   process.exit(1);
 });

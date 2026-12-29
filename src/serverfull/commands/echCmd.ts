@@ -3,9 +3,9 @@
  * @description Subcommand handler for `dns-worker ech`, displaying ECH parameters and RFC 9460 records.
  */
 
-import { getServerfullConfig, ServerfullCliArgs } from '../config';
-import { formatBanner, formatKeyValueSection, formatTip } from '../format';
-import { buildCloudflareEchConfig } from '../../utils/ech';
+import { getServerfullConfig, ServerfullCliArgs } from "../config";
+import { formatBanner, formatKeyValueSection, formatTip } from "../format";
+import { buildCloudflareEchConfig } from "../../utils/ech";
 
 /**
  * Handles `dns-worker ech` command, printing active ECH configuration, outer SNI, and RFC 9460 DNS records.
@@ -14,26 +14,26 @@ import { buildCloudflareEchConfig } from '../../utils/ech';
  */
 export function handleEchCommand(cliArgs?: ServerfullCliArgs): void {
   const { config } = getServerfullConfig(cliArgs);
-  const frontingDomain = config.echFrontingDomain || 'cloudflare-ech.com';
+  const frontingDomain = config.echFrontingDomain || "cloudflare-ech.com";
   const echConfigBase64 = config.echConfig || buildCloudflareEchConfig(frontingDomain);
-  const domain = config.dotDomain || 'dns.example.com';
+  const domain = config.dotDomain || "dns.example.com";
 
   const banner = formatBanner({
-    title: 'Encrypted Client Hello (ECH) & DNS Service Records',
-    borderChar: '=',
-    bullet: '• '
+    title: "Encrypted Client Hello (ECH) & DNS Service Records",
+    borderChar: "=",
+    bullet: "• ",
   });
 
   const section = formatKeyValueSection({
-    title: '\nActive ECH Configuration & Outer SNI:',
+    title: "\nActive ECH Configuration & Outer SNI:",
     items: [
-      { label: 'ECH Status', value: config.echEnabled ? 'Enabled (Active)' : 'Disabled' },
-      { label: 'Fronting Domain (Outer SNI)', value: frontingDomain },
-      { label: 'ECHConfigList (Base64)', value: echConfigBase64 },
-      { label: 'Target Base Domain', value: domain },
-      { label: 'HTTPS (H3) Port', value: String(config.httpsPort) },
-      { label: 'DoT / DoQ Port', value: String(config.dotPort) }
-    ]
+      { label: "ECH Status", value: config.echEnabled ? "Enabled (Active)" : "Disabled" },
+      { label: "Fronting Domain (Outer SNI)", value: frontingDomain },
+      { label: "ECHConfigList (Base64)", value: echConfigBase64 },
+      { label: "Target Base Domain", value: domain },
+      { label: "HTTPS (H3) Port", value: String(config.httpsPort) },
+      { label: "DoT / DoQ Port", value: String(config.dotPort) },
+    ],
   });
 
   const ddrRecord = `_dns.${domain}. 300 IN SVCB 1 . alpn="doq,dot" port=${config.dotPort} ech="${echConfigBase64}"`;
@@ -47,10 +47,10 @@ export function handleEchCommand(cliArgs?: ServerfullCliArgs): void {
     ${httpsRecord}`;
 
   const tip = formatTip([
-    'Publish the DDR SVCB record in your authoritative DNS zone to enable automatic DoQ & DoT discovery.',
-    'Publish the HTTPS record to enable browser HTTP/3 (h3) and ECH negotiation without SNI leakage.',
-    `Test client ECH support with: curl --ech true https://${domain}`
+    "Publish the DDR SVCB record in your authoritative DNS zone to enable automatic DoQ & DoT discovery.",
+    "Publish the HTTPS record to enable browser HTTP/3 (h3) and ECH negotiation without SNI leakage.",
+    `Test client ECH support with: curl --ech true https://${domain}`,
   ]);
 
-  console.log([banner, section, dnsSection, tip].join('\n'));
+  console.log([banner, section, dnsSection, tip].join("\n"));
 }

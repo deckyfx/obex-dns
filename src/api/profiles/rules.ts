@@ -18,19 +18,19 @@ export async function handleProfileRulesRequest(
   user: User,
   profileId: string,
   pathParts: string[],
-  ctx: ExecutionContext
+  ctx: ExecutionContext,
 ): Promise<Response> {
   const ruleModel = new RuleModel(env.DB);
 
-  if (request.method === 'GET') {
+  if (request.method === "GET") {
     const results = await ruleModel.getRules(profileId);
-    return new Response(JSON.stringify(results), { headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify(results), { headers: { "Content-Type": "application/json" } });
   }
 
-  if (request.method === 'POST') {
+  if (request.method === "POST") {
     const MAX_PROFILE_RULES = 5000;
     const MAX_BULK_RULES = 2000;
-    const body = await request.json() as any;
+    const body = (await request.json()) as any;
 
     // Support bulk insertion when body is an array or contains rules array
     const isBulk = Array.isArray(body) || (body && Array.isArray(body.rules));
@@ -43,27 +43,27 @@ export async function handleProfileRulesRequest(
       const validRules: Partial<Rule>[] = [];
 
       for (const r of rawList) {
-        if (!r || typeof r.pattern !== 'string') continue;
+        if (!r || typeof r.pattern !== "string") continue;
         const pattern = r.pattern.trim().toLowerCase();
         if (!pattern || pattern.length > 253 || seen.has(pattern)) continue;
         seen.add(pattern);
 
-        const type = String(r.type || 'BLOCK').toUpperCase();
-        if (type !== 'ALLOW' && type !== 'BLOCK' && type !== 'REDIRECT') continue;
+        const type = String(r.type || "BLOCK").toUpperCase();
+        if (type !== "ALLOW" && type !== "BLOCK" && type !== "REDIRECT") continue;
 
         const strOrUndefined = (val: unknown, maxLen: number): string | undefined => {
-          if (typeof val !== 'string') return undefined;
+          if (typeof val !== "string") return undefined;
           const trimmed = val.trim();
           return trimmed.length > 0 && trimmed.length <= maxLen ? trimmed : undefined;
         };
         validRules.push({
-          type: type as 'ALLOW' | 'BLOCK' | 'REDIRECT',
+          type: type as "ALLOW" | "BLOCK" | "REDIRECT",
           pattern,
           v_a: strOrUndefined(r.v_a, 15),
           v_aaaa: strOrUndefined(r.v_aaaa, 45),
           v_txt: strOrUndefined(r.v_txt, 4096),
           v_cname: strOrUndefined(r.v_cname, 253),
-          created_at: typeof r.created_at === 'number' ? r.created_at : undefined,
+          created_at: typeof r.created_at === "number" ? r.created_at : undefined,
           include_subdomains: Boolean(r.include_subdomains),
           enabled: normalizeRuleEnabled(r.enabled),
         });
@@ -72,13 +72,13 @@ export async function handleProfileRulesRequest(
       if (validRules.length === 0) {
         return new Response(JSON.stringify({ count: 0, message: "No valid rules provided" }), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' }
+          headers: { "Content-Type": "application/json" },
         });
       }
 
       const existingRules = await ruleModel.getRules(profileId);
-      const existingPatterns = new Set(existingRules.map(r => r.pattern.trim().toLowerCase()));
-      const rulesToInsert = validRules.filter(r => !existingPatterns.has(r.pattern!));
+      const existingPatterns = new Set(existingRules.map((r) => r.pattern.trim().toLowerCase()));
+      const rulesToInsert = validRules.filter((r) => !existingPatterns.has(r.pattern!));
 
       if (existingRules.length + rulesToInsert.length > MAX_PROFILE_RULES) {
         return new Response(`Profile rule limit (${MAX_PROFILE_RULES}) exceeded`, { status: 400 });
@@ -92,7 +92,7 @@ export async function handleProfileRulesRequest(
 
       return new Response(JSON.stringify({ success: true, count: insertedCount }), {
         status: 201,
-        headers: { 'Content-Type': 'application/json' }
+        headers: { "Content-Type": "application/json" },
       });
     }
 
@@ -116,8 +116,8 @@ export async function handleProfileRulesRequest(
     return new Response(null, { status: 201 });
   }
 
-  if (request.method === 'PUT') {
-    const rule = await request.json() as Partial<Rule> & { id?: number };
+  if (request.method === "PUT") {
+    const rule = (await request.json()) as Partial<Rule> & { id?: number };
     const ruleId = Number(rule.id);
     if (!Number.isInteger(ruleId) || ruleId <= 0) {
       return new Response("Invalid rule id", { status: 400 });
@@ -126,7 +126,8 @@ export async function handleProfileRulesRequest(
     if (!pattern || pattern.length > 253) {
       return new Response("Domain pattern is invalid or empty", { status: 400 });
     }
-    const clampField = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) || undefined : undefined);
+    const clampField = (v: unknown, max: number) =>
+      typeof v === "string" ? v.trim().slice(0, max) || undefined : undefined;
     rule.v_a = clampField(rule.v_a, 15);
     rule.v_aaaa = clampField(rule.v_aaaa, 45);
     rule.v_txt = clampField(rule.v_txt, 4096);
@@ -142,7 +143,7 @@ export async function handleProfileRulesRequest(
     return new Response(null, { status: 200 });
   }
 
-  if (request.method === 'PATCH') {
+  if (request.method === "PATCH") {
     let body: { id?: unknown; ids?: unknown; enabled?: unknown };
     try {
       body = (await request.json()) as { id?: unknown; ids?: unknown; enabled?: unknown };
@@ -150,7 +151,7 @@ export async function handleProfileRulesRequest(
       return new Response("Invalid JSON payload", { status: 400 });
     }
 
-    if (typeof body?.enabled !== 'boolean' && body?.enabled !== 0 && body?.enabled !== 1) {
+    if (typeof body?.enabled !== "boolean" && body?.enabled !== 0 && body?.enabled !== 1) {
       return new Response("Missing or invalid 'enabled' boolean", { status: 400 });
     }
     const enabled = Boolean(body.enabled);
@@ -171,9 +172,7 @@ export async function handleProfileRulesRequest(
       return new Response("Rule id or ids required", { status: 400 });
     }
 
-    const validIds = rawIds
-      .map((val) => Number(val))
-      .filter((val) => Number.isInteger(val) && val > 0);
+    const validIds = rawIds.map((val) => Number(val)).filter((val) => Number.isInteger(val) && val > 0);
     if (validIds.length === 0) {
       return new Response("No valid rule ids provided", { status: 400 });
     }
@@ -182,11 +181,11 @@ export async function handleProfileRulesRequest(
     ctx.waitUntil(pipeline.clearCache(profileId, false, env));
     return new Response(JSON.stringify({ success: true, count: updatedCount, enabled }), {
       status: 200,
-      headers: { 'Content-Type': 'application/json' }
+      headers: { "Content-Type": "application/json" },
     });
   }
 
-  if (request.method === 'DELETE') {
+  if (request.method === "DELETE") {
     let body: { id?: unknown; ids?: unknown };
     try {
       body = (await request.json()) as { id?: unknown; ids?: unknown };
@@ -202,9 +201,7 @@ export async function handleProfileRulesRequest(
       if (body.ids.length > MAX_BULK_DELETE) {
         return new Response(`Bulk delete exceeds maximum of ${MAX_BULK_DELETE} rules`, { status: 400 });
       }
-      const validIds = body.ids
-        .map((val) => Number(val))
-        .filter((val) => Number.isInteger(val) && val > 0);
+      const validIds = body.ids.map((val) => Number(val)).filter((val) => Number.isInteger(val) && val > 0);
       if (validIds.length === 0) {
         return new Response("No valid rule ids provided", { status: 400 });
       }
@@ -212,7 +209,7 @@ export async function handleProfileRulesRequest(
       ctx.waitUntil(pipeline.clearCache(profileId, false, env));
       return new Response(JSON.stringify({ success: true, count: deletedCount }), {
         status: 200,
-        headers: { 'Content-Type': 'application/json' }
+        headers: { "Content-Type": "application/json" },
       });
     }
 

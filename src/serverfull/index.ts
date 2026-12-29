@@ -5,22 +5,22 @@
  * network transports, and graceful shutdown via `./bootstrap/*`.
  */
 
-import { initNodeGlobals } from './cache';
-import { applyDefaultNodePqcTlsPolicy } from '../utils/tlsConfig';
-import { getPackageVersion, getServerfullConfig } from './config';
-import { flushLogBatch } from '../pipeline/logBatcher';
-import { formatDiagnostic } from './format';
-import { checkNodeVersion, parseCli, getActiveRuntimeDescription } from './cli';
-import { tuneV8Engine } from './v8';
-import { getClusterInfo, forkClusterWorkers, shutdownClusterWorkers } from './cluster';
-import { ServerfullLifecycleManager } from './lifecycle';
-import { startServerfullCronLoop } from './bootstrap/cron';
-import { initConfiguredDatabase, closeLocalSqliteSafely } from './bootstrap/database';
-import { logPrimaryStartupDiagnostics, printRuntimeStartupBanner } from './bootstrap/diagnostics';
-import { registerWorkerIpcHandlers } from './bootstrap/ipc';
-import { startServerfullTransports, stopServerfullTransports } from './bootstrap/transports';
+import { initNodeGlobals } from "./cache";
+import { applyDefaultNodePqcTlsPolicy } from "../utils/tlsConfig";
+import { getPackageVersion, getServerfullConfig } from "./config";
+import { flushLogBatch } from "../pipeline/logBatcher";
+import { formatDiagnostic } from "./format";
+import { checkNodeVersion, parseCli, getActiveRuntimeDescription } from "./cli";
+import { tuneV8Engine } from "./v8";
+import { getClusterInfo, forkClusterWorkers, shutdownClusterWorkers } from "./cluster";
+import { ServerfullLifecycleManager } from "./lifecycle";
+import { startServerfullCronLoop } from "./bootstrap/cron";
+import { initConfiguredDatabase, closeLocalSqliteSafely } from "./bootstrap/database";
+import { logPrimaryStartupDiagnostics, printRuntimeStartupBanner } from "./bootstrap/diagnostics";
+import { registerWorkerIpcHandlers } from "./bootstrap/ipc";
+import { startServerfullTransports, stopServerfullTransports } from "./bootstrap/transports";
 
-export * from './cli';
+export * from "./cli";
 
 async function bootstrap(): Promise<void> {
   // 1. Parse CLI arguments & execute progressive runtime handoff before V8 tuning
@@ -65,19 +65,21 @@ async function bootstrap(): Promise<void> {
       clearInterval(cronTimer);
       await shutdownClusterWorkers();
 
-      try { await flushLogBatch(env); } catch {}
-      closeLocalSqliteSafely(localSqliteDb, true, '[Serverfull Master]');
+      try {
+        await flushLogBatch(env);
+      } catch {}
+      closeLocalSqliteSafely(localSqliteDb, true, "[Serverfull Master]");
 
-      console.log('[Serverfull Master] Cluster shutdown complete. Goodbye.');
+      console.log("[Serverfull Master] Cluster shutdown complete. Goodbye.");
       process.exit(0);
     };
 
     forkClusterWorkers(clusterInfo.workersCount, () => {
-      void shutdownPrimary('CONSOLE_RESTART');
+      void shutdownPrimary("CONSOLE_RESTART");
     });
 
-    process.on('SIGINT', () => shutdownPrimary('SIGINT'));
-    process.on('SIGTERM', () => shutdownPrimary('SIGTERM'));
+    process.on("SIGINT", () => shutdownPrimary("SIGINT"));
+    process.on("SIGTERM", () => shutdownPrimary("SIGTERM"));
     return;
   }
 
@@ -95,7 +97,7 @@ async function bootstrap(): Promise<void> {
     workersCount: clusterInfo.workersCount,
     onRestart: () => {
       if (clusterInfo.isWorker) {
-        process.send?.({ type: 'CONTROL_RESTART' });
+        process.send?.({ type: "CONTROL_RESTART" });
       } else {
         triggerConsoleRestart?.();
       }
@@ -117,12 +119,14 @@ async function bootstrap(): Promise<void> {
   const shutdown = async (signal: string) => {
     if (isShuttingDown) return;
     isShuttingDown = true;
-    const prefix = clusterInfo.workersCount > 1 ? `[Worker #${clusterInfo.workerId || 1}]` : '[Serverfull]';
+    const prefix = clusterInfo.workersCount > 1 ? `[Worker #${clusterInfo.workerId || 1}]` : "[Serverfull]";
     console.log(`\n${prefix} Received ${signal}. Shutting down gracefully...`);
     if (cronTimer) clearInterval(cronTimer);
 
     await stopServerfullTransports(transports);
-    try { await flushLogBatch(env); } catch {}
+    try {
+      await flushLogBatch(env);
+    } catch {}
     closeLocalSqliteSafely(localSqliteDb, clusterInfo.workersCount === 1, prefix);
 
     console.log(`${prefix} Services stopped. Goodbye.`);
@@ -130,22 +134,24 @@ async function bootstrap(): Promise<void> {
   };
 
   triggerConsoleRestart = () => {
-    void shutdown('CONSOLE_RESTART');
+    void shutdown("CONSOLE_RESTART");
   };
 
-  process.on('SIGINT', () => shutdown('SIGINT'));
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on("SIGINT", () => shutdown("SIGINT"));
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
 }
 
 bootstrap().catch((err: unknown) => {
   const errCode = (err as { code?: string })?.code;
-  if (errCode !== 'EACCES' && errCode !== 'EADDRINUSE') {
+  if (errCode !== "EACCES" && errCode !== "EADDRINUSE") {
     const errorMsg = err instanceof Error ? err.message : String(err);
-    console.error(formatDiagnostic({
-      level: 'error',
-      title: 'Serverfull - Fatal Startup Error',
-      message: errorMsg,
-    }));
+    console.error(
+      formatDiagnostic({
+        level: "error",
+        title: "Serverfull - Fatal Startup Error",
+        message: errorMsg,
+      }),
+    );
   }
   process.exit(1);
 });

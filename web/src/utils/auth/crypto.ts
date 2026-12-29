@@ -11,10 +11,10 @@ export async function hashTotpToken(token: string, salt: string): Promise<string
   const msgBuffer = new TextEncoder().encode(token + salt);
   let hashBuffer: ArrayBuffer | null = null;
   try {
-    hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+    hashBuffer = await crypto.subtle.digest("SHA-256", msgBuffer);
     return Array.from(new Uint8Array(hashBuffer))
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('');
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
   } finally {
     zeroizeBuffers(msgBuffer, hashBuffer);
   }
@@ -36,28 +36,22 @@ export async function hashPasswordClient(password: string, salt: string, iterati
   let hashBuffer: ArrayBuffer | null = null;
 
   try {
-    const baseKey = await crypto.subtle.importKey(
-      "raw",
-      passwordBuffer,
-      "PBKDF2",
-      false,
-      ["deriveBits", "deriveKey"]
-    );
+    const baseKey = await crypto.subtle.importKey("raw", passwordBuffer, "PBKDF2", false, ["deriveBits", "deriveKey"]);
 
     hashBuffer = await crypto.subtle.deriveBits(
       {
         name: "PBKDF2",
         salt: saltBuffer,
         iterations: iterations,
-        hash: "SHA-256"
+        hash: "SHA-256",
       },
       baseKey,
-      256
+      256,
     );
 
     return Array.from(new Uint8Array(hashBuffer))
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('');
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
   } finally {
     zeroizeBuffers(passwordBuffer, saltBuffer, hashBuffer);
   }
@@ -86,23 +80,17 @@ export async function deriveStoredHashClient(clientHash: string, saltHex: string
   let combined: Uint8Array | null = null;
 
   try {
-    const baseKey = await crypto.subtle.importKey(
-      "raw",
-      passwordBuffer,
-      "PBKDF2",
-      false,
-      ["deriveBits", "deriveKey"]
-    );
+    const baseKey = await crypto.subtle.importKey("raw", passwordBuffer, "PBKDF2", false, ["deriveBits", "deriveKey"]);
 
     hashBuffer = await crypto.subtle.deriveBits(
       {
         name: "PBKDF2",
         salt: salt as any,
         iterations: 100000,
-        hash: "SHA-256"
+        hash: "SHA-256",
       },
       baseKey,
-      256
+      256,
     );
 
     combined = new Uint8Array(salt.length + hashBuffer.byteLength);
@@ -126,18 +114,14 @@ export async function hmacSha256(key: string, data: string): Promise<string> {
   let signature: ArrayBuffer | null = null;
 
   try {
-    const cryptoKey = await crypto.subtle.importKey(
-      "raw",
-      keyBuffer,
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["sign"]
-    );
+    const cryptoKey = await crypto.subtle.importKey("raw", keyBuffer, { name: "HMAC", hash: "SHA-256" }, false, [
+      "sign",
+    ]);
 
     signature = await crypto.subtle.sign("HMAC", cryptoKey, dataBuffer);
     return Array.from(new Uint8Array(signature))
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('');
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
   } finally {
     zeroizeBuffers(keyBuffer, dataBuffer, signature);
   }

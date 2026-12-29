@@ -31,8 +31,8 @@ async function runTests() {
                 results: [
                   { id: "p1", settings: JSON.stringify({ log_retention_days: 7 }) },
                   { id: "p2", settings: JSON.stringify({ log_retention_days: 7 }) },
-                  { id: "p3", settings: JSON.stringify({ log_retention_days: 7 }) }
-                ]
+                  { id: "p3", settings: JSON.stringify({ log_retention_days: 7 }) },
+                ],
               };
             }
             if (query.includes("SELECT timestamp, id FROM logs")) {
@@ -41,8 +41,8 @@ async function runTests() {
               return {
                 results: Array.from({ length: limit }, (_, idx) => ({
                   timestamp: 1000 + idx,
-                  id: idx + 1
-                }))
+                  id: idx + 1,
+                })),
               };
             }
             return { results: [] };
@@ -52,7 +52,7 @@ async function runTests() {
           },
           async run() {
             return { success: true };
-          }
+          },
         });
         return createObj();
       },
@@ -61,7 +61,7 @@ async function runTests() {
           executedQueries.push({ query: s.query, params: s.params });
         }
         return [];
-      }
+      },
     };
 
     const retentionModel = new LogRetentionModel(mockDb);
@@ -72,7 +72,7 @@ async function runTests() {
 
     assert.deepStrictEqual(boundLimits, [300, 300, 300], "Boundary lookup must bind perProfileLimit = 300");
 
-    const deleteStatements = executedQueries.filter(q => q.query.includes("DELETE FROM logs WHERE"));
+    const deleteStatements = executedQueries.filter((q) => q.query.includes("DELETE FROM logs WHERE"));
     assert.strictEqual(deleteStatements.length, 3, "Should generate delete statement for each profile");
 
     for (const stmt of deleteStatements) {
@@ -80,13 +80,22 @@ async function runTests() {
       assert(stmt.query.includes("timestamp <= ?"), "Must use bounded range predicate for indexed deletion");
     }
 
-    const rollupDeletes = executedQueries.filter(q => q.query.includes("DELETE FROM hourly_rollups"));
-    assert.strictEqual(rollupDeletes.length, 15, "Should generate 5 metric type (action, client, dest, domain, isp) delete statements for each of the 3 profiles");
+    const rollupDeletes = executedQueries.filter((q) => q.query.includes("DELETE FROM hourly_rollups"));
+    assert.strictEqual(
+      rollupDeletes.length,
+      15,
+      "Should generate 5 metric type (action, client, dest, domain, isp) delete statements for each of the 3 profiles",
+    );
     for (const stmt of rollupDeletes) {
-      assert(stmt.query.includes("metric_type = ?"), "Must bind metric_type to enable composite primary key B-Tree range scan");
+      assert(
+        stmt.query.includes("metric_type = ?"),
+        "Must bind metric_type to enable composite primary key B-Tree range scan",
+      );
     }
 
-    console.log("  Passed: batchLimit 900 correctly distributed to 300 per profile, hourly_rollups indexed deletions generated.");
+    console.log(
+      "  Passed: batchLimit 900 correctly distributed to 300 per profile, hourly_rollups indexed deletions generated.",
+    );
   }
 
   // 2. Test LogAggregationModel.aggregateHourlyRollups with minDomainCount
@@ -124,9 +133,9 @@ async function runTests() {
               },
               async run() {
                 return { success: true, meta: { changes: 1 } };
-              }
+              },
             };
-          }
+          },
         };
       },
       async batch(statements: any[]) {
@@ -134,7 +143,7 @@ async function runTests() {
           executedQueries.push({ query: s.query, params: s.params });
         }
         return statements.map(() => ({ meta: { changes: 1 } }));
-      }
+      },
     };
 
     const aggModel = new LogAggregationModel(mockDb);
@@ -142,7 +151,9 @@ async function runTests() {
     // Run aggregation for 1 hour with minDomainCount = 2
     await aggModel.aggregateHourlyRollups(1000000, 1003600, 2);
 
-    const domainRollupStmt = executedQueries.find(q => q.query.includes("INSERT INTO hourly_rollups") && q.query.includes("'domain'"));
+    const domainRollupStmt = executedQueries.find(
+      (q) => q.query.includes("INSERT INTO hourly_rollups") && q.query.includes("'domain'"),
+    );
     assert(domainRollupStmt !== undefined, "domain hourly_rollups statement must be executed");
     assert(domainRollupStmt.query.includes("HAVING COUNT(*) >= ?"), "Query must include HAVING COUNT(*) >= ?");
 
@@ -173,14 +184,14 @@ async function runTests() {
               },
               async run() {
                 return { success: true, meta: { changes: 500 } };
-              }
+              },
             };
-          }
+          },
         };
       },
       async batch() {
         return [];
-      }
+      },
     };
 
     const coreModel = new LogCoreModel(mockDb);
@@ -198,7 +209,7 @@ async function runTests() {
     const todayDate = new Date().toISOString().slice(0, 10);
     const mockSettings: Record<string, string> = {
       log_cleanup_daily_date: todayDate,
-      log_cleanup_daily_count: "20000"
+      log_cleanup_daily_count: "20000",
     };
 
     const mockSettingsModel: any = {
@@ -208,7 +219,7 @@ async function runTests() {
       async setMany(settings: Record<string, string>) {
         Object.assign(mockSettings, settings);
         return true;
-      }
+      },
     };
 
     const executedQueries: { query: string; params: any[] }[] = [];
@@ -228,7 +239,7 @@ async function runTests() {
           },
           async run() {
             return { meta: { changes: 0 } };
-          }
+          },
         });
         return createObj();
       },
@@ -237,7 +248,7 @@ async function runTests() {
           executedQueries.push({ query: s.query, params: s.params });
         }
         return statements.map(() => ({ meta: { changes: 0 } }));
-      }
+      },
     };
 
     const retentionModel = new LogRetentionModel(mockDb, mockSettingsModel);
@@ -245,11 +256,15 @@ async function runTests() {
     // Call cleanupGlobal with dailyBudget = 20000 (already reached)
     await retentionModel.cleanupGlobal(30, 1000, 20000);
 
-    const logDeleteStmts = executedQueries.filter(q => q.query.includes("DELETE FROM logs WHERE"));
-    assert.strictEqual(logDeleteStmts.length, 0, "When daily budget is exhausted, NO DELETE FROM logs statements should be executed");
+    const logDeleteStmts = executedQueries.filter((q) => q.query.includes("DELETE FROM logs WHERE"));
+    assert.strictEqual(
+      logDeleteStmts.length,
+      0,
+      "When daily budget is exhausted, NO DELETE FROM logs statements should be executed",
+    );
 
     // But rollups should still be cleaned up
-    const rollupDeleteStmts = executedQueries.filter(q => q.query.includes("hourly_rollups"));
+    const rollupDeleteStmts = executedQueries.filter((q) => q.query.includes("hourly_rollups"));
     assert(rollupDeleteStmts.length > 0, "Rollup cleanups should still run");
 
     console.log("  Passed: Log deletions skipped when daily budget is exhausted.");
@@ -261,7 +276,7 @@ async function runTests() {
     const todayDate = new Date().toISOString().slice(0, 10);
     const mockSettings: Record<string, string> = {
       log_cleanup_daily_date: todayDate,
-      log_cleanup_daily_count: "19800"
+      log_cleanup_daily_count: "19800",
     };
 
     const mockSettingsModel: any = {
@@ -271,7 +286,7 @@ async function runTests() {
       async setMany(settings: Record<string, string>) {
         Object.assign(mockSettings, settings);
         return true;
-      }
+      },
     };
 
     const executedQueries: { query: string; params: any[] }[] = [];
@@ -289,8 +304,8 @@ async function runTests() {
               return {
                 results: [
                   { id: "p1", settings: "{}" },
-                  { id: "p2", settings: "{}" }
-                ]
+                  { id: "p2", settings: "{}" },
+                ],
               };
             }
             if (query.includes("SELECT timestamp, id FROM logs")) {
@@ -299,8 +314,8 @@ async function runTests() {
               return {
                 results: Array.from({ length: limit }, (_, idx) => ({
                   timestamp: 1000 + idx,
-                  id: idx + 1
-                }))
+                  id: idx + 1,
+                })),
               };
             }
             return { results: [] };
@@ -310,7 +325,7 @@ async function runTests() {
           },
           async run() {
             return { meta: { changes: 0 } };
-          }
+          },
         });
         return createObj();
       },
@@ -319,7 +334,7 @@ async function runTests() {
           executedQueries.push({ query: s.query, params: s.params });
         }
         return statements.map(() => ({ meta: { changes: 100 } }));
-      }
+      },
     };
 
     const retentionModel = new LogRetentionModel(mockDb, mockSettingsModel);
@@ -331,7 +346,7 @@ async function runTests() {
     await retentionModel.cleanupGlobal(30, 1000, 20000);
 
     assert.deepStrictEqual(boundLimits, [100, 100], "Should cap perProfileLimit to 100 based on remaining budget");
-    const logDeleteStmts = executedQueries.filter(q => q.query.includes("DELETE FROM logs WHERE"));
+    const logDeleteStmts = executedQueries.filter((q) => q.query.includes("DELETE FROM logs WHERE"));
     assert.strictEqual(logDeleteStmts.length, 2, "Should execute delete for both profiles");
 
     // Total deleted in batch: 2 statements * 100 changes = 200
@@ -369,7 +384,7 @@ async function runTests() {
     `);
 
     const insertLog = sqlite.prepare(
-      "INSERT INTO logs (profile_id, timestamp, id, domain, record_type, action, encrypt_version) VALUES (?, ?, ?, ?, ?, ?, ?)"
+      "INSERT INTO logs (profile_id, timestamp, id, domain, record_type, action, encrypt_version) VALUES (?, ?, ?, ?, ?, ?, ?)",
     );
     // Insert 5 logs in completed hour 3600..7199 (including 2 sharing same timestamp 3600)
     insertLog.run("p_e2ee", 3600, 1, "", "A", "PASS", 2);
@@ -383,8 +398,13 @@ async function runTests() {
     await aggModel.ensureRollupTables();
     await aggModel.aggregateHourlyRollups(3600, 7200, 1);
 
-    const rollupRows = sqlite.prepare("SELECT metric_type, key, count FROM hourly_rollups WHERE profile_id = 'p_e2ee'").all() as { metric_type: string; key: string; count: number }[];
-    assert(rollupRows.every((r) => r.metric_type === "action"), "Only action rollups should exist for E2EE-only hour");
+    const rollupRows = sqlite
+      .prepare("SELECT metric_type, key, count FROM hourly_rollups WHERE profile_id = 'p_e2ee'")
+      .all() as { metric_type: string; key: string; count: number }[];
+    assert(
+      rollupRows.every((r) => r.metric_type === "action"),
+      "Only action rollups should exist for E2EE-only hour",
+    );
     assert.strictEqual(rollupRows.find((r) => r.key === "PASS")?.count, 3);
     assert.strictEqual(rollupRows.find((r) => r.key === "BLOCK")?.count, 1);
 
@@ -392,8 +412,14 @@ async function runTests() {
     const deleted = await coreModel.cleanup("p_e2ee", 7200, 2);
     assert.strictEqual(deleted, 2, "Bounded cleanup must delete exactly maxRows=2 oldest logs");
 
-    const remainingIds = (sqlite.prepare("SELECT id FROM logs ORDER BY timestamp ASC, id ASC").all() as { id: number }[]).map((r) => r.id);
-    assert.deepStrictEqual(remainingIds, [3, 4, 5], "Oldest two logs (id 1, 2) must be deleted while newer logs remain");
+    const remainingIds = (
+      sqlite.prepare("SELECT id FROM logs ORDER BY timestamp ASC, id ASC").all() as { id: number }[]
+    ).map((r) => r.id);
+    assert.deepStrictEqual(
+      remainingIds,
+      [3, 4, 5],
+      "Oldest two logs (id 1, 2) must be deleted while newer logs remain",
+    );
     console.log("  Passed: Bounded range deletion and E2EE rollup scan skip verified on real SQLite.");
   }
 
@@ -420,12 +446,16 @@ async function runTests() {
     const aggModel = new LogAggregationModel(db);
     await aggModel.ensureRollupTables();
     const recentHour = Math.floor(Date.now() / 1000 / 3600) * 3600 - 3600;
-    sqlite.prepare(
-      "INSERT INTO hourly_rollups (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id, count) VALUES (?, 'action', ?, 'PASS', '', '', 5)"
-    ).run("active_prof", recentHour);
-    sqlite.prepare(
-      "INSERT INTO hourly_rollups (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id, count) VALUES (?, 'action', ?, 'PASS', '', '', 9)"
-    ).run("orphan_prof", recentHour);
+    sqlite
+      .prepare(
+        "INSERT INTO hourly_rollups (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id, count) VALUES (?, 'action', ?, 'PASS', '', '', 5)",
+      )
+      .run("active_prof", recentHour);
+    sqlite
+      .prepare(
+        "INSERT INTO hourly_rollups (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id, count) VALUES (?, 'action', ?, 'PASS', '', '', 9)",
+      )
+      .run("orphan_prof", recentHour);
 
     const queriesExecuted: string[] = [];
     const trackedDb = {
@@ -435,7 +465,7 @@ async function runTests() {
       },
       batch(stmts: any[]) {
         return db.batch(stmts);
-      }
+      },
     } as any;
 
     const retentionModel = new LogRetentionModel(trackedDb);
@@ -444,14 +474,17 @@ async function runTests() {
 
     assert(
       !queriesExecuted.some((q) => q.includes("NOT IN (SELECT id FROM profiles)")),
-      "Orphan cleanup must NOT use full-table NOT IN subquery"
+      "Orphan cleanup must NOT use full-table NOT IN subquery",
     );
     assert(
       queriesExecuted.some((q) => q.includes("profile_id > ? ORDER BY profile_id ASC LIMIT 1")),
-      "Orphan cleanup must step by clustered profile_id keyset cursor"
+      "Orphan cleanup must step by clustered profile_id keyset cursor",
     );
     const remainingRollups = sqlite.prepare("SELECT profile_id FROM hourly_rollups").all() as { profile_id: string }[];
-    assert.deepStrictEqual(remainingRollups.map((r) => r.profile_id), ["active_prof"]);
+    assert.deepStrictEqual(
+      remainingRollups.map((r) => r.profile_id),
+      ["active_prof"],
+    );
     console.log("  Passed: Orphan hourly_rollups deleted via keyset seeks without full-table scan.");
   }
 
@@ -487,33 +520,47 @@ async function runTests() {
     const nowSec = Math.floor(Date.now() / 1000);
     const prevHour = Math.floor(nowSec / 3600) * 3600 - 3600;
     const prev2Hour = prevHour - 3600;
-    sqlite.prepare(
-      "INSERT INTO hourly_rollups (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id, count) VALUES ('e2ee_prof', 'action', ?, 'PASS', '', 'ap_1', 42)"
-    ).run(prevHour);
-    sqlite.prepare(
-      "INSERT INTO hourly_rollups (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id, count) VALUES ('e2ee_prof', 'action', ?, 'PASS', '', 'ap_2', 10)"
-    ).run(prevHour);
+    sqlite
+      .prepare(
+        "INSERT INTO hourly_rollups (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id, count) VALUES ('e2ee_prof', 'action', ?, 'PASS', '', 'ap_1', 42)",
+      )
+      .run(prevHour);
+    sqlite
+      .prepare(
+        "INSERT INTO hourly_rollups (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id, count) VALUES ('e2ee_prof', 'action', ?, 'PASS', '', 'ap_2', 10)",
+      )
+      .run(prevHour);
     // Deliberately leave raw logs encrypted so any raw scan would show in query log
-    sqlite.prepare(
-      "INSERT INTO logs (profile_id, timestamp, id, domain, record_type, action, client_ip, access_point_id, encrypt_version) VALUES ('e2ee_prof', ?, 1, '[Encrypted]', 'A', 'PASS', '[Encrypted]', 'ap_1', 2)"
-    ).run(prevHour + 10);
+    sqlite
+      .prepare(
+        "INSERT INTO logs (profile_id, timestamp, id, domain, record_type, action, client_ip, access_point_id, encrypt_version) VALUES ('e2ee_prof', ?, 1, '[Encrypted]', 'A', 'PASS', '[Encrypted]', 'ap_1', 2)",
+      )
+      .run(prevHour + 10);
 
     const executedSqls: string[] = [];
     const spyingDb = {
       prepare(sql: string) {
         executedSqls.push(sql);
         return db.prepare(sql);
-      }
+      },
     } as any;
 
     const analytics = new LogAnalyticsModel(spyingDb, aggModel);
     const summary = await analytics.getSummary("e2ee_prof", prev2Hour, prevHour + 3599, undefined, "ap_1");
-    assert.strictEqual(summary.find((s) => s.action === "PASS")?.count, 42, "Summary for ap_1 must come accurately from hourly_rollups");
+    assert.strictEqual(
+      summary.find((s) => s.action === "PASS")?.count,
+      42,
+      "Summary for ap_1 must come accurately from hourly_rollups",
+    );
     const trend = await analytics.getTrend("e2ee_prof", prev2Hour, prevHour + 3599, "(timestamp/3600)*3600", "ap_1");
-    assert.strictEqual(trend.find((t) => t.timestamp === prevHour)?.count, 42, "Trend for ap_1 must read from hourly_rollups");
+    assert.strictEqual(
+      trend.find((t) => t.timestamp === prevHour)?.count,
+      42,
+      "Trend for ap_1 must read from hourly_rollups",
+    );
     assert(
       !executedSqls.some((s) => s.includes("FROM logs")),
-      "getSummary and getTrend with accessPointId inside rolled-up window must not touch raw logs"
+      "getSummary and getTrend with accessPointId inside rolled-up window must not touch raw logs",
     );
 
     executedSqls.length = 0;
@@ -522,12 +569,12 @@ async function runTests() {
       analytics.getTopBlocked("e2ee_prof", prev2Hour, nowSec),
       analytics.getClients("e2ee_prof", prev2Hour, nowSec),
       analytics.getDestinations("e2ee_prof", prev2Hour, nowSec),
-      analytics.getISPByCountry("e2ee_prof", undefined, prev2Hour, nowSec)
+      analytics.getISPByCountry("e2ee_prof", undefined, prev2Hour, nowSec),
     ]);
     assert.deepStrictEqual([topAllowed, topBlocked, clients, destinations, isps], [[], [], [], [], []]);
     assert(
       !executedSqls.some((s) => s.includes("FROM logs")),
-      "E2EE active profile must short-circuit plaintext-only analytics without scanning raw logs"
+      "E2EE active profile must short-circuit plaintext-only analytics without scanning raw logs",
     );
     console.log("  Passed: accessPointId reads rollups and E2EE skips raw plaintext-only log scans.");
   }
@@ -535,7 +582,7 @@ async function runTests() {
   console.log("\n>>> [TEST] All Log Deletion Budget & Domain Rollup Filter tests passed successfully!\n");
 }
 
-runTests().catch(err => {
+runTests().catch((err) => {
   console.error(">>> [TEST ERROR]", err);
   process.exit(1);
 });

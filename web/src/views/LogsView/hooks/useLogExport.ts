@@ -90,15 +90,13 @@ export function useLogExport({
       if (!logsData || logsData.length === 0) {
         toasterRef?.current?.show({
           message: t("logs.noResults", "No logs found to export"),
-          intent: Intent.WARNING
+          intent: Intent.WARNING,
         });
         return;
       }
 
       // 3. E2EE decryption compatibility for encrypted records
-      const hasEncrypted = logsData.some(
-        (l) => (l.encrypt_version ?? (l.encrypted_payload ? 1 : 0)) > 0
-      );
+      const hasEncrypted = logsData.some((l) => (l.encrypt_version ?? (l.encrypted_payload ? 1 : 0)) > 0);
 
       if (hasEncrypted) {
         if (!e2ee.isProfileUnlocked(profileId)) {
@@ -112,17 +110,14 @@ export function useLogExport({
         logsData = await e2ee.decryptLogsBatch(profileId, logsData);
 
         const stillEncrypted = logsData.some(
-          (l) => (l.encrypt_version ?? (l.encrypted_payload ? 1 : 0)) > 0 || l.domain === "[Encrypted]"
+          (l) => (l.encrypt_version ?? (l.encrypted_payload ? 1 : 0)) > 0 || l.domain === "[Encrypted]",
         );
 
         if (stillEncrypted) {
           toasterRef?.current?.show({
-            message: t(
-              "logs.e2eeLockedExportWarning",
-              "部分日志处于加密状态且未解锁，导出的数据可能包含未解密内容。"
-            ),
+            message: t("logs.e2eeLockedExportWarning", "部分日志处于加密状态且未解锁，导出的数据可能包含未解密内容。"),
             intent: Intent.WARNING,
-            icon: "lock"
+            icon: "lock",
           });
         }
       }
@@ -140,19 +135,19 @@ export function useLogExport({
         profileId,
         logsData[0].timestamp,
         logsData[logsData.length - 1].timestamp,
-        params
+        params,
       );
       downloadCSV(csvContent, filename);
 
       toasterRef?.current?.show({
         message: t("logs.exportSuccess", "Logs exported successfully"),
-        intent: Intent.SUCCESS
+        intent: Intent.SUCCESS,
       });
     } catch (e: unknown) {
       console.error("Failed to export logs", e);
       toasterRef?.current?.show({
         message: t("logs.exportError", "Failed to export logs"),
-        intent: Intent.DANGER
+        intent: Intent.DANGER,
       });
     } finally {
       setExporting(false);

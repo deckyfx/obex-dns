@@ -73,7 +73,7 @@ export function getDemoDomain(env?: Partial<Env>): string {
  */
 export function buildDemoClientInfoPayload(
   env: Partial<Env>,
-  options: { isServerfull: boolean; connectedProfileId: string | null }
+  options: { isServerfull: boolean; connectedProfileId: string | null },
 ): DemoClientInfoPayload {
   const demoDomain = getDemoDomain(env);
   return {

@@ -15,7 +15,7 @@ let logSeqCounter = 0;
  * @returns Monotonically increasing 64-bit safe integer ID.
  */
 export function generateLogId(): number {
-  const seq = (logSeqCounter++) % 1000;
+  const seq = logSeqCounter++ % 1000;
   return Date.now() * 1000 + seq;
 }
 
@@ -54,13 +54,13 @@ export async function prepareBoundedLogDeleteStatement(
   db: D1Database,
   profileId: string,
   olderThanTimestamp: number,
-  limit: number
+  limit: number,
 ): Promise<D1PreparedStatement | null> {
   if (limit <= 0) return null;
 
   const { results } = await db
     .prepare(
-      "SELECT timestamp, id FROM logs WHERE profile_id = ? AND timestamp < ? ORDER BY timestamp ASC, id ASC LIMIT ?"
+      "SELECT timestamp, id FROM logs WHERE profile_id = ? AND timestamp < ? ORDER BY timestamp ASC, id ASC LIMIT ?",
     )
     .bind(profileId, olderThanTimestamp, limit)
     .all<{ timestamp: number; id: number }>();
@@ -70,16 +70,12 @@ export async function prepareBoundedLogDeleteStatement(
   }
 
   if (results.length < limit) {
-    return db
-      .prepare("DELETE FROM logs WHERE profile_id = ? AND timestamp < ?")
-      .bind(profileId, olderThanTimestamp);
+    return db.prepare("DELETE FROM logs WHERE profile_id = ? AND timestamp < ?").bind(profileId, olderThanTimestamp);
   }
 
   const boundary = results[results.length - 1];
   return db
-    .prepare(
-      "DELETE FROM logs WHERE profile_id = ? AND timestamp <= ? AND (timestamp < ? OR id <= ?)"
-    )
+    .prepare("DELETE FROM logs WHERE profile_id = ? AND timestamp <= ? AND (timestamp < ? OR id <= ?)")
     .bind(profileId, boundary.timestamp, boundary.timestamp, boundary.id);
 }
 
@@ -98,34 +94,36 @@ export class LogCoreModel {
    */
   createInsertStatement(log: ResolutionLog): D1PreparedStatement {
     const logId = log.id ?? generateLogId();
-    return this.db.prepare(
-      "INSERT INTO logs (profile_id, timestamp, id, access_point_id, client_ip, geo_country, domain, record_type, protocol, action, reason, answer, dest_geoip, ecs, upstream, upstream_protocol, latency, ttl, dest_country_code, dest_country, dest_isp, encrypt_version, kem_key_id, encrypted_payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-    ).bind(
-      log.profile_id,
-      log.timestamp,
-      logId,
-      log.access_point_id || null,
-      log.client_ip,
-      log.geo_country || null,
-      log.domain,
-      log.record_type,
-      log.protocol || null,
-      log.action,
-      log.reason || null,
-      log.answer || null,
-      log.dest_geoip || null,
-      log.ecs || null,
-      log.upstream || null,
-      log.upstream_protocol || null,
-      log.latency || null,
-      log.ttl ?? null,
-      log.dest_country_code || null,
-      log.dest_country || null,
-      log.dest_isp || null,
-      log.encrypt_version ?? 0,
-      log.kem_key_id || null,
-      log.encrypted_payload || null
-    );
+    return this.db
+      .prepare(
+        "INSERT INTO logs (profile_id, timestamp, id, access_point_id, client_ip, geo_country, domain, record_type, protocol, action, reason, answer, dest_geoip, ecs, upstream, upstream_protocol, latency, ttl, dest_country_code, dest_country, dest_isp, encrypt_version, kem_key_id, encrypted_payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .bind(
+        log.profile_id,
+        log.timestamp,
+        logId,
+        log.access_point_id || null,
+        log.client_ip,
+        log.geo_country || null,
+        log.domain,
+        log.record_type,
+        log.protocol || null,
+        log.action,
+        log.reason || null,
+        log.answer || null,
+        log.dest_geoip || null,
+        log.ecs || null,
+        log.upstream || null,
+        log.upstream_protocol || null,
+        log.latency || null,
+        log.ttl ?? null,
+        log.dest_country_code || null,
+        log.dest_country || null,
+        log.dest_isp || null,
+        log.encrypt_version ?? 0,
+        log.kem_key_id || null,
+        log.encrypted_payload || null,
+      );
   }
 
   /**
@@ -232,7 +230,10 @@ export class LogCoreModel {
       params.push(limit);
     }
 
-    const { results } = await this.db.prepare(queryStr).bind(...params).all<ResolutionLog>();
+    const { results } = await this.db
+      .prepare(queryStr)
+      .bind(...params)
+      .all<ResolutionLog>();
     return normalizeLogBatchKemCt(results);
   }
 
@@ -246,20 +247,25 @@ export class LogCoreModel {
    */
   async getLog(profileId: string, logId: number, timestamp?: number): Promise<ResolutionLog | null> {
     if (timestamp !== undefined && !isNaN(timestamp)) {
-      const row = await this.db.prepare(`
+      const row = await this.db
+        .prepare(
+          `
         SELECT l.*, p.name as profile_name, ap.name as access_point_name, k.kem_ct
         FROM logs l 
         JOIN profiles p ON l.profile_id = p.id 
         LEFT JOIN access_points ap ON l.access_point_id = ap.id
         LEFT JOIN kem_keys k ON l.kem_key_id = k.id
         WHERE l.profile_id = ? AND l.timestamp = ? AND l.id = ?
-      `)
+      `,
+        )
         .bind(profileId, timestamp, logId)
         .first<ResolutionLog | null>();
       return row ? { ...row, kem_ct: normalizeKemCtToBase64(row.kem_ct) } : null;
     }
 
-    const row = await this.db.prepare(`
+    const row = await this.db
+      .prepare(
+        `
       SELECT l.*, p.name as profile_name, ap.name as access_point_name, k.kem_ct
       FROM logs l 
       JOIN profiles p ON l.profile_id = p.id 
@@ -267,7 +273,8 @@ export class LogCoreModel {
       LEFT JOIN kem_keys k ON l.kem_key_id = k.id
       WHERE l.profile_id = ? AND l.id = ?
       LIMIT 1
-    `)
+    `,
+      )
       .bind(profileId, logId)
       .first<ResolutionLog | null>();
     return row ? { ...row, kem_ct: normalizeKemCtToBase64(row.kem_ct) } : null;
@@ -275,8 +282,8 @@ export class LogCoreModel {
 
   private async deleteAllLogsForProfileChunked(
     profileId: string,
-    checkpoint: (mode?: 'PASSIVE' | 'FULL' | 'RESTART' | 'TRUNCATE') => void,
-    chunkSize = 5000
+    checkpoint: (mode?: "PASSIVE" | "FULL" | "RESTART" | "TRUNCATE") => void,
+    chunkSize = 5000,
   ): Promise<void> {
     while (true) {
       const { results } = await this.db
@@ -290,7 +297,7 @@ export class LogCoreModel {
 
       if (results.length < chunkSize) {
         await this.db.prepare("DELETE FROM logs WHERE profile_id = ?").bind(profileId).run();
-        checkpoint('TRUNCATE');
+        checkpoint("TRUNCATE");
         break;
       }
 
@@ -299,7 +306,7 @@ export class LogCoreModel {
         .prepare("DELETE FROM logs WHERE profile_id = ? AND timestamp <= ? AND (timestamp < ? OR id <= ?)")
         .bind(profileId, boundary.timestamp, boundary.timestamp, boundary.id)
         .run();
-      checkpoint('TRUNCATE');
+      checkpoint("TRUNCATE");
     }
   }
 
@@ -313,9 +320,9 @@ export class LogCoreModel {
    */
   async deleteByOwner(ownerId: string): Promise<boolean> {
     const localDb = this.db as unknown as {
-      checkpoint?: (mode?: 'PASSIVE' | 'FULL' | 'RESTART' | 'TRUNCATE') => void;
+      checkpoint?: (mode?: "PASSIVE" | "FULL" | "RESTART" | "TRUNCATE") => void;
     };
-    if (typeof localDb.checkpoint === 'function') {
+    if (typeof localDb.checkpoint === "function") {
       const { results: profiles } = await this.db
         .prepare("SELECT id FROM profiles WHERE owner_id = ?")
         .bind(ownerId)
@@ -327,15 +334,19 @@ export class LogCoreModel {
         .prepare("DELETE FROM hourly_rollups WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?)")
         .bind(ownerId)
         .run();
-      localDb.checkpoint('TRUNCATE');
+      localDb.checkpoint("TRUNCATE");
       return rollupRes.success;
     }
 
     const batchResults = await this.db.batch([
-      this.db.prepare("DELETE FROM logs WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?)").bind(ownerId),
-      this.db.prepare("DELETE FROM hourly_rollups WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?)").bind(ownerId)
+      this.db
+        .prepare("DELETE FROM logs WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?)")
+        .bind(ownerId),
+      this.db
+        .prepare("DELETE FROM hourly_rollups WHERE profile_id IN (SELECT id FROM profiles WHERE owner_id = ?)")
+        .bind(ownerId),
     ]);
-    return batchResults.every(r => r.success);
+    return batchResults.every((r) => r.success);
   }
 
   /**
@@ -348,23 +359,20 @@ export class LogCoreModel {
    */
   async deleteByProfile(profileId: string): Promise<boolean> {
     const localDb = this.db as unknown as {
-      checkpoint?: (mode?: 'PASSIVE' | 'FULL' | 'RESTART' | 'TRUNCATE') => void;
+      checkpoint?: (mode?: "PASSIVE" | "FULL" | "RESTART" | "TRUNCATE") => void;
     };
-    if (typeof localDb.checkpoint === 'function') {
+    if (typeof localDb.checkpoint === "function") {
       await this.deleteAllLogsForProfileChunked(profileId, localDb.checkpoint.bind(this.db));
-      const rollupRes = await this.db
-        .prepare("DELETE FROM hourly_rollups WHERE profile_id = ?")
-        .bind(profileId)
-        .run();
-      localDb.checkpoint('TRUNCATE');
+      const rollupRes = await this.db.prepare("DELETE FROM hourly_rollups WHERE profile_id = ?").bind(profileId).run();
+      localDb.checkpoint("TRUNCATE");
       return rollupRes.success;
     }
 
     const batchResults = await this.db.batch([
       this.db.prepare("DELETE FROM logs WHERE profile_id = ?").bind(profileId),
-      this.db.prepare("DELETE FROM hourly_rollups WHERE profile_id = ?").bind(profileId)
+      this.db.prepare("DELETE FROM hourly_rollups WHERE profile_id = ?").bind(profileId),
     ]);
-    return batchResults.every(r => r.success);
+    return batchResults.every((r) => r.success);
   }
 
   /**
@@ -379,21 +387,16 @@ export class LogCoreModel {
    */
   async cleanup(profileId: string, olderThanTimestamp: number, maxRows = 1000): Promise<number> {
     const localDb = this.db as unknown as {
-      checkpoint?: (mode?: 'PASSIVE' | 'FULL' | 'RESTART' | 'TRUNCATE') => void;
+      checkpoint?: (mode?: "PASSIVE" | "FULL" | "RESTART" | "TRUNCATE") => void;
     };
-    const hasCheckpoint = typeof localDb.checkpoint === 'function';
+    const hasCheckpoint = typeof localDb.checkpoint === "function";
     let deletedSinceCheckpoint = 0;
 
     let totalDeleted = 0;
     const batchSize = Math.min(1000, maxRows);
     while (totalDeleted < maxRows) {
       const currentBatch = Math.min(batchSize, maxRows - totalDeleted);
-      const stmt = await prepareBoundedLogDeleteStatement(
-        this.db,
-        profileId,
-        olderThanTimestamp,
-        currentBatch
-      );
+      const stmt = await prepareBoundedLogDeleteStatement(this.db, profileId, olderThanTimestamp, currentBatch);
       if (!stmt) {
         break;
       }
@@ -402,7 +405,7 @@ export class LogCoreModel {
       totalDeleted += count;
       deletedSinceCheckpoint += count;
       if (hasCheckpoint && deletedSinceCheckpoint >= 5000) {
-        localDb.checkpoint?.('TRUNCATE');
+        localDb.checkpoint?.("TRUNCATE");
         deletedSinceCheckpoint = 0;
       }
       if (count < currentBatch) {
@@ -411,7 +414,7 @@ export class LogCoreModel {
     }
 
     if (hasCheckpoint && deletedSinceCheckpoint > 0) {
-      localDb.checkpoint?.('TRUNCATE');
+      localDb.checkpoint?.("TRUNCATE");
     }
 
     // Also purge expired hourly_rollups matching the same retention threshold
@@ -420,12 +423,12 @@ export class LogCoreModel {
       METRIC_TYPES.map((metric) =>
         this.db
           .prepare("DELETE FROM hourly_rollups WHERE profile_id = ? AND metric_type = ? AND hour_timestamp < ?")
-          .bind(profileId, metric, olderThanTimestamp)
-      )
+          .bind(profileId, metric, olderThanTimestamp),
+      ),
     );
 
     if (hasCheckpoint && totalDeleted > 0) {
-      localDb.checkpoint?.('TRUNCATE');
+      localDb.checkpoint?.("TRUNCATE");
     }
 
     return totalDeleted;

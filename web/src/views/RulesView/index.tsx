@@ -20,10 +20,7 @@ import { Skeleton, RulesTableSkeleton } from "../../components/skeletons";
  * Displays and manages custom DNS rules for a specific profile, including creation,
  * editing, bulk actions, and AdGuard list export.
  */
-export const RulesView: React.FC<RulesViewProps> = ({
-  profileId,
-  toasterRef,
-}) => {
+export const RulesView: React.FC<RulesViewProps> = ({ profileId, toasterRef }) => {
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const headerTitleRef = useStickyHeaderTitle<HTMLDivElement>(t("rules.title"));
@@ -70,10 +67,7 @@ export const RulesView: React.FC<RulesViewProps> = ({
 
       <Callout intent={Intent.PRIMARY} icon="info-sign" className="mb-6">
         <p>
-          {t(
-            "rules.wildcardDisclaimer",
-            "若要匹配子域名，需使用通配符 *.example.com ，example.com 不会匹配子域名。"
-          )}
+          {t("rules.wildcardDisclaimer", "若要匹配子域名，需使用通配符 *.example.com ，example.com 不会匹配子域名。")}
         </p>
       </Callout>
 

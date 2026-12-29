@@ -9,7 +9,7 @@
 export type EchAcceptanceProbeFn = (
   targetIp: string,
   innerHostname: string,
-  frontingDomain: string
+  frontingDomain: string,
 ) => Promise<boolean | null>;
 
 /**

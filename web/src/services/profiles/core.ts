@@ -1,10 +1,5 @@
 import type { GlobalProfileSettings, Profile } from "../types";
-import {
-  profileAccessPointsCache,
-  profileDetailsCache,
-  profileFetch,
-  type ProfileFetchOptions,
-} from "./client";
+import { profileAccessPointsCache, profileDetailsCache, profileFetch, type ProfileFetchOptions } from "./client";
 
 export async function getProfiles(options?: ProfileFetchOptions): Promise<Profile[]> {
   const res = await profileFetch("/api/profiles", { signal: options?.signal }, options?.redirectOn404 ?? true);
@@ -29,7 +24,7 @@ export async function createProfile(name: string): Promise<Profile> {
   const res = await profileFetch("/api/profiles", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name })
+    body: JSON.stringify({ name }),
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
@@ -45,7 +40,7 @@ export async function deleteProfile(id: string): Promise<void> {
 export async function updateProfileSettings(
   profileId: string,
   settings: GlobalProfileSettings,
-  options?: ProfileFetchOptions
+  options?: ProfileFetchOptions,
 ): Promise<void> {
   const res = await profileFetch(
     `/api/profiles/${profileId}/settings`,
@@ -55,17 +50,13 @@ export async function updateProfileSettings(
       body: JSON.stringify(settings),
       signal: options?.signal,
     },
-    options?.redirectOn404 ?? true
+    options?.redirectOn404 ?? true,
   );
   if (!res.ok) throw new Error(await res.text());
   profileDetailsCache.invalidate(profileId);
 }
 
-export async function renameProfile(
-  profileId: string,
-  name: string,
-  options?: ProfileFetchOptions
-): Promise<void> {
+export async function renameProfile(profileId: string, name: string, options?: ProfileFetchOptions): Promise<void> {
   const res = await profileFetch(
     `/api/profiles/${profileId}`,
     {
@@ -74,7 +65,7 @@ export async function renameProfile(
       body: JSON.stringify({ name }),
       signal: options?.signal,
     },
-    options?.redirectOn404 ?? true
+    options?.redirectOn404 ?? true,
   );
   if (!res.ok) throw new Error(await res.text());
   profileDetailsCache.invalidate(profileId);

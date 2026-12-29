@@ -43,7 +43,7 @@ export function useLogsE2ee({
   range,
   fetchLogs,
   onUnlocked,
-  toasterRef
+  toasterRef,
 }: UseLogsE2eeParams): UseLogsE2eeReturn {
   const { t } = useTranslation();
   const { isDemoMode } = useDeploymentMode();
@@ -86,8 +86,7 @@ export function useLogsE2ee({
       const enabled = Boolean(status.enabled || status.hasKeys);
       setIsE2eeEnabled(enabled);
 
-      const unlocked =
-        e2ee.isProfileUnlocked(profileId) || (isDemoMode && isDemoE2eeDeviceUnlocked());
+      const unlocked = e2ee.isProfileUnlocked(profileId) || (isDemoMode && isDemoE2eeDeviceUnlocked());
       setIsE2eeUnlocked(unlocked);
 
       // Attempt automatic unlock on entry if enabled, not yet unlocked, and passkey available
@@ -122,9 +121,7 @@ export function useLogsE2ee({
 
   useEffect(() => {
     const handleE2eeUpdated = (): void => {
-      setIsE2eeUnlocked(
-        e2ee.isProfileUnlocked(profileId) || (isDemoMode && isDemoE2eeDeviceUnlocked())
-      );
+      setIsE2eeUnlocked(e2ee.isProfileUnlocked(profileId) || (isDemoMode && isDemoE2eeDeviceUnlocked()));
     };
     window.addEventListener("dns-worker:e2ee-updated", handleE2eeUpdated);
     return () => window.removeEventListener("dns-worker:e2ee-updated", handleE2eeUpdated);
@@ -138,7 +135,7 @@ export function useLogsE2ee({
         setIsE2eeUnlocked(true);
         toasterRef?.current?.show({
           message: t("settings.e2eeUnlockSuccess", "私钥已成功在此设备解锁"),
-          intent: Intent.SUCCESS
+          intent: Intent.SUCCESS,
         });
         await triggerPostUnlock();
         return;
@@ -149,17 +146,15 @@ export function useLogsE2ee({
         await localDb.reDecryptLocalLogs(profileId);
         toasterRef?.current?.show({
           message: t("settings.e2eeUnlockSuccess", "私钥已成功在此设备解锁"),
-          intent: Intent.SUCCESS
+          intent: Intent.SUCCESS,
         });
         await triggerPostUnlock();
       }
     } catch (err: unknown) {
       console.error("Failed to unlock E2EE via Passkey:", err);
       toasterRef?.current?.show({
-        message:
-          (err as Error).message ||
-          t("settings.e2eeUnlockError", "验证 Passkey 解锁失败"),
-        intent: Intent.DANGER
+        message: (err as Error).message || t("settings.e2eeUnlockError", "验证 Passkey 解锁失败"),
+        intent: Intent.DANGER,
       });
     } finally {
       setUnlocking(false);
@@ -174,8 +169,8 @@ export function useLogsE2ee({
         validation.reason === "checksum_mismatch"
           ? t("auth.recoveryChecksumFailedSubmit", "恢复密钥校验码错误，请核对后重试")
           : validation.reason === "unknown_word"
-          ? t("auth.recoveryUnknownWordSubmit", "存在不在 BIP-39 词库中的助记词，请核对拼写")
-          : t("account.recoveryKey.keyRequired", "Recovery key is required")
+            ? t("auth.recoveryUnknownWordSubmit", "存在不在 BIP-39 词库中的助记词，请核对拼写")
+            : t("account.recoveryKey.keyRequired", "Recovery key is required"),
       );
       return;
     }
@@ -201,15 +196,12 @@ export function useLogsE2ee({
       await localDb.reDecryptLocalLogs(profileId);
       toasterRef?.current?.show({
         message: t("settings.e2eeUnlockSuccess", "私钥已成功在此设备解锁"),
-        intent: Intent.SUCCESS
+        intent: Intent.SUCCESS,
       });
       await triggerPostUnlock();
     } catch (err: unknown) {
       console.error("Failed to unlock E2EE via recovery key:", err);
-      setRecoveryError(
-        (err as Error).message ||
-          t("account.e2ee.recoveryUnlockFailed", "恢复密钥无效或解析失败")
-      );
+      setRecoveryError((err as Error).message || t("account.e2ee.recoveryUnlockFailed", "恢复密钥无效或解析失败"));
     } finally {
       setUnlocking(false);
     }
@@ -236,6 +228,6 @@ export function useLogsE2ee({
     copiedKey,
     handleCopyRotatedKey,
     handleUnlockPasskey,
-    handleUnlockRecoveryKey
+    handleUnlockRecoveryKey,
   };
 }

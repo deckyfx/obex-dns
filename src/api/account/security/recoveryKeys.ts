@@ -21,7 +21,7 @@ export async function handleRecoveryKeysRequest(
   env: Env,
   user: User,
   pathParts: string[],
-  _ctx: ExecutionContext
+  _ctx: ExecutionContext,
 ): Promise<Response> {
   const userModel = new UserModel(env.DB, env);
   const activityLog = new ActivityLogModel(env.DB);
@@ -43,9 +43,12 @@ export async function handleRecoveryKeysRequest(
 
     // 仅允许通过原 Recovery Key 或 Passkey 轮换
     if (authResult.method !== "passkey" && authResult.method !== "recovery_key") {
-      return new Response("Recovery Key rotation only permits authentication via existing Passkey or original Recovery Key", {
-        status: 403
-      });
+      return new Response(
+        "Recovery Key rotation only permits authentication via existing Passkey or original Recovery Key",
+        {
+          status: 403,
+        },
+      );
     }
 
     const plaintextKey = await generateRecoveryKey();
@@ -53,14 +56,21 @@ export async function handleRecoveryKeysRequest(
     const newItems: StoredRecoveryKeyItem[] = [{ hash: hashedKey } as any];
 
     await userModel.updateRecoveryKeys(user.id, newItems);
-    await activityLog.record(user.id, "recovery_key_rotated" as any, clientIp, userAgent, { method: authResult.method }, sessionHash);
+    await activityLog.record(
+      user.id,
+      "recovery_key_rotated" as any,
+      clientIp,
+      userAgent,
+      { method: authResult.method },
+      sessionHash,
+    );
 
     return new Response(
       JSON.stringify({
         success: true,
-        recovery_key: plaintextKey
+        recovery_key: plaintextKey,
       }),
-      { headers: { "Content-Type": "application/json" } }
+      { headers: { "Content-Type": "application/json" } },
     );
   }
 

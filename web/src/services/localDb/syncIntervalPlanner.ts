@@ -20,21 +20,12 @@ export interface MissingInterval {
  * @param until - Desired query end boundary (seconds).
  * @returns Array of MissingInterval intervals that need to be synchronized from the server.
  */
-export function planMissingIntervals(
-  watermark: SyncWatermark | null,
-  since: number,
-  until: number
-): MissingInterval[] {
+export function planMissingIntervals(watermark: SyncWatermark | null, since: number, until: number): MissingInterval[] {
   if (since >= until) {
     return [];
   }
 
-  if (
-    !watermark ||
-    !watermark.earliest_timestamp ||
-    !watermark.latest_timestamp ||
-    watermark.latest_timestamp <= 0
-  ) {
+  if (!watermark || !watermark.earliest_timestamp || !watermark.latest_timestamp || watermark.latest_timestamp <= 0) {
     return [{ start: since, end: until }];
   }
 

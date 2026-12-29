@@ -3,22 +3,22 @@
  * @description Client IP address sanitization, extraction, and proxy header validation.
  */
 
-import { createCidrMatcher, ipInCidr, isIPv4, isIPv6 } from '../../utils/cidr';
-import { isCloudflareIp } from '../../utils/ech/cloudflareIp';
+import { createCidrMatcher, ipInCidr, isIPv4, isIPv6 } from "../../utils/cidr";
+import { isCloudflareIp } from "../../utils/ech/cloudflareIp";
 
 /**
  * Loopback, RFC 1918 private network (Docker bridge / LAN / VPC), link-local, and IPv6 ULA ranges
  * trusted as local reverse proxy hops.
  */
 const LOCAL_PROXY_CIDRS: readonly string[] = [
-  '127.0.0.0/8',
-  '10.0.0.0/8',
-  '172.16.0.0/12',
-  '192.168.0.0/16',
-  '169.254.0.0/16',
-  '::1/128',
-  'fc00::/7',
-  'fe80::/10',
+  "127.0.0.0/8",
+  "10.0.0.0/8",
+  "172.16.0.0/12",
+  "192.168.0.0/16",
+  "169.254.0.0/16",
+  "::1/128",
+  "fc00::/7",
+  "fe80::/10",
 ];
 
 const isLocalProxyNetwork: (ip: string) => boolean = createCidrMatcher(LOCAL_PROXY_CIDRS);
@@ -28,26 +28,26 @@ const isLocalProxyNetwork: (ip: string) => boolean = createCidrMatcher(LOCAL_PRO
  * Handles bracketed IPv6, IPv4 port suffixes, IPv4-mapped IPv6 prefixes, and whitespace.
  */
 export function sanitizeClientIp(candidate?: string | null): string | null {
-  if (!candidate || typeof candidate !== 'string') return null;
+  if (!candidate || typeof candidate !== "string") return null;
   let ip = candidate.trim();
   if (!ip) return null;
 
   // Handle bracketed IPv6 with optional port: [2001:db8::1]:8080 or [2001:db8::1]
-  if (ip.startsWith('[')) {
-    const closeBracket = ip.indexOf(']');
+  if (ip.startsWith("[")) {
+    const closeBracket = ip.indexOf("]");
     if (closeBracket > 1) {
       ip = ip.substring(1, closeBracket);
     }
-  } else if (ip.includes(':') && ip.indexOf(':') === ip.lastIndexOf(':')) {
+  } else if (ip.includes(":") && ip.indexOf(":") === ip.lastIndexOf(":")) {
     // Single colon in string: likely IPv4 with port, e.g. "192.168.1.1:8080"
-    const [hostPart, portPart] = ip.split(':');
+    const [hostPart, portPart] = ip.split(":");
     if (portPart && /^\d+$/.test(portPart) && isIPv4(hostPart)) {
       ip = hostPart;
     }
   }
 
   // Strip IPv4-mapped IPv6 prefix
-  if (ip.startsWith('::ffff:')) {
+  if (ip.startsWith("::ffff:")) {
     ip = ip.substring(7);
   }
 
@@ -68,8 +68,11 @@ export function isTrustedProxyIp(ip: string, trustedProxies?: string | string[])
   if (!trustedProxies) return false;
   const list = Array.isArray(trustedProxies)
     ? trustedProxies
-    : trustedProxies.split(',').map((p) => p.trim()).filter(Boolean);
-  return list.some((entry) => (entry.includes('/') ? ipInCidr(ip, entry) : entry === ip));
+    : trustedProxies
+        .split(",")
+        .map((p) => p.trim())
+        .filter(Boolean);
+  return list.some((entry) => (entry.includes("/") ? ipInCidr(ip, entry) : entry === ip));
 }
 
 /**
@@ -81,7 +84,7 @@ export function isTrustedProxyIp(ip: string, trustedProxies?: string | string[])
  * @returns True if the IP is a recognized intermediate proxy hop.
  */
 function isTrustedForwarderHop(ip: string, trustedProxies?: string | string[]): boolean {
-  return ip === '127.0.0.1' || ip === '::1' || isCloudflareIp(ip) || isTrustedProxyIp(ip, trustedProxies);
+  return ip === "127.0.0.1" || ip === "::1" || isCloudflareIp(ip) || isTrustedProxyIp(ip, trustedProxies);
 }
 
 /**
@@ -92,10 +95,7 @@ function isTrustedForwarderHop(ip: string, trustedProxies?: string | string[]): 
  * @param trustedProxies - Optional list or comma-separated string of trusted proxy IPs/CIDRs.
  * @returns True when proxy-forwarded headers from this socket may be trusted.
  */
-export function isTrustedProxySocket(
-  socketRemoteAddress?: string,
-  trustedProxies?: string | string[]
-): boolean {
+export function isTrustedProxySocket(socketRemoteAddress?: string, trustedProxies?: string | string[]): boolean {
   const socketIp = sanitizeClientIp(socketRemoteAddress);
   if (!socketIp) return false;
   if (isLocalProxyNetwork(socketIp)) return true;
@@ -118,7 +118,7 @@ export function isTrustedProxySocket(
 export function extractClientIp(
   headers: Headers,
   socketRemoteAddress?: string,
-  trustedProxies?: string | string[]
+  trustedProxies?: string | string[],
 ): string {
   const socketIp = sanitizeClientIp(socketRemoteAddress);
 
@@ -136,18 +136,18 @@ export function extractClientIp(
   };
 
   // 1. Check CF-Connecting-IP (Cloudflare Edge standard)
-  pushCandidate(sanitizeClientIp(headers.get('CF-Connecting-IP')));
+  pushCandidate(sanitizeClientIp(headers.get("CF-Connecting-IP")));
 
   // 2. Check True-Client-IP (Cloudflare Enterprise / CDN passthrough)
-  pushCandidate(sanitizeClientIp(headers.get('True-Client-IP')));
+  pushCandidate(sanitizeClientIp(headers.get("True-Client-IP")));
 
   // 3. Check X-Real-IP (Caddy / Nginx direct real IP)
-  pushCandidate(sanitizeClientIp(headers.get('X-Real-IP')));
+  pushCandidate(sanitizeClientIp(headers.get("X-Real-IP")));
 
   // 4. Check X-Forwarded-For from right to left so client-spoofed leftmost entries cannot bypass trusted hops
-  const xff = headers.get('X-Forwarded-For');
+  const xff = headers.get("X-Forwarded-For");
   if (xff) {
-    const xffParts = xff.split(',');
+    const xffParts = xff.split(",");
     for (let i = xffParts.length - 1; i >= 0; i--) {
       pushCandidate(sanitizeClientIp(xffParts[i]));
     }
@@ -155,7 +155,7 @@ export function extractClientIp(
 
   // Prefer the highest-priority candidate that is neither a trusted forwarder hop nor a local proxy network IP
   const externalClientIp = candidates.find(
-    (ip) => !isTrustedForwarderHop(ip, trustedProxies) && !isLocalProxyNetwork(ip)
+    (ip) => !isTrustedForwarderHop(ip, trustedProxies) && !isLocalProxyNetwork(ip),
   );
   if (externalClientIp) return externalClientIp;
 
@@ -165,5 +165,5 @@ export function extractClientIp(
 
   // Fallback to first sanitized header candidate, then socket remote address
   if (candidates.length > 0) return candidates[0];
-  return socketIp || '127.0.0.1';
+  return socketIp || "127.0.0.1";
 }

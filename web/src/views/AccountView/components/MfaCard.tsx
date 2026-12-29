@@ -41,10 +41,7 @@ export const MfaCard: React.FC<MfaCardProps> = ({ user, onRefresh, toasterRef })
   }, [user.totp_skip_password]);
 
   const isPasswordlessAccount = user.has_password === false;
-  const isMfaEnabled = !!(
-    user.mfa_enabled ??
-    (user.totp_enabled || (user.passkeys_count && user.passkeys_count > 0))
-  );
+  const isMfaEnabled = !!(user.mfa_enabled ?? (user.totp_enabled || (user.passkeys_count && user.passkeys_count > 0)));
 
   const handleToggleSkipPassword = async (val: boolean) => {
     if (isPasswordlessAccount && !val) {
@@ -82,19 +79,12 @@ export const MfaCard: React.FC<MfaCardProps> = ({ user, onRefresh, toasterRef })
 
   return (
     <StickyCard
-      icon={
-        <ShieldCheck
-          size={20}
-          className={isMfaEnabled ? "text-green-500" : "text-gray-400"}
-        />
-      }
+      icon={<ShieldCheck size={20} className={isMfaEnabled ? "text-green-500" : "text-gray-400"} />}
       title={
         <span className="inline-flex items-center gap-2">
           <span>{t("account.mfa.title", "Multi-Factor Authentication (MFA)")}</span>
           <Tag intent={isMfaEnabled ? Intent.SUCCESS : Intent.NONE} minimal round className="whitespace-nowrap">
-            {isMfaEnabled
-              ? t("account.mfa.enabled", "Configured")
-              : t("account.mfa.notConfigured", "Not Configured")}
+            {isMfaEnabled ? t("account.mfa.enabled", "Configured") : t("account.mfa.notConfigured", "Not Configured")}
           </Tag>
         </span>
       }
@@ -104,7 +94,7 @@ export const MfaCard: React.FC<MfaCardProps> = ({ user, onRefresh, toasterRef })
         <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
           {t(
             "account.mfa.desc",
-            "Passkeys and Authenticator Apps (TOTP) both serve as MFA authentication methods. Configuring at least one factor protects your account and enables passwordless login and self-service password recovery."
+            "Passkeys and Authenticator Apps (TOTP) both serve as MFA authentication methods. Configuring at least one factor protects your account and enables passwordless login and self-service password recovery.",
           )}
         </p>
 
@@ -119,14 +109,14 @@ export const MfaCard: React.FC<MfaCardProps> = ({ user, onRefresh, toasterRef })
                 <div className="text-xs text-gray-500 dark:text-gray-400">
                   {t(
                     "account.mfa.passwordlessDesc",
-                    "When enabled, logging in will skip the password requirement and verify your identity directly via Passkey or TOTP."
+                    "When enabled, logging in will skip the password requirement and verify your identity directly via Passkey or TOTP.",
                   )}
                 </div>
                 {isPasswordlessAccount && (
                   <div className="text-xs text-amber-600 dark:text-amber-400 mt-1">
                     {t(
                       "account.mfa.passwordlessLockedHint",
-                      "当前为无密码账号，不可停用无密码登录；如需停用请先在右侧“增加密码”。"
+                      "当前为无密码账号，不可停用无密码登录；如需停用请先在右侧“增加密码”。",
                     )}
                   </div>
                 )}
@@ -146,7 +136,7 @@ export const MfaCard: React.FC<MfaCardProps> = ({ user, onRefresh, toasterRef })
               <span>
                 {t(
                   "account.mfa.unconfiguredHint",
-                  "No MFA method configured yet. Set up either a Passkey or Authenticator App below to safeguard your account and unlock passwordless login and account recovery."
+                  "No MFA method configured yet. Set up either a Passkey or Authenticator App below to safeguard your account and unlock passwordless login and account recovery.",
                 )}
               </span>
             </div>

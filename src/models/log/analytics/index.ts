@@ -11,7 +11,7 @@ import {
   ClientCountResult,
   DestinationCountResult,
   ISPCountResult,
-  DashboardAnalyticsResult
+  DashboardAnalyticsResult,
 } from "./types";
 
 export * from "./types";
@@ -35,7 +35,7 @@ export class LogAnalyticsModel {
 
   constructor(
     private readonly db: D1Database,
-    private readonly aggregation?: LogAggregationModel
+    private readonly aggregation?: LogAggregationModel,
   ) {
     this.traffic = new LogTrafficAnalytics(db, aggregation);
     this.domains = new LogDomainAnalytics(db, aggregation);
@@ -55,7 +55,7 @@ export class LogAnalyticsModel {
     destCountry?: string,
     isp?: string,
     status?: string,
-    exact?: boolean
+    exact?: boolean,
   ): Promise<ActionCountResult[]> {
     return this.traffic.getSummary(profileId, since, until, search, accessPointId, destCountry, isp, status, exact);
   }
@@ -68,7 +68,7 @@ export class LogAnalyticsModel {
     since: number,
     until: number,
     interval: string,
-    accessPointId?: string
+    accessPointId?: string,
   ): Promise<TimeSeriesTrendPoint[]> {
     return this.traffic.getTrend(profileId, since, until, interval, accessPointId);
   }
@@ -80,7 +80,7 @@ export class LogAnalyticsModel {
     profileId: string,
     since: number,
     until: number,
-    accessPointId?: string
+    accessPointId?: string,
   ): Promise<DomainCountResult[]> {
     return this.domains.getTopAllowed(profileId, since, until, accessPointId);
   }
@@ -92,7 +92,7 @@ export class LogAnalyticsModel {
     profileId: string,
     since: number,
     until: number,
-    accessPointId?: string
+    accessPointId?: string,
   ): Promise<DomainCountResult[]> {
     return this.domains.getTopBlocked(profileId, since, until, accessPointId);
   }
@@ -104,7 +104,7 @@ export class LogAnalyticsModel {
     profileId: string,
     since: number,
     until: number,
-    accessPointId?: string
+    accessPointId?: string,
   ): Promise<ClientCountResult[]> {
     return this.clients.getClients(profileId, since, until, accessPointId);
   }
@@ -117,7 +117,7 @@ export class LogAnalyticsModel {
     since: number,
     until: number,
     accessPointId?: string,
-    limit = 250
+    limit = 250,
   ): Promise<DestinationCountResult[]> {
     return this.destinations.getDestinations(profileId, since, until, accessPointId, limit);
   }
@@ -131,16 +131,9 @@ export class LogAnalyticsModel {
     since: number,
     until: number,
     accessPointId?: string,
-    limit = 250
+    limit = 250,
   ): Promise<ISPCountResult[]> {
-    return this.destinations.getISPByCountry(
-      profileId,
-      countryCode,
-      since,
-      until,
-      accessPointId,
-      limit
-    );
+    return this.destinations.getISPByCountry(profileId, countryCode, since, until, accessPointId, limit);
   }
 
   /**
@@ -151,24 +144,23 @@ export class LogAnalyticsModel {
     since: number,
     until: number,
     interval: string,
-    accessPointId?: string
+    accessPointId?: string,
   ): Promise<DashboardAnalyticsResult> {
-    const [summary, trend, topAllowed, topBlocked, clients, destinations] =
-      await Promise.all([
-        this.getSummary(profileId, since, until, undefined, accessPointId),
-        this.getTrend(profileId, since, until, interval, accessPointId),
-        this.getTopAllowed(profileId, since, until, accessPointId),
-        this.getTopBlocked(profileId, since, until, accessPointId),
-        this.getClients(profileId, since, until, accessPointId),
-        this.getDestinations(profileId, since, until, accessPointId)
-      ]);
+    const [summary, trend, topAllowed, topBlocked, clients, destinations] = await Promise.all([
+      this.getSummary(profileId, since, until, undefined, accessPointId),
+      this.getTrend(profileId, since, until, interval, accessPointId),
+      this.getTopAllowed(profileId, since, until, accessPointId),
+      this.getTopBlocked(profileId, since, until, accessPointId),
+      this.getClients(profileId, since, until, accessPointId),
+      this.getDestinations(profileId, since, until, accessPointId),
+    ]);
     return {
       summary,
       trend,
       top_allowed: topAllowed,
       top_blocked: topBlocked,
       clients,
-      destinations
+      destinations,
     };
   }
 }

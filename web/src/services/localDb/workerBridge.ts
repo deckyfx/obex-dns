@@ -3,7 +3,7 @@
  * @description Web Worker communication bridge and RPC message router for SQLite WASM.
  */
 
-import SqliteWorker from '../../web-worker/sqlite.worker?worker';
+import SqliteWorker from "../../web-worker/sqlite.worker?worker";
 
 interface PendingRequest {
   resolve: (val: any) => void;
@@ -40,21 +40,21 @@ export class LocalDbWorkerBridge {
             if (success) {
               pending.resolve(data);
             } else {
-              pending.reject(new Error(error || 'Worker execution error'));
+              pending.reject(new Error(error || "Worker execution error"));
             }
           }
         };
 
         this.worker.onerror = (err: ErrorEvent) => {
-          console.error('[LocalDbWorkerBridge] Worker fatal error:', err);
+          console.error("[LocalDbWorkerBridge] Worker fatal error:", err);
           this.workerFailed = true;
           for (const [, pending] of this.pendingRequests.entries()) {
-            pending.reject(new Error(`SQLite Worker error: ${err.message || 'Load failure'}`));
+            pending.reject(new Error(`SQLite Worker error: ${err.message || "Load failure"}`));
           }
           this.pendingRequests.clear();
         };
       } catch (err) {
-        console.error('[LocalDbWorkerBridge] Failed to instantiate worker:', err);
+        console.error("[LocalDbWorkerBridge] Failed to instantiate worker:", err);
         this.workerFailed = true;
         throw err;
       }
@@ -86,7 +86,7 @@ export class LocalDbWorkerBridge {
   private async shouldUseCiphertextAtRest(): Promise<boolean> {
     if (this.ciphertextAtRest) return true;
     try {
-      const { e2ee } = await import('../e2ee');
+      const { e2ee } = await import("../e2ee");
       if (e2ee.isUnlocked()) {
         this.ciphertextAtRest = true;
         return true;
@@ -117,10 +117,10 @@ export class LocalDbWorkerBridge {
       try {
         const ciphertextAtRest = await this.shouldUseCiphertextAtRest();
         const timeoutPromise = new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('SQLite Worker init timed out (12s)')), 12000)
+          setTimeout(() => reject(new Error("SQLite Worker init timed out (12s)")), 12000),
         );
         const res = await Promise.race([
-          this.sendRequest<{ ready: boolean; isOpfs: boolean; ciphertextAtRest?: boolean }>('INIT', {
+          this.sendRequest<{ ready: boolean; isOpfs: boolean; ciphertextAtRest?: boolean }>("INIT", {
             memoryOnly: this.memoryOnlyMode,
             ciphertextAtRest,
           }),
@@ -129,11 +129,11 @@ export class LocalDbWorkerBridge {
         this.isOpfs = res.isOpfs;
         this.ciphertextAtRest = Boolean(res.ciphertextAtRest ?? ciphertextAtRest);
         console.log(
-          `[LocalDbWorkerBridge] Initialized (storage: ${this.isOpfs ? 'OPFS' : 'IN-MEMORY'}, ciphertextAtRest: ${this.ciphertextAtRest})`
+          `[LocalDbWorkerBridge] Initialized (storage: ${this.isOpfs ? "OPFS" : "IN-MEMORY"}, ciphertextAtRest: ${this.ciphertextAtRest})`,
         );
         return res.ready;
       } catch (err) {
-        console.warn('[LocalDbWorkerBridge] SQLite engine unavailable, falling back to server:', err);
+        console.warn("[LocalDbWorkerBridge] SQLite engine unavailable, falling back to server:", err);
         this.workerFailed = true;
         return false;
       }
@@ -151,13 +151,13 @@ export class LocalDbWorkerBridge {
     await this.initPromise.catch(() => {});
     try {
       const res = await this.sendRequest<{ ready: boolean; isOpfs: boolean; ciphertextAtRest: boolean }>(
-        'SET_CIPHERTEXT_MODE',
-        { enabled: this.ciphertextAtRest }
+        "SET_CIPHERTEXT_MODE",
+        { enabled: this.ciphertextAtRest },
       );
       this.isOpfs = res.isOpfs;
       this.ciphertextAtRest = res.ciphertextAtRest;
     } catch (err) {
-      console.warn('[LocalDbWorkerBridge] Failed to update ciphertext-at-rest mode:', err);
+      console.warn("[LocalDbWorkerBridge] Failed to update ciphertext-at-rest mode:", err);
     }
   }
 
@@ -169,9 +169,9 @@ export class LocalDbWorkerBridge {
     if (this.workerFailed || !this.initPromise) return;
     await this.initPromise.catch(() => {});
     try {
-      await this.sendRequest('CLEAR_EPHEMERAL_PLAINTEXT');
+      await this.sendRequest("CLEAR_EPHEMERAL_PLAINTEXT");
     } catch (err) {
-      console.warn('[LocalDbWorkerBridge] Failed to clear ephemeral plaintext cache:', err);
+      console.warn("[LocalDbWorkerBridge] Failed to clear ephemeral plaintext cache:", err);
     }
   }
 
@@ -184,10 +184,10 @@ export class LocalDbWorkerBridge {
     await this.initPromise.catch(() => {});
     if (!this.isOpfs) return;
     try {
-      const res = await this.sendRequest<{ ready: boolean; isOpfs: boolean }>('SWITCH_TO_MEMORY');
+      const res = await this.sendRequest<{ ready: boolean; isOpfs: boolean }>("SWITCH_TO_MEMORY");
       this.isOpfs = res.isOpfs;
     } catch (err) {
-      console.warn('[LocalDbWorkerBridge] Failed to transition SQLite to memory-only mode:', err);
+      console.warn("[LocalDbWorkerBridge] Failed to transition SQLite to memory-only mode:", err);
     }
   }
 

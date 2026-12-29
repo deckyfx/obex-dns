@@ -32,10 +32,7 @@ export class UserSecurityModel {
    * @returns True if the update succeeded.
    */
   async updatePinHash(id: string, pinHash: string | null): Promise<boolean> {
-    const result = await this.db
-      .prepare("UPDATE users SET pin_hash = ? WHERE id = ?")
-      .bind(pinHash, id)
-      .run();
+    const result = await this.db.prepare("UPDATE users SET pin_hash = ? WHERE id = ?").bind(pinHash, id).run();
     return result.success;
   }
 

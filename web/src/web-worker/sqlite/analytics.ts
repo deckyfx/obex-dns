@@ -4,9 +4,9 @@
  * top allowed/blocked domain rankings, active clients, and geographic destinations from local SQLite.
  */
 
-import { getDatabase } from './database';
-import { resolveEffectiveLogsSource } from './querySource';
-import type { WorkerAnalyticsParams, WorkerAnalyticsResult, WorkerQueryParamsISPs } from './types';
+import { getDatabase } from "./database";
+import { resolveEffectiveLogsSource } from "./querySource";
+import type { WorkerAnalyticsParams, WorkerAnalyticsResult, WorkerQueryParamsISPs } from "./types";
 
 /**
  * Computes multi-dimensional analytics for a specific time range and profile,
@@ -20,19 +20,19 @@ export function handleQueryAnalytics(params: WorkerAnalyticsParams): WorkerAnaly
   const { profileId, since, until, bucketSec, accessPointId } = params;
   const src = resolveEffectiveLogsSource(db, profileId);
 
-  const tsCol = src.col('timestamp');
-  const actionCol = src.col('action');
-  const domainCol = src.col('domain');
-  const clientIpCol = src.col('client_ip');
-  const geoCountryCol = src.col('geo_country');
-  const destCountryCodeCol = src.col('dest_country_code');
-  const destCountryCol = src.col('dest_country');
-  const destGeoipCol = src.col('dest_geoip');
+  const tsCol = src.col("timestamp");
+  const actionCol = src.col("action");
+  const domainCol = src.col("domain");
+  const clientIpCol = src.col("client_ip");
+  const geoCountryCol = src.col("geo_country");
+  const destCountryCodeCol = src.col("dest_country_code");
+  const destCountryCol = src.col("dest_country");
+  const destGeoipCol = src.col("dest_geoip");
 
-  let baseWhere = `${src.col('profile_id')} = ? AND ${tsCol} BETWEEN ? AND ?`;
+  let baseWhere = `${src.col("profile_id")} = ? AND ${tsCol} BETWEEN ? AND ?`;
   const baseBinds: (string | number)[] = [...src.cteBinds, profileId, since, until];
   if (accessPointId) {
-    baseWhere += ` AND ${src.col('access_point_id')} = ?`;
+    baseWhere += ` AND ${src.col("access_point_id")} = ?`;
     baseBinds.push(accessPointId);
   }
 
@@ -65,7 +65,15 @@ export function handleQueryAnalytics(params: WorkerAnalyticsParams): WorkerAnaly
     ORDER BY bucket_ts ASC;
   `);
   try {
-    trendStmt.bind([...src.cteBinds, bucketSec, bucketSec, profileId, since, until, ...(accessPointId ? [accessPointId] : [])]);
+    trendStmt.bind([
+      ...src.cteBinds,
+      bucketSec,
+      bucketSec,
+      profileId,
+      since,
+      until,
+      ...(accessPointId ? [accessPointId] : []),
+    ]);
     while (trendStmt.step()) {
       const row = trendStmt.get<{ bucket_ts: number; action: string; count: number }>({});
       trendRows.push({ timestamp: row.bucket_ts, action: row.action, count: row.count });
@@ -176,7 +184,7 @@ export function handleQueryAnalytics(params: WorkerAnalyticsParams): WorkerAnaly
     top_allowed: topAllowed,
     top_blocked: topBlocked,
     clients,
-    destinations
+    destinations,
   };
 }
 
@@ -191,16 +199,16 @@ export function handleQueryISPs(params: WorkerQueryParamsISPs): { name: string; 
   const { profileId, countryCode, since, until, accessPointId, limit = 250 } = params;
   const src = resolveEffectiveLogsSource(db, profileId);
 
-  const tsCol = src.col('timestamp');
-  const destCountryCodeCol = src.col('dest_country_code');
-  const destGeoipCol = src.col('dest_geoip');
-  const destIspCol = src.col('dest_isp');
+  const tsCol = src.col("timestamp");
+  const destCountryCodeCol = src.col("dest_country_code");
+  const destGeoipCol = src.col("dest_geoip");
+  const destIspCol = src.col("dest_isp");
 
-  let baseWhere = `${src.col('profile_id')} = ? AND ${tsCol} BETWEEN ? AND ?`;
+  let baseWhere = `${src.col("profile_id")} = ? AND ${tsCol} BETWEEN ? AND ?`;
   const baseBinds: (string | number)[] = [...src.cteBinds, profileId, since, until];
 
   if (accessPointId) {
-    baseWhere += ` AND ${src.col('access_point_id')} = ?`;
+    baseWhere += ` AND ${src.col("access_point_id")} = ?`;
     baseBinds.push(accessPointId);
   }
 
@@ -248,4 +256,3 @@ export function handleQueryISPs(params: WorkerQueryParamsISPs): { name: string; 
 
   return rows;
 }
-

@@ -126,7 +126,7 @@ export class ListModel {
     enabled?: number | null,
     syncError: string | null = null,
     etag?: string | null,
-    lastModified?: number | string | null
+    lastModified?: number | string | null,
   ): Promise<boolean> {
     return this.profile.updateListSyncStatus(id, now, enabled, syncError, etag, lastModified);
   }
@@ -230,7 +230,7 @@ export class ListModel {
     etag?: string | null,
     lastModified?: number | string | null,
     syncError: string | null = null,
-    stats?: ListMetadataStats | null
+    stats?: ListMetadataStats | null,
   ): Promise<boolean> {
     return this.metadata.updateGlobalListMetadata(url, now, etag, lastModified, syncError, stats);
   }

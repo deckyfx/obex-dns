@@ -25,11 +25,7 @@ export interface StepStampWatermarkProps {
  * @param props Component properties including step number, size, and styling.
  * @returns React SVG watermark component.
  */
-export const StepStampWatermark: React.FC<StepStampWatermarkProps> = ({
-  step,
-  className,
-  size = 144,
-}) => {
+export const StepStampWatermark: React.FC<StepStampWatermarkProps> = ({ step, className, size = 144 }) => {
   // Precision optical centering per step numeral
   // Digit 1 has a prominent top beak on the left, so its vertical stem is optically centered at x=47, y=45.5.
   // Digits 2 and 3 have symmetrical cap-height and horizontal balance centered at x=50, y=45.
@@ -44,24 +40,13 @@ export const StepStampWatermark: React.FC<StepStampWatermarkProps> = ({
         "text-blue-600/[0.08] dark:text-blue-400/[0.12]",
         "transition-all duration-500 ease-out",
         "blur-none group-hover:blur-md group-hover:opacity-0",
-        className
+        className,
       )}
       style={{ width: size, height: size }}
     >
-      <svg
-        viewBox="0 0 100 100"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        className="w-full h-full"
-      >
+      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
         {/* Swiss Style geometric circle border */}
-        <circle
-          cx="50"
-          cy="50"
-          r="46"
-          stroke="currentColor"
-          strokeWidth="4"
-        />
+        <circle cx="50" cy="50" r="46" stroke="currentColor" strokeWidth="4" />
 
         {/* Swiss Style extra bold sans-serif numeral crowding the circle */}
         <text

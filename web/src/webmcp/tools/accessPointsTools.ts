@@ -25,13 +25,9 @@ export interface AccessPointsToolDeps {
   getAccessPoints: () => Promise<AccessPoint[]>;
   updateAccessPoint: (
     apId: string,
-    updates: { name?: string; profile_id?: string | null; device_type?: string }
+    updates: { name?: string; profile_id?: string | null; device_type?: string },
   ) => Promise<AccessPoint>;
-  createAccessPoint: (
-    name: string,
-    profileId?: string | null,
-    deviceType?: string
-  ) => Promise<AccessPoint>;
+  createAccessPoint: (name: string, profileId?: string | null, deviceType?: string) => Promise<AccessPoint>;
 }
 
 interface ListAccessPointsInput extends Record<string, unknown> {
@@ -269,8 +265,8 @@ export function createAccessPointsWebMcpTools(deps: AccessPointsToolDeps): AppTo
       (input.profileId === null
         ? " (unbound)"
         : input.profileId
-        ? ` bound to profile ${input.profileId}`
-        : " bound to active profile") +
+          ? ` bound to profile ${input.profileId}`
+          : " bound to active profile") +
       "?",
     validateInput: (raw) => {
       const nameRes = validateDisplayNameInput(raw.name, "name");
@@ -296,7 +292,7 @@ export function createAccessPointsWebMcpTools(deps: AccessPointsToolDeps): AppTo
     },
     execute: async (input, { runtimeState }) => {
       const resolvedProfileId =
-        input.profileId === null ? null : input.profileId ?? runtimeState.activeProfileId ?? null;
+        input.profileId === null ? null : (input.profileId ?? runtimeState.activeProfileId ?? null);
 
       const created = await deps.createAccessPoint(input.name, resolvedProfileId, input.deviceType);
       emitWebMcpDataChanged({
@@ -312,9 +308,5 @@ export function createAccessPointsWebMcpTools(deps: AccessPointsToolDeps): AppTo
     },
   });
 
-  return [
-    listAccessPointsTool,
-    bindAccessPointTool,
-    createAccessPointTool,
-  ] as AppToolDefinition[];
+  return [listAccessPointsTool, bindAccessPointTool, createAccessPointTool] as AppToolDefinition[];
 }

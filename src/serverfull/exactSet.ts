@@ -41,7 +41,7 @@ export function replaceExactDomainHashes(
   listUrl: string,
   flatHashes: Uint8Array,
   ruleCount: number,
-  updatedAt: number
+  updatedAt: number,
 ): void {
   ensureExactDomainTables(rawDb);
 
@@ -52,7 +52,7 @@ export function replaceExactDomainHashes(
         `DELETE FROM exact_domain_hashes
          WHERE list_url = ? AND domain_hash IN (
            SELECT domain_hash FROM exact_domain_hashes WHERE list_url = ? LIMIT ?
-         )`
+         )`,
       )
       .run(listUrl, listUrl, DELETE_CHUNK_ENTRIES);
     const changes = Number(res.changes || 0);
@@ -66,9 +66,7 @@ export function replaceExactDomainHashes(
 
   // 2. Insert new 8-byte hash rows in bounded transactions
   const totalEntries = Math.floor(flatHashes.byteLength / EXACT_HASH_BYTES);
-  const insertStmt = rawDb.prepare(
-    "INSERT OR IGNORE INTO exact_domain_hashes (list_url, domain_hash) VALUES (?, ?)"
-  );
+  const insertStmt = rawDb.prepare("INSERT OR IGNORE INTO exact_domain_hashes (list_url, domain_hash) VALUES (?, ?)");
   for (let start = 0; start < totalEntries; start += INSERT_CHUNK_ENTRIES) {
     const end = Math.min(totalEntries, start + INSERT_CHUNK_ENTRIES);
     rawDb.exec("BEGIN IMMEDIATE");
@@ -93,7 +91,7 @@ export function replaceExactDomainHashes(
        VALUES (?, ?, ?)
        ON CONFLICT(list_url) DO UPDATE SET
          rule_count = excluded.rule_count,
-         updated_at = excluded.updated_at`
+         updated_at = excluded.updated_at`,
     )
     .run(listUrl, ruleCount, updatedAt);
   checkpoint("TRUNCATE");
@@ -111,7 +109,7 @@ export function replaceExactDomainHashes(
 export function verifyExactRuleHit(
   rawDb: DatabaseSync,
   listUrls: readonly string[],
-  candidateEntry: string
+  candidateEntry: string,
 ): boolean | null {
   if (!listUrls || listUrls.length === 0) {
     return null;
@@ -119,9 +117,7 @@ export function verifyExactRuleHit(
 
   try {
     const metaStmt = rawDb.prepare("SELECT 1 FROM exact_domain_hash_meta WHERE list_url = ? LIMIT 1");
-    const hitStmt = rawDb.prepare(
-      "SELECT 1 FROM exact_domain_hashes WHERE list_url = ? AND domain_hash = ? LIMIT 1"
-    );
+    const hitStmt = rawDb.prepare("SELECT 1 FROM exact_domain_hashes WHERE list_url = ? AND domain_hash = ? LIMIT 1");
     const hashBuf = Buffer.from(computeEntryHash64(candidateEntry));
 
     let allIndexed = true;

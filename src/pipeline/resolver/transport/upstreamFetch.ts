@@ -31,7 +31,7 @@ export async function fetchFromUpstream(
   endpoint: UpstreamEndpointInfo,
   queryRaw: Uint8Array,
   onFetchStart?: () => void,
-  forcePqc?: boolean
+  forcePqc?: boolean,
 ): Promise<UpstreamTransportResult> {
   const { effectiveUrl, diagMethod, diagTarget } = endpoint;
   const strictPqc = forcePqc ?? isForcePqcEnabled();
@@ -66,12 +66,9 @@ export async function fetchFromUpstream(
       answer: udpRes.answer,
       latency,
       diagMethod: udpRes.usedTcpFallback ? "TCP" : "UDP",
-      diagTarget: udpRes.usedTcpFallback ? `tcp://${udpHost}:${udpPort}` : diagTarget
+      diagTarget: udpRes.usedTcpFallback ? `tcp://${udpHost}:${udpPort}` : diagTarget,
     };
-  } else if (
-    !effectiveUrl.startsWith("http://") &&
-    !effectiveUrl.startsWith("https://")
-  ) {
+  } else if (!effectiveUrl.startsWith("http://") && !effectiveUrl.startsWith("https://")) {
     // ── Classic DNS (TCP Socket) ──────────────────────────────────────────
     const rawHost = effectiveUrl.replace(/^tcp:\/\//, "");
     const { host: tcpHost, port: tcpPort } = parseHostAndPort(rawHost, 53);
@@ -94,7 +91,7 @@ export async function fetchFromUpstream(
             answer: h3Res.answer,
             latency,
             diagMethod: "H3",
-            diagTarget
+            diagTarget,
           };
         }
 
@@ -117,7 +114,7 @@ export async function fetchFromUpstream(
             answer: h2Res.answer,
             latency,
             diagMethod: "H2",
-            diagTarget
+            diagTarget,
           };
         }
 
@@ -142,10 +139,10 @@ export async function fetchFromUpstream(
       headers: {
         Accept: "application/dns-message",
         "Content-Type": "application/dns-message",
-        "User-Agent": getAppUserAgent()
+        "User-Agent": getAppUserAgent(),
       },
       body: queryRaw,
-      signal: AbortSignal.timeout(5000)
+      signal: AbortSignal.timeout(5000),
     });
 
     if (!response.ok) {
@@ -208,10 +205,7 @@ export async function fetchFromUpstream(
  * @param env - Environment bindings containing optional FAIL_OPEN_UPSTREAM override.
  * @returns True if diagnostics show the query already targeted FAIL_OPEN_UPSTREAM.
  */
-export function hasAlreadyTriedFailOpen(
-  result: ResolutionResult | null | undefined,
-  env: Partial<Env>
-): boolean {
+export function hasAlreadyTriedFailOpen(result: ResolutionResult | null | undefined, env: Partial<Env>): boolean {
   const failOpenUpstream = env.FAIL_OPEN_UPSTREAM || DEFAULT_FAIL_OPEN_UPSTREAM;
   const diagUrl = result?.diagnostics?.upstream_url;
   if (!diagUrl) return false;
@@ -227,7 +221,7 @@ export function hasAlreadyTriedFailOpen(
  */
 export async function resolveFailOpenFallback(
   env: Partial<Env>,
-  queryRaw: Uint8Array
+  queryRaw: Uint8Array,
 ): Promise<UpstreamTransportResult> {
   const failOpenUpstream = env.FAIL_OPEN_UPSTREAM || DEFAULT_FAIL_OPEN_UPSTREAM;
   const endpoint = resolveUpstreamEndpoint(failOpenUpstream);

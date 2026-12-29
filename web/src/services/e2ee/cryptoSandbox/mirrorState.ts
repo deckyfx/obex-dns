@@ -92,10 +92,7 @@ export class SandboxMirrorState {
   recordTouch(hasActiveWorker: boolean, forceWorkerSync: boolean): boolean {
     const now = Date.now();
     this.lastTouchedAt = now;
-    if (
-      hasActiveWorker &&
-      (forceWorkerSync || now - this.lastWorkerTouchSentAt >= WORKER_TOUCH_THROTTLE_MS)
-    ) {
+    if (hasActiveWorker && (forceWorkerSync || now - this.lastWorkerTouchSentAt >= WORKER_TOUCH_THROTTLE_MS)) {
       this.lastWorkerTouchSentAt = now;
       return true;
     }

@@ -9,11 +9,7 @@ export interface ActiveDnsEntry {
   expiresAt: number;
 }
 
-export type ActiveDnsSyncPublisher = (
-  ip: string,
-  profileId: string,
-  expiresAt: number
-) => void;
+export type ActiveDnsSyncPublisher = (ip: string, profileId: string, expiresAt: number) => void;
 
 const activeDnsMemoryMap = new SizeCappedMap<string, ActiveDnsEntry>(ACTIVE_DNS_MAX_ENTRIES);
 let syncPublisher: ActiveDnsSyncPublisher | null = null;
@@ -67,11 +63,7 @@ export function registerActiveDnsSyncPublisher(publisher: ActiveDnsSyncPublisher
  * @param profileId - Active profile identifier.
  * @param expiresAt - Expiration timestamp in epoch milliseconds.
  */
-export function applySyncedActiveDnsConnection(
-  ip: string,
-  profileId: string,
-  expiresAt: number
-): void {
+export function applySyncedActiveDnsConnection(ip: string, profileId: string, expiresAt: number): void {
   if (!ip || !profileId || profileId === "default" || expiresAt <= Date.now()) {
     return;
   }
@@ -107,7 +99,7 @@ export async function recordActiveDnsConnection(
   rawClientIp: string,
   profileId: string,
   ttlSeconds: number,
-  isServerfull: boolean
+  isServerfull: boolean,
 ): Promise<void> {
   const normalizedIp = normalizeActiveDnsIp(rawClientIp);
   if (!normalizedIp || !profileId || profileId === "default") {
@@ -145,7 +137,7 @@ export async function recordActiveDnsConnection(
 export async function getActiveDnsConnection(
   cache: Cache | null | undefined,
   rawClientIp: string,
-  isServerfull: boolean
+  isServerfull: boolean,
 ): Promise<string | null> {
   const normalizedIp = normalizeActiveDnsIp(rawClientIp);
   if (!normalizedIp) {

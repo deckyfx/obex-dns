@@ -63,7 +63,9 @@ export const DeploymentGuideView: React.FC = () => {
       {/* Guide Container Card (Right Panel) */}
       <div
         className={`flex-1 flex items-center justify-center p-4 relative z-10 bg-gray-50/50 dark:bg-gray-900/30 lg:bg-gray-50 lg:dark:bg-gray-900/50 transition-all duration-500 ease-in-out ${
-          !isPanelVisible ? "max-lg:translate-x-full max-lg:opacity-0 max-lg:pointer-events-none" : "translate-x-0 opacity-100"
+          !isPanelVisible
+            ? "max-lg:translate-x-full max-lg:opacity-0 max-lg:pointer-events-none"
+            : "translate-x-0 opacity-100"
         }`}
         onClick={(e) => {
           if (window.innerWidth < 1024 && e.target === e.currentTarget) {
@@ -85,10 +87,18 @@ export const DeploymentGuideView: React.FC = () => {
             {/* Brand Header (Fixed Top) */}
             <div className="flex items-center justify-between gap-4 mb-6 shrink-0">
               <div className="flex items-center gap-4">
-                <img src={LogoIcon} alt="DNS Worker Logo" className="w-10 h-10 object-contain rounded-xl shadow-lg shadow-blue-500/10" />
+                <img
+                  src={LogoIcon}
+                  alt="DNS Worker Logo"
+                  className="w-10 h-10 object-contain rounded-xl shadow-lg shadow-blue-500/10"
+                />
                 <div>
-                  <h1 className="text-xl font-extrabold text-gray-900 dark:text-zinc-50 tracking-tight m-0">DNS Worker</h1>
-                  <p className="text-xs text-gray-500 dark:text-zinc-400 font-medium m-0 mt-0.5">Advanced Agentic DNS Server</p>
+                  <h1 className="text-xl font-extrabold text-gray-900 dark:text-zinc-50 tracking-tight m-0">
+                    DNS Worker
+                  </h1>
+                  <p className="text-xs text-gray-500 dark:text-zinc-400 font-medium m-0 mt-0.5">
+                    Advanced Agentic DNS Server
+                  </p>
                 </div>
               </div>
               <DeploymentModeBadge size="small" />
@@ -109,7 +119,7 @@ export const DeploymentGuideView: React.FC = () => {
                   {isPureQuotaBlocked
                     ? t(
                         "deploymentGuide.tursoQuotaSubtitle",
-                        "数据库 URL 与鉴权凭证有效（非配置或 API 错误），当前因 Turso 套餐读取配额耗尽而暂停后台读取。DoH / DNS 解析已自动回退至 FAIL_OPEN_UPSTREAM 继续服务，待配额重置或升级套餐后刷新即可恢复管理面板。"
+                        "数据库 URL 与鉴权凭证有效（非配置或 API 错误），当前因 Turso 套餐读取配额耗尽而暂停后台读取。DoH / DNS 解析已自动回退至 FAIL_OPEN_UPSTREAM 继续服务，待配额重置或升级套餐后刷新即可恢复管理面板。",
                       )
                     : isServerfull
                       ? t("deploymentGuide.serverfullSubtitle")
@@ -123,24 +133,35 @@ export const DeploymentGuideView: React.FC = () => {
                 <Callout
                   intent={isDbQuotaExceeded ? Intent.WARNING : isDbMissing ? Intent.DANGER : Intent.SUCCESS}
                   icon={isDbQuotaExceeded ? "warning-sign" : isDbMissing ? "warning-sign" : "tick"}
-                  title={isTurso ? t("deploymentGuide.tursoDbStatus") : (isServerfull ? t("deploymentGuide.serverfullDbStatus") : t("deploymentGuide.dbStatus"))}
+                  title={
+                    isTurso
+                      ? t("deploymentGuide.tursoDbStatus")
+                      : isServerfull
+                        ? t("deploymentGuide.serverfullDbStatus")
+                        : t("deploymentGuide.dbStatus")
+                  }
                   className="flex-1"
                 >
                   <span className="font-semibold text-xs">
                     {isDbQuotaExceeded
                       ? t("deploymentGuide.tursoQuotaStatus", "配额已超限 (DNS Fail-Open 运行中)")
                       : isTurso
-                        ? (isDbMissing ? t("deploymentGuide.tursoDbMissing") : t("deploymentGuide.configured"))
+                        ? isDbMissing
+                          ? t("deploymentGuide.tursoDbMissing")
+                          : t("deploymentGuide.configured")
                         : isServerfull
-                          ? (isDbMissing ? t("deploymentGuide.serverfullDbMissing") : t("deploymentGuide.serverfullDbConfigured"))
-                          : (isDbMissing ? t("deploymentGuide.missing") : t("deploymentGuide.configured"))}
+                          ? isDbMissing
+                            ? t("deploymentGuide.serverfullDbMissing")
+                            : t("deploymentGuide.serverfullDbConfigured")
+                          : isDbMissing
+                            ? t("deploymentGuide.missing")
+                            : t("deploymentGuide.configured")}
                   </span>
                   {(isDbMissing || isDbQuotaExceeded) && dbError ? (
-                    <p className="text-xs mt-1.5 opacity-90 leading-normal break-words">
-                      {dbError}
-                    </p>
+                    <p className="text-xs mt-1.5 opacity-90 leading-normal break-words">{dbError}</p>
                   ) : (
-                    isServerfull && isDbMissing && (
+                    isServerfull &&
+                    isDbMissing && (
                       <p className="text-xs mt-1.5 opacity-90 leading-normal">
                         {t("deploymentGuide.serverfullDbMissingHint")}
                       </p>
@@ -157,8 +178,12 @@ export const DeploymentGuideView: React.FC = () => {
                 >
                   <span className="font-semibold text-xs">
                     {isServerfull
-                      ? (isJwtSecretMissing ? t("deploymentGuide.serverfullJwtMissing") : t("deploymentGuide.serverfullJwtConfigured"))
-                      : (isJwtSecretMissing ? t("deploymentGuide.missing") : t("deploymentGuide.configured"))}
+                      ? isJwtSecretMissing
+                        ? t("deploymentGuide.serverfullJwtMissing")
+                        : t("deploymentGuide.serverfullJwtConfigured")
+                      : isJwtSecretMissing
+                        ? t("deploymentGuide.missing")
+                        : t("deploymentGuide.configured")}
                   </span>
                   {isServerfull && isJwtSecretMissing && (
                     <p className="text-xs mt-1.5 opacity-90 leading-normal">
@@ -172,47 +197,52 @@ export const DeploymentGuideView: React.FC = () => {
               {isJwtSecretMissing && <JwtGenerator />}
 
               {/* Guides (hidden when credentials are valid and only Turso quota is exceeded) */}
-              {!isPureQuotaBlocked && (isServerfull ? (
-                <div className="pt-2">
-                  <ServerfullGuide isDbMissing={isDbMissing} isJwtSecretMissing={isJwtSecretMissing} isTurso={isTurso} />
-                </div>
-              ) : (
-                <>
-                  {/* Deployment Methods Tabs */}
-                  <div>
-                    <Tabs
-                      id="deploy-methods"
-                      selectedTabId={activeTab}
-                      onChange={(id) => setActiveTab(id as string)}
-                      className="border-b border-gray-200 dark:border-zinc-800 pb-2"
-                    >
-                      <Tab
-                        id="cli"
-                        title={
-                          <div className="flex items-center gap-2 font-bold py-1.5 px-1">
-                            <Terminal size={14} />
-                            <span>{t("deploymentGuide.methodCli")}</span>
-                          </div>
-                        }
-                      />
-                      <Tab
-                        id="dash"
-                        title={
-                          <div className="flex items-center gap-2 font-bold py-1.5 px-1">
-                            <Cloud size={14} />
-                            <span>{t("deploymentGuide.methodDash")}</span>
-                          </div>
-                        }
-                      />
-                    </Tabs>
+              {!isPureQuotaBlocked &&
+                (isServerfull ? (
+                  <div className="pt-2">
+                    <ServerfullGuide
+                      isDbMissing={isDbMissing}
+                      isJwtSecretMissing={isJwtSecretMissing}
+                      isTurso={isTurso}
+                    />
                   </div>
+                ) : (
+                  <>
+                    {/* Deployment Methods Tabs */}
+                    <div>
+                      <Tabs
+                        id="deploy-methods"
+                        selectedTabId={activeTab}
+                        onChange={(id) => setActiveTab(id as string)}
+                        className="border-b border-gray-200 dark:border-zinc-800 pb-2"
+                      >
+                        <Tab
+                          id="cli"
+                          title={
+                            <div className="flex items-center gap-2 font-bold py-1.5 px-1">
+                              <Terminal size={14} />
+                              <span>{t("deploymentGuide.methodCli")}</span>
+                            </div>
+                          }
+                        />
+                        <Tab
+                          id="dash"
+                          title={
+                            <div className="flex items-center gap-2 font-bold py-1.5 px-1">
+                              <Cloud size={14} />
+                              <span>{t("deploymentGuide.methodDash")}</span>
+                            </div>
+                          }
+                        />
+                      </Tabs>
+                    </div>
 
-                  {/* Dynamic Setup Guides */}
-                  <div className="space-y-6 pb-2">
-                    {activeTab === "cli" ? <CliGuide isTurso={isTurso} /> : <DashboardGuide isTurso={isTurso} />}
-                  </div>
-                </>
-              ))}
+                    {/* Dynamic Setup Guides */}
+                    <div className="space-y-6 pb-2">
+                      {activeTab === "cli" ? <CliGuide isTurso={isTurso} /> : <DashboardGuide isTurso={isTurso} />}
+                    </div>
+                  </>
+                ))}
             </div>
 
             {/* Footer Actions (Fixed Bottom) */}

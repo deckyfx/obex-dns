@@ -19,30 +19,31 @@ export class ProfileBloomModel {
     const statements = [];
 
     // Delete existing chunks to replace them entirely
-    statements.push(
-      this.db.prepare("DELETE FROM profile_blooms WHERE profile_id = ?").bind(profileId)
-    );
+    statements.push(this.db.prepare("DELETE FROM profile_blooms WHERE profile_id = ?").bind(profileId));
 
     // Insert new chunks (1.5MB per chunk, <= 2MB D1 limit)
     let chunkIndex = 0;
     for (let offset = 0; offset < uint8Array.length; offset += BLOOM_CHUNK_SIZE) {
       const chunkData = uint8Array.slice(offset, offset + BLOOM_CHUNK_SIZE).buffer as ArrayBuffer;
       statements.push(
-        this.db.prepare(
-          "INSERT INTO profile_blooms (profile_id, chunk_index, bloom_filter_chunk, updated_at) VALUES (?, ?, ?, ?)"
-        ).bind(profileId, chunkIndex, chunkData, now)
+        this.db
+          .prepare(
+            "INSERT INTO profile_blooms (profile_id, chunk_index, bloom_filter_chunk, updated_at) VALUES (?, ?, ?, ?)",
+          )
+          .bind(profileId, chunkIndex, chunkData, now),
       );
       chunkIndex++;
     }
 
     const results = await this.db.batch(statements);
-    return results.every(r => r.success);
+    return results.every((r) => r.success);
   }
 
   async getProfileBloom(profileId: string): Promise<ArrayBuffer | null> {
-    const { results } = await this.db.prepare(
-      "SELECT bloom_filter_chunk FROM profile_blooms WHERE profile_id = ? ORDER BY chunk_index ASC"
-    ).bind(profileId).all<{ bloom_filter_chunk: ArrayBuffer }>();
+    const { results } = await this.db
+      .prepare("SELECT bloom_filter_chunk FROM profile_blooms WHERE profile_id = ? ORDER BY chunk_index ASC")
+      .bind(profileId)
+      .all<{ bloom_filter_chunk: ArrayBuffer }>();
 
     if (!results || results.length === 0) return null;
 
@@ -67,18 +68,13 @@ export class ProfileBloomModel {
   // so they neither saturate the subdomain Bloom nor trigger multi-level `||parent` lookups.
 
   async clearProfileExactBlooms(profileId: string): Promise<boolean> {
-    const result = await this.db
-      .prepare("DELETE FROM profile_exact_blooms WHERE profile_id = ?")
-      .bind(profileId)
-      .run();
+    const result = await this.db.prepare("DELETE FROM profile_exact_blooms WHERE profile_id = ?").bind(profileId).run();
     return result.success;
   }
 
   async upsertProfileExactBloom(profileId: string, bloomFilter: ArrayBuffer, now: number): Promise<boolean> {
     const uint8Array = new Uint8Array(bloomFilter);
-    const statements = [
-      this.db.prepare("DELETE FROM profile_exact_blooms WHERE profile_id = ?").bind(profileId)
-    ];
+    const statements = [this.db.prepare("DELETE FROM profile_exact_blooms WHERE profile_id = ?").bind(profileId)];
 
     let chunkIndex = 0;
     for (let offset = 0; offset < uint8Array.length; offset += BLOOM_CHUNK_SIZE) {
@@ -86,9 +82,9 @@ export class ProfileBloomModel {
       statements.push(
         this.db
           .prepare(
-            "INSERT INTO profile_exact_blooms (profile_id, chunk_index, bloom_filter_chunk, updated_at) VALUES (?, ?, ?, ?)"
+            "INSERT INTO profile_exact_blooms (profile_id, chunk_index, bloom_filter_chunk, updated_at) VALUES (?, ?, ?, ?)",
           )
-          .bind(profileId, chunkIndex, chunkData, now)
+          .bind(profileId, chunkIndex, chunkData, now),
       );
       chunkIndex++;
     }
@@ -140,7 +136,7 @@ export class ProfileBloomModel {
     profileId: string,
     maxDomains: number,
     falsePositiveRate: number,
-    now: number
+    now: number,
   ): Promise<boolean> {
     const emptyBloom = BloomFilter.create(maxDomains, falsePositiveRate);
     const binary = emptyBloom.toUint8Array();
@@ -148,7 +144,10 @@ export class ProfileBloomModel {
   }
 
   async clearStagingBloom(profileId: string): Promise<boolean> {
-    const result = await this.db.prepare("DELETE FROM profile_blooms_staging WHERE profile_id = ?").bind(profileId).run();
+    const result = await this.db
+      .prepare("DELETE FROM profile_blooms_staging WHERE profile_id = ?")
+      .bind(profileId)
+      .run();
     return result.success;
   }
 
@@ -156,30 +155,31 @@ export class ProfileBloomModel {
     const uint8Array = new Uint8Array(bloomFilter);
     const statements = [];
 
-    statements.push(
-      this.db.prepare("DELETE FROM profile_blooms_staging WHERE profile_id = ?").bind(profileId)
-    );
+    statements.push(this.db.prepare("DELETE FROM profile_blooms_staging WHERE profile_id = ?").bind(profileId));
 
     // Insert new chunks (1.5MB per chunk, <= 2MB D1 limit)
     let chunkIndex = 0;
     for (let offset = 0; offset < uint8Array.length; offset += BLOOM_CHUNK_SIZE) {
       const chunkData = uint8Array.slice(offset, offset + BLOOM_CHUNK_SIZE).buffer as ArrayBuffer;
       statements.push(
-        this.db.prepare(
-          "INSERT INTO profile_blooms_staging (profile_id, chunk_index, bloom_filter_chunk, updated_at) VALUES (?, ?, ?, ?)"
-        ).bind(profileId, chunkIndex, chunkData, now)
+        this.db
+          .prepare(
+            "INSERT INTO profile_blooms_staging (profile_id, chunk_index, bloom_filter_chunk, updated_at) VALUES (?, ?, ?, ?)",
+          )
+          .bind(profileId, chunkIndex, chunkData, now),
       );
       chunkIndex++;
     }
 
     const results = await this.db.batch(statements);
-    return results.every(r => r.success);
+    return results.every((r) => r.success);
   }
 
   async getStagingBloom(profileId: string): Promise<ArrayBuffer | null> {
-    const { results } = await this.db.prepare(
-      "SELECT bloom_filter_chunk FROM profile_blooms_staging WHERE profile_id = ? ORDER BY chunk_index ASC"
-    ).bind(profileId).all<{ bloom_filter_chunk: ArrayBuffer }>();
+    const { results } = await this.db
+      .prepare("SELECT bloom_filter_chunk FROM profile_blooms_staging WHERE profile_id = ? ORDER BY chunk_index ASC")
+      .bind(profileId)
+      .all<{ bloom_filter_chunk: ArrayBuffer }>();
 
     if (!results || results.length === 0) return null;
 
@@ -215,9 +215,12 @@ export class ProfileBloomModel {
    */
   async promoteStagingToActive(profileId: string, now: number): Promise<boolean> {
     // 1. 读取 staging 所有 chunk
-    const { results: stagingChunks } = await this.db.prepare(
-      "SELECT chunk_index, bloom_filter_chunk FROM profile_blooms_staging WHERE profile_id = ? ORDER BY chunk_index ASC"
-    ).bind(profileId).all<{ chunk_index: number; bloom_filter_chunk: ArrayBuffer }>();
+    const { results: stagingChunks } = await this.db
+      .prepare(
+        "SELECT chunk_index, bloom_filter_chunk FROM profile_blooms_staging WHERE profile_id = ? ORDER BY chunk_index ASC",
+      )
+      .bind(profileId)
+      .all<{ chunk_index: number; bloom_filter_chunk: ArrayBuffer }>();
 
     if (!stagingChunks || stagingChunks.length === 0) {
       // staging 为空（如列表全部为空），直接清空 active
@@ -228,15 +231,17 @@ export class ProfileBloomModel {
     // 2. 构建批量写入语句：先删除 active，再逐 chunk 写入
     const statements = [
       this.db.prepare("DELETE FROM profile_blooms WHERE profile_id = ?").bind(profileId),
-      ...stagingChunks.map(row =>
-        this.db.prepare(
-          "INSERT INTO profile_blooms (profile_id, chunk_index, bloom_filter_chunk, updated_at) VALUES (?, ?, ?, ?)"
-        ).bind(profileId, row.chunk_index, row.bloom_filter_chunk, now)
+      ...stagingChunks.map((row) =>
+        this.db
+          .prepare(
+            "INSERT INTO profile_blooms (profile_id, chunk_index, bloom_filter_chunk, updated_at) VALUES (?, ?, ?, ?)",
+          )
+          .bind(profileId, row.chunk_index, row.bloom_filter_chunk, now),
       ),
       this.db.prepare("DELETE FROM profile_blooms_staging WHERE profile_id = ?").bind(profileId),
     ];
 
     const batchResults = await this.db.batch(statements);
-    return batchResults.every(r => r.success);
+    return batchResults.every((r) => r.success);
   }
 }

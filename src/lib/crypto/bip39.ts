@@ -11,15 +11,10 @@ export const MNEMONIC_ENTROPY_BYTES = 16; // 128 bits -> 12 words (4-bit SHA-256
 export const MNEMONIC_WORD_COUNT = 12;
 export const LEGACY_RECOVERY_GROUP_COUNT = 5;
 export const LEGACY_RECOVERY_GROUP_LENGTH = 6;
-export const LEGACY_RECOVERY_DIGIT_COUNT =
-  LEGACY_RECOVERY_GROUP_COUNT * LEGACY_RECOVERY_GROUP_LENGTH;
+export const LEGACY_RECOVERY_DIGIT_COUNT = LEGACY_RECOVERY_GROUP_COUNT * LEGACY_RECOVERY_GROUP_LENGTH;
 
 export type RecoveryKeyFormat = "mnemonic" | "legacy_30digit";
-export type RecoveryKeyValidationReason =
-  | "empty"
-  | "incomplete"
-  | "unknown_word"
-  | "checksum_mismatch";
+export type RecoveryKeyValidationReason = "empty" | "incomplete" | "unknown_word" | "checksum_mismatch";
 
 export interface MnemonicValidationResult {
   valid: boolean;
@@ -46,9 +41,7 @@ export interface RecoveryKeyValidationResult {
   normalized: string;
 }
 
-const BIP39_WORD_INDEX = new Map<string, number>(
-  BIP39_ENGLISH_WORDS.map((word, index) => [word, index])
-);
+const BIP39_WORD_INDEX = new Map<string, number>(BIP39_ENGLISH_WORDS.map((word, index) => [word, index]));
 
 function scrubBytes(buf: Uint8Array): void {
   buf.fill(0);
@@ -257,9 +250,7 @@ export function validateLegacy30DigitKey(input: string): LegacyKeyValidationResu
   }
 
   const invalidGroupIndices = groups
-    .map((grp, idx) =>
-      grp.length === LEGACY_RECOVERY_GROUP_LENGTH && !validateLegacyRecoveryGroup(grp) ? idx : -1
-    )
+    .map((grp, idx) => (grp.length === LEGACY_RECOVERY_GROUP_LENGTH && !validateLegacyRecoveryGroup(grp) ? idx : -1))
     .filter((idx) => idx !== -1);
 
   if (!digits) {

@@ -42,7 +42,7 @@ async function main(): Promise<void> {
   assert.equal(
     typeof (ProfileModel.prototype as unknown as Record<string, unknown>).list,
     "undefined",
-    "ProfileModel.prototype.list should be removed"
+    "ProfileModel.prototype.list should be removed",
   );
 
   // 4. Seed in-memory SQLite DB with realistic + wildcard-like domain logs
@@ -84,7 +84,7 @@ async function main(): Promise<void> {
       dest_country_code: item.countryCode,
       dest_country: item.country,
       dest_isp: item.isp,
-    })
+    }),
   );
   await db.batch(statements);
 

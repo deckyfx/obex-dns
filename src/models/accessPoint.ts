@@ -46,7 +46,7 @@ export class AccessPointModel {
     ownerId: string,
     name: string,
     profileId: string | null = null,
-    deviceType: string = DEFAULT_ACCESS_POINT_DEVICE_TYPE
+    deviceType: string = DEFAULT_ACCESS_POINT_DEVICE_TYPE,
   ): Promise<AccessPoint> {
     const now = Math.floor(Date.now() / 1000);
     const id = generateId(12);
@@ -58,7 +58,7 @@ export class AccessPointModel {
       try {
         await this.db
           .prepare(
-            "INSERT INTO access_points (id, owner_id, profile_id, name, token, device_type, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
+            "INSERT INTO access_points (id, owner_id, profile_id, name, token, device_type, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
           )
           .bind(id, ownerId, profileId, name, token, resolvedDeviceType, now, now)
           .run();
@@ -75,8 +75,7 @@ export class AccessPointModel {
       } catch (err: unknown) {
         if (
           attempt < MAX_RETRIES - 1 &&
-          (String(err).includes("UNIQUE constraint failed") ||
-            String(err).includes("SQLITE_CONSTRAINT"))
+          (String(err).includes("UNIQUE constraint failed") || String(err).includes("SQLITE_CONSTRAINT"))
         ) {
           continue;
         }
@@ -92,7 +91,7 @@ export class AccessPointModel {
   async updateAccessPointByOwner(
     id: string,
     ownerId: string,
-    updates: { name?: string; profile_id?: string | null; device_type?: string }
+    updates: { name?: string; profile_id?: string | null; device_type?: string },
   ): Promise<boolean> {
     const sets: string[] = [];
     const params: unknown[] = [];
@@ -142,8 +141,7 @@ export class AccessPointModel {
       } catch (err: unknown) {
         if (
           attempt < MAX_RETRIES - 1 &&
-          (String(err).includes("UNIQUE constraint failed") ||
-            String(err).includes("SQLITE_CONSTRAINT"))
+          (String(err).includes("UNIQUE constraint failed") || String(err).includes("SQLITE_CONSTRAINT"))
         ) {
           continue;
         }

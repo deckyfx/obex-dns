@@ -23,7 +23,7 @@ export const MethodSelector: React.FC<MethodSelectorProps> = ({
   hasPasskey,
   hasRecoveryKey,
   hasTotp,
-  hasPassword
+  hasPassword,
 }) => {
   const { t } = useTranslation();
 

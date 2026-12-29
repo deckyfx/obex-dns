@@ -19,9 +19,6 @@ export {
   verifyRrsigSignature,
 } from "./crypto";
 
-export {
-  clearDnssecZoneCache,
-  resolveValidatedZoneTrust,
-} from "./chain";
+export { clearDnssecZoneCache, resolveValidatedZoneTrust } from "./chain";
 
 export { validateDnsResponseDnssec } from "./validator";

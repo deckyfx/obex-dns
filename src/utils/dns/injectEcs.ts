@@ -35,14 +35,14 @@ const ECS_OPTION_CODE = 8;
  * @returns 解析结果，或 null（格式非法时）
  */
 function parseCidr(cidr: string): { family: 1 | 2; prefixLen: number; addrBytes: Uint8Array } | null {
-  const slashIdx = cidr.lastIndexOf('/');
+  const slashIdx = cidr.lastIndexOf("/");
   if (slashIdx === -1) return null;
 
   const addr = cidr.slice(0, slashIdx);
   const prefixLen = parseInt(cidr.slice(slashIdx + 1), 10);
   if (isNaN(prefixLen)) return null;
 
-  if (addr.includes(':')) {
+  if (addr.includes(":")) {
     // IPv6
     const bytes = ipv6ToBytes(addr);
     if (!bytes) return null;
@@ -51,8 +51,8 @@ function parseCidr(cidr: string): { family: 1 | 2; prefixLen: number; addrBytes:
     return { family: 2, prefixLen, addrBytes };
   } else {
     // IPv4
-    const parts = addr.split('.').map(Number);
-    if (parts.length !== 4 || parts.some(p => isNaN(p) || p < 0 || p > 255)) return null;
+    const parts = addr.split(".").map(Number);
+    if (parts.length !== 4 || parts.some((p) => isNaN(p) || p < 0 || p > 255)) return null;
     if (prefixLen < 0 || prefixLen > 32) return null;
     const bytes = new Uint8Array(parts);
     const addrBytes = maskBytes(bytes, prefixLen);
@@ -79,13 +79,13 @@ function maskBytes(bytes: Uint8Array, prefixLen: number): Uint8Array {
 function ipv6ToBytes(addr: string): Uint8Array | null {
   try {
     // 处理 :: 展开
-    const parts = addr.split('::');
+    const parts = addr.split("::");
     if (parts.length > 2) return null;
 
-    const left = parts[0] ? parts[0].split(':') : [];
-    const right = parts[1] ? parts[1].split(':') : [];
+    const left = parts[0] ? parts[0].split(":") : [];
+    const right = parts[1] ? parts[1].split(":") : [];
     const missing = 8 - left.length - right.length;
-    const groups = [...left, ...Array(missing).fill('0'), ...right];
+    const groups = [...left, ...Array(missing).fill("0"), ...right];
 
     if (groups.length !== 8) return null;
 
@@ -93,7 +93,7 @@ function ipv6ToBytes(addr: string): Uint8Array | null {
     for (let i = 0; i < 8; i++) {
       const val = parseInt(groups[i], 16);
       if (isNaN(val)) return null;
-      bytes[i * 2]     = (val >> 8) & 0xff;
+      bytes[i * 2] = (val >> 8) & 0xff;
       bytes[i * 2 + 1] = val & 0xff;
     }
     return bytes;

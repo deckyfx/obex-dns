@@ -14,10 +14,7 @@ export interface DistributeResultCalloutProps {
  * Displays the error or summary callout produced after distributing a filter
  * list across users.
  */
-export const DistributeResultCallout: React.FC<DistributeResultCalloutProps> = ({
-  error,
-  result,
-}) => {
+export const DistributeResultCallout: React.FC<DistributeResultCalloutProps> = ({ error, result }) => {
   const { t } = useTranslation();
 
   return (
@@ -48,30 +45,22 @@ export const DistributeResultCallout: React.FC<DistributeResultCalloutProps> = (
           <div className="space-y-2 text-sm">
             <p>
               {result.failedCount > 0
-                ? t(
-                    "admin.distributeFilter.resultSummaryWithFailed",
-                    {
-                      total: result.totalUsers,
-                      added: result.addedCount,
-                      skipped: result.skippedCount,
-                      failed: result.failedCount,
-                    }
-                  )
-                : t(
-                    "admin.distributeFilter.resultSummary",
-                    {
-                      total: result.totalUsers,
-                      added: result.addedCount,
-                      skipped: result.skippedCount,
-                    }
-                  )}
+                ? t("admin.distributeFilter.resultSummaryWithFailed", {
+                    total: result.totalUsers,
+                    added: result.addedCount,
+                    skipped: result.skippedCount,
+                    failed: result.failedCount,
+                  })
+                : t("admin.distributeFilter.resultSummary", {
+                    total: result.totalUsers,
+                    added: result.addedCount,
+                    skipped: result.skippedCount,
+                  })}
             </p>
 
             {result.addedUsernames.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <span className="text-xs font-medium text-gray-500">
-                  {t("admin.distributeFilter.addedUsers")}:
-                </span>
+                <span className="text-xs font-medium text-gray-500">{t("admin.distributeFilter.addedUsers")}:</span>
                 {result.addedUsernames.map((u) => (
                   <Tag key={u} intent={Intent.SUCCESS} minimal round>
                     {u}
@@ -82,9 +71,7 @@ export const DistributeResultCallout: React.FC<DistributeResultCalloutProps> = (
 
             {result.skippedUsernames.length > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                <span className="text-xs font-medium text-gray-500">
-                  {t("admin.distributeFilter.skippedUsers")}:
-                </span>
+                <span className="text-xs font-medium text-gray-500">{t("admin.distributeFilter.skippedUsers")}:</span>
                 {result.skippedUsernames.map((u) => (
                   <Tag key={u} intent={Intent.NONE} minimal round>
                     {u}

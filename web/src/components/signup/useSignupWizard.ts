@@ -6,7 +6,7 @@ import {
   validateInviteCode,
   checkPasswordBreached,
   isPasswordLeaked,
-  formatApiErrorMessage
+  formatApiErrorMessage,
 } from "../../utils/auth";
 import {
   checkUsernameDuplicate as checkUsernameDuplicateService,
@@ -18,7 +18,7 @@ import {
   verifyPasskeyRegistration,
   ApiError,
   e2ee,
-  localDb
+  localDb,
 } from "../../services";
 import { setAccessToken } from "../../utils/token";
 import { startPasskeyRegistration } from "../../utils/webauthn";
@@ -44,14 +44,8 @@ export interface UseSignupWizardProps {
  * @param props - Hook props.
  * @returns State and event handlers for SignupWizard.
  */
-export const useSignupWizard = ({
-  authConfig,
-  turnstileReady,
-  onSuccess
-}: UseSignupWizardProps) => {
-  const [signupStep, setSignupStep] = useState<
-    "username" | "password" | "totp" | "recovery"
-  >("username");
+export const useSignupWizard = ({ authConfig, turnstileReady, onSuccess }: UseSignupWizardProps) => {
+  const [signupStep, setSignupStep] = useState<"username" | "password" | "totp" | "recovery">("username");
 
   // Input states
   const [username, setUsername] = useState("");
@@ -65,9 +59,7 @@ export const useSignupWizard = ({
     secret: string;
     uri: string;
   } | null>(null);
-  const [totpRecoveryKeys, setTotpRecoveryKeys] = useState<string[] | null>(
-    null
-  );
+  const [totpRecoveryKeys, setTotpRecoveryKeys] = useState<string[] | null>(null);
 
   // Status indicators
   const [loading, setLoading] = useState(false);
@@ -94,18 +86,13 @@ export const useSignupWizard = ({
     setError("");
   }, []);
 
-  const {
-    turnstileToken,
-    turnstileStatus,
-    turnstileRef,
-    resetTurnstile
-  } = useTurnstile({
+  const { turnstileToken, turnstileStatus, turnstileRef, resetTurnstile } = useTurnstile({
     siteKey: authConfig?.turnstile_site_key,
     enabled: isTurnstileEnabled,
     turnstileReady,
     isActive: signupStep === "password",
     onError: setError,
-    onClearError: handleClearError
+    onClearError: handleClearError,
   });
 
   const checkUsernameDuplicate = async (uname: string) => {
@@ -224,7 +211,7 @@ export const useSignupWizard = ({
       const rawToken = totpSetupToken.replace(/\s/g, "");
       const confirmPayload: Parameters<typeof confirmTotp>[0] = {
         secret: totpSetupData.secret,
-        totpToken: rawToken
+        totpToken: rawToken,
       };
       if (!isPasswordlessSignup && password) {
         confirmPayload.password = password;
@@ -271,7 +258,12 @@ export const useSignupWizard = ({
     try {
       const breachCheck = await checkPasswordBreached(password, username);
       if (breachCheck.breached) {
-        setError(t("auth.passwordLeaked", "This password has been exposed in a data breach or is too predictable. Please choose a different password."));
+        setError(
+          t(
+            "auth.passwordLeaked",
+            "This password has been exposed in a data breach or is too predictable. Please choose a different password.",
+          ),
+        );
         setLoading(false);
         return;
       }
@@ -279,7 +271,7 @@ export const useSignupWizard = ({
         username,
         password,
         turnstileToken,
-        ...(requiresInviteCode ? { inviteCode: inviteCode.trim().toUpperCase() } : {})
+        ...(requiresInviteCode ? { inviteCode: inviteCode.trim().toUpperCase() } : {}),
       });
 
       e2ee.clearStorage();
@@ -329,7 +321,7 @@ export const useSignupWizard = ({
         username,
         skipPassword: true,
         turnstileToken,
-        ...(requiresInviteCode ? { inviteCode: inviteCode.trim().toUpperCase() } : {})
+        ...(requiresInviteCode ? { inviteCode: inviteCode.trim().toUpperCase() } : {}),
       });
 
       e2ee.clearStorage();
@@ -394,6 +386,6 @@ export const useSignupWizard = ({
     handleSignupTotpConfirm,
     handleCopySignupRecoveryKeys,
     handleSignupSubmit,
-    handleSkipPasswordSignup
+    handleSkipPasswordSignup,
   };
 };

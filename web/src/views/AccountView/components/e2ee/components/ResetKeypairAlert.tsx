@@ -19,7 +19,7 @@ export const ResetKeypairAlert: React.FC<ResetKeypairAlertProps> = ({
   processing,
   hasPasskey,
   onConfirm,
-  onCancel
+  onCancel,
 }) => {
   const { t } = useTranslation();
 
@@ -41,18 +41,18 @@ export const ResetKeypairAlert: React.FC<ResetKeypairAlertProps> = ({
         <p>
           {t(
             "account.e2ee.resetKeypairDesc",
-            "如果您的恢复密钥不匹配或无法解密，且未关联通行密钥，重置密钥对将从服务端清除旧密钥，并为您重新生成全新的后量子 CNSA 2.0 (ML-KEM-1024) 密钥对。"
+            "如果您的恢复密钥不匹配或无法解密，且未关联通行密钥，重置密钥对将从服务端清除旧密钥，并为您重新生成全新的后量子 CNSA 2.0 (ML-KEM-1024) 密钥对。",
           )}
         </p>
         <p className="text-gray-500 dark:text-gray-400">
           {hasPasskey
             ? t(
                 "account.e2ee.resetKeypairPasskeyNotice",
-                "确认后将立即调用您当前已配置的通行密钥 (Passkey) 完成新密钥对的加密与授权。"
+                "确认后将立即调用您当前已配置的通行密钥 (Passkey) 完成新密钥对的加密与授权。",
               )
             : t(
                 "account.e2ee.resetKeypairRecoveryNotice",
-                "确认后将引导您输入当前恢复密钥以完成新密钥对的生成与加密。"
+                "确认后将引导您输入当前恢复密钥以完成新密钥对的生成与加密。",
               )}
         </p>
       </div>

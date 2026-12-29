@@ -13,10 +13,7 @@ async function runTests() {
   // Helper to create test token
   async function createToken(sessionId: string, userId: string = "user_1", role: string = "admin"): Promise<string> {
     const now = Math.floor(Date.now() / 1000);
-    return signJWT(
-      { userId, role, sessionId, exp: now + 3600 },
-      jwtKey
-    );
+    return signJWT({ userId, role, sessionId, exp: now + 3600 }, jwtKey);
   }
 
   // 1. Test D1 write failure resilience (updateLastActive throws)
@@ -29,7 +26,7 @@ async function runTests() {
       waitUntil(promise: Promise<any>) {
         backgroundTasks.push(promise);
       },
-      passThroughOnException() {}
+      passThroughOnException() {},
     } as any;
 
     const mockDb: any = {
@@ -49,7 +46,7 @@ async function runTests() {
                     session_lock_timeout: 15,
                     is_paused: 0,
                     created_at: Math.floor(Date.now() / 1000) - 100,
-                    last_active_at: Math.floor(Date.now() / 1000) - 100
+                    last_active_at: Math.floor(Date.now() / 1000) - 100,
                   };
                 }
                 return null;
@@ -60,23 +57,23 @@ async function runTests() {
                   throw new Error("D1_ERROR: Daily write quota exceeded (code 10043)");
                 }
                 return { success: true };
-              }
+              },
             };
-          }
+          },
         };
-      }
+      },
     };
 
     const env: Env = {
       DB: mockDb,
       ASSETS: null,
       JWT_SECRET,
-      SESSION_LAST_ACTIVE_UPDATE_INTERVAL: "60"
+      SESSION_LAST_ACTIVE_UPDATE_INTERVAL: "60",
     };
 
     const token = await createToken("sess_quota_test");
     const req = new Request("https://example.com/api/profiles", {
-      headers: { Authorization: `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}` },
     });
 
     // Clean any prior in-memory caches
@@ -103,7 +100,7 @@ async function runTests() {
       waitUntil(promise: Promise<any>) {
         backgroundTasks.push(promise);
       },
-      passThroughOnException() {}
+      passThroughOnException() {},
     } as any;
 
     const baseTime = Math.floor(Date.now() / 1000);
@@ -122,7 +119,7 @@ async function runTests() {
                     role: "admin",
                     is_paused: 0,
                     created_at: baseTime - 120,
-                    last_active_at: baseTime - 120
+                    last_active_at: baseTime - 120,
                   };
                 }
                 return null;
@@ -132,23 +129,23 @@ async function runTests() {
                   writeAttempts++;
                 }
                 return { success: true };
-              }
+              },
             };
-          }
+          },
         };
-      }
+      },
     };
 
     const env: Env = {
       DB: mockDb,
       ASSETS: null,
       JWT_SECRET,
-      SESSION_LAST_ACTIVE_UPDATE_INTERVAL: "60" // 60 seconds interval
+      SESSION_LAST_ACTIVE_UPDATE_INTERVAL: "60", // 60 seconds interval
     };
 
     const token = await createToken("sess_throttle_test");
     const req = new Request("https://example.com/api/profiles", {
-      headers: { Authorization: `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}` },
     });
 
     invalidateAuthUserCache("sess_throttle_test");
@@ -191,7 +188,7 @@ async function runTests() {
                     session_lock_timeout: 15, // 15 minutes timeout
                     is_paused: 0,
                     created_at: d1LastActive,
-                    last_active_at: d1LastActive
+                    last_active_at: d1LastActive,
                   };
                 }
                 return null;
@@ -205,23 +202,23 @@ async function runTests() {
                   throw new Error("Quota Exceeded");
                 }
                 return { success: true };
-              }
+              },
             };
-          }
+          },
         };
-      }
+      },
     };
 
     const env: Env = {
       DB: mockDb,
       ASSETS: null,
       JWT_SECRET,
-      SESSION_LAST_ACTIVE_UPDATE_INTERVAL: "60"
+      SESSION_LAST_ACTIVE_UPDATE_INTERVAL: "60",
     };
 
     const token = await createToken("sess_pin_test", "user_pin");
     const req = new Request("https://example.com/api/profiles", {
-      headers: { Authorization: `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}` },
     });
 
     invalidateAuthUserCache("sess_pin_test");
@@ -265,7 +262,7 @@ async function runTests() {
                     session_lock_timeout: 15, // 15 minutes timeout
                     is_paused: 0,
                     created_at: d1LastActive,
-                    last_active_at: d1LastActive
+                    last_active_at: d1LastActive,
                   };
                 }
                 return null;
@@ -276,22 +273,22 @@ async function runTests() {
                   throw new Error("D1 write failed during pause");
                 }
                 return { success: true };
-              }
+              },
             };
-          }
+          },
         };
-      }
+      },
     };
 
     const env: Env = {
       DB: mockDb,
       ASSETS: null,
-      JWT_SECRET
+      JWT_SECRET,
     };
 
     const token = await createToken("sess_idle_test", "user_idle");
     const req = new Request("https://example.com/api/profiles", {
-      headers: { Authorization: `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}` },
     });
 
     invalidateAuthUserCache("sess_idle_test");
@@ -317,7 +314,7 @@ async function runTests() {
                 d1Queries++;
                 assert(
                   query.includes("INNER JOIN users"),
-                  "Query must use INNER JOIN users to fetch session and user in one round trip"
+                  "Query must use INNER JOIN users to fetch session and user in one round trip",
                 );
                 return {
                   id: "sess_cache_ttl",
@@ -327,25 +324,25 @@ async function runTests() {
                   role: "user",
                   is_paused: 0,
                   created_at: Math.floor(Date.now() / 1000),
-                  last_active_at: Math.floor(Date.now() / 1000)
+                  last_active_at: Math.floor(Date.now() / 1000),
                 };
-              }
+              },
             };
-          }
+          },
         };
-      }
+      },
     };
 
     const env: Env = {
       DB: mockDb,
       ASSETS: null,
       JWT_SECRET,
-      AUTH_CACHE_TTL_SEC: "30"
+      AUTH_CACHE_TTL_SEC: "30",
     };
 
     const token = await createToken("sess_cache_ttl", "user_cache", "user");
     const req = new Request("https://example.com/api/profiles", {
-      headers: { Authorization: `Bearer ${token}` }
+      headers: { Authorization: `Bearer ${token}` },
     });
 
     invalidateAuthUserCache("sess_cache_ttl");

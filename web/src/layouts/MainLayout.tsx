@@ -68,11 +68,7 @@ export const MainLayout = ({
   const isProfileActive = Boolean(activeId && selectedProfile);
 
   useEffect(() => {
-    if (
-      urlProfileId &&
-      profiles.length > 0 &&
-      selectedProfile?.id !== urlProfileId
-    ) {
+    if (urlProfileId && profiles.length > 0 && selectedProfile?.id !== urlProfileId) {
       const found = profiles.find((p: Profile) => p.id === urlProfileId);
       if (found) setSelectedProfile(found);
     }
@@ -102,10 +98,7 @@ export const MainLayout = ({
       />
 
       <main className="flex-1 min-w-0 h-full relative bg-slate-100/80 dark:bg-gray-950/20 flex flex-col overflow-hidden">
-        <HeaderTitleProvider
-          scrollContainerEl={scrollContainerEl}
-          pathname={location.pathname}
-        >
+        <HeaderTitleProvider scrollContainerEl={scrollContainerEl} pathname={location.pathname}>
           <HeaderNavbar
             theme={theme}
             setTheme={setTheme}
@@ -124,7 +117,9 @@ export const MainLayout = ({
 
           <div className="flex-1 min-h-0 flex flex-col relative z-0 isolate" style={{ isolation: "isolate" }}>
             {location.pathname.endsWith("/logs") ? (
-              <div ref={setScrollContainerEl} className="flex-1 overflow-y-auto">{children}</div>
+              <div ref={setScrollContainerEl} className="flex-1 overflow-y-auto">
+                {children}
+              </div>
             ) : (
               <div ref={setScrollContainerEl} className="flex-1 overflow-y-auto mt-14">
                 <div className="p-2 md:p-4 pb-6 md:pb-8">{children}</div>

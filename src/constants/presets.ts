@@ -19,45 +19,54 @@ export interface PresetFilter {
  * Uses standard `https://` (auto-negotiates DoH3 -> DoH2 with PQC) and `tls://` (auto-negotiates DoQ -> DoT with PQC).
  */
 export const DEFAULT_PRESET_UPSTREAMS: readonly PresetUpstream[] = [
-  { label: 'settings.presetCloudflareSecurity', url: 'https://security.cloudflare-dns.com/dns-query' },
-  { label: 'settings.presetCloudflareFamilies', url: 'https://family.cloudflare-dns.com/dns-query' },
-  { label: 'Cloudflare', url: 'https://cloudflare-dns.com/dns-query' },
-  { label: 'settings.presetAdGuard', url: 'https://dns.adguard-dns.com/dns-query' },
-  { label: 'settings.presetAdGuardFamily', url: 'https://family.adguard-dns.com/dns-query' },
-  { label: 'settings.presetQuad9', url: 'tls://dns.quad9.net' },
-  { label: 'settings.presetQuad9Ecs', url: 'tls://dns11.quad9.net' },
-  { label: 'settings.presetControlDFree', url: 'tls://no-ads-malware-typo.freedns.controld.com' },
-  { label: 'settings.presetControlDUncensored', url: 'tls://uncensored.freedns.controld.com' },
-  { label: 'Cloudflare Security (1.1.1.2)', url: 'tcp://1.1.1.2:53' },
-  { label: 'Cloudflare (1.1.1.1)', url: 'tcp://1.1.1.1:53' },
-  { label: 'Quad9 ECS (9.9.9.11)', url: 'tcp://9.9.9.11:9953' },
-  { label: 'Google (8.8.8.8)', url: 'tcp://8.8.8.8:53' }
+  { label: "settings.presetCloudflareSecurity", url: "https://security.cloudflare-dns.com/dns-query" },
+  { label: "settings.presetCloudflareFamilies", url: "https://family.cloudflare-dns.com/dns-query" },
+  { label: "Cloudflare", url: "https://cloudflare-dns.com/dns-query" },
+  { label: "settings.presetAdGuard", url: "https://dns.adguard-dns.com/dns-query" },
+  { label: "settings.presetAdGuardFamily", url: "https://family.adguard-dns.com/dns-query" },
+  { label: "settings.presetQuad9", url: "tls://dns.quad9.net" },
+  { label: "settings.presetQuad9Ecs", url: "tls://dns11.quad9.net" },
+  { label: "settings.presetControlDFree", url: "tls://no-ads-malware-typo.freedns.controld.com" },
+  { label: "settings.presetControlDUncensored", url: "tls://uncensored.freedns.controld.com" },
+  { label: "Cloudflare Security (1.1.1.2)", url: "tcp://1.1.1.2:53" },
+  { label: "Cloudflare (1.1.1.1)", url: "tcp://1.1.1.1:53" },
+  { label: "Quad9 ECS (9.9.9.11)", url: "tcp://9.9.9.11:9953" },
+  { label: "Google (8.8.8.8)", url: "tcp://8.8.8.8:53" },
 ];
 
 /**
  * Built-in default preset blocklists and external filters.
  */
 export const DEFAULT_PRESET_EXTERNAL_FILTERS: readonly PresetFilter[] = [
-  { label: 'filtering.presetOisdBig', url: 'https://big.oisd.nl' },
-  { label: 'filtering.presetOisdNsfw', url: 'https://nsfw.oisd.nl' },
-  { label: 'filtering.presetAdGuard', url: 'https://adguardteam.github.io/AdguardFilters/BaseFilter/sections/adservers.txt' },
-  { label: 'filtering.presetStevenBlack', url: 'https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts' },
-  { label: 'filtering.presetNetapi', url: 'https://netapi.com/api2/netapi-compromised-domains-short-adblock.txt' },
-  { label: 'filtering.presetNrdToday', url: 'https://smet.cz/nrd/data/today.txt' },
-  { label: 'filtering.presetNrd7d', url: 'https://smet.cz/nrd/data/7d.txt' },
-  { label: 'filtering.presetNrdLite1w', url: 'https://raw.githubusercontent.com/shreshta-labs/newly-registered-domains/main/nrd-1w.csv' },
-  { label: 'filtering.presetNrdLite1m', url: 'https://raw.githubusercontent.com/shreshta-labs/newly-registered-domains/main/nrd-1m.csv' }
+  { label: "filtering.presetOisdBig", url: "https://big.oisd.nl" },
+  { label: "filtering.presetOisdNsfw", url: "https://nsfw.oisd.nl" },
+  {
+    label: "filtering.presetAdGuard",
+    url: "https://adguardteam.github.io/AdguardFilters/BaseFilter/sections/adservers.txt",
+  },
+  { label: "filtering.presetStevenBlack", url: "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts" },
+  { label: "filtering.presetNetapi", url: "https://netapi.com/api2/netapi-compromised-domains-short-adblock.txt" },
+  { label: "filtering.presetNrdToday", url: "https://smet.cz/nrd/data/today.txt" },
+  { label: "filtering.presetNrd7d", url: "https://smet.cz/nrd/data/7d.txt" },
+  {
+    label: "filtering.presetNrdLite1w",
+    url: "https://raw.githubusercontent.com/shreshta-labs/newly-registered-domains/main/nrd-1w.csv",
+  },
+  {
+    label: "filtering.presetNrdLite1m",
+    url: "https://raw.githubusercontent.com/shreshta-labs/newly-registered-domains/main/nrd-1m.csv",
+  },
 ];
 
 /**
  * Built-in default substitute domain for resolving DoH IPs.
  */
-export const DEFAULT_SUBSTITUTE_DOMAIN = 'www.wto.org';
+export const DEFAULT_SUBSTITUTE_DOMAIN = "www.wto.org";
 
 /**
  * Built-in default fail-open upstream address.
  */
-export const DEFAULT_FAIL_OPEN_UPSTREAM = 'tls://no-ads-malware-typo.freedns.controld.com';
+export const DEFAULT_FAIL_OPEN_UPSTREAM = "tls://no-ads-malware-typo.freedns.controld.com";
 
 /**
  * Canonical default Access Token expiration time (in minutes).
@@ -67,7 +76,9 @@ export const DEFAULT_ACCESS_TOKEN_EXPIRATION_MINUTES = 10;
 /**
  * Resolves Access Token expiration duration (minutes) from environment configuration.
  */
-export function resolveAccessTokenExpirationMinutes(env?: { ACCESS_TOKEN_EXPIRATION_MINUTES?: string | number }): number {
+export function resolveAccessTokenExpirationMinutes(env?: {
+  ACCESS_TOKEN_EXPIRATION_MINUTES?: string | number;
+}): number {
   const parsed = Number(env?.ACCESS_TOKEN_EXPIRATION_MINUTES);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_ACCESS_TOKEN_EXPIRATION_MINUTES;
 }
@@ -81,7 +92,7 @@ export const DEFAULT_LOG_RETENTION_LIMITS = {
   normalMaxDays: 7,
   normalDefaultDays: 1,
   cleanupBatchLimit: 1000,
-  cleanupDailyBudget: 20000
+  cleanupDailyBudget: 20000,
 } as const;
 
 export interface ResolvedLogRetentionLimits {
@@ -95,7 +106,7 @@ export interface ResolvedLogRetentionLimits {
 }
 
 function parseOptionalInt(value: string | number | undefined, fallback: number): number {
-  if (value === undefined || value === '') return fallback;
+  if (value === undefined || value === "") return fallback;
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : fallback;
 }
@@ -115,22 +126,28 @@ export function resolveLogRetentionLimits(env?: {
   const globalMaxRetention = parseOptionalInt(env?.MAX_LOG_RETENTION_DAYS, DEFAULT_LOG_RETENTION_LIMITS.globalMaxDays);
   const adminMaxRetention = Math.min(
     parseOptionalInt(env?.ADMIN_USER_MAX_LOG_RETENTION_DAYS, globalMaxRetention),
-    globalMaxRetention
+    globalMaxRetention,
   );
   const adminDefaultRetention = Math.min(
     parseOptionalInt(env?.DEFAULT_LOG_RETENTION_DAYS, DEFAULT_LOG_RETENTION_LIMITS.adminDefaultDays),
-    globalMaxRetention
+    globalMaxRetention,
   );
   const normalUserMaxRetention = Math.min(
     parseOptionalInt(env?.NORMAL_USER_MAX_LOG_RETENTION_DAYS, DEFAULT_LOG_RETENTION_LIMITS.normalMaxDays),
-    globalMaxRetention
+    globalMaxRetention,
   );
   const normalUserDefaultRetention = Math.min(
     parseOptionalInt(env?.NORMAL_USER_DEFAULT_LOG_RETENTION_DAYS, DEFAULT_LOG_RETENTION_LIMITS.normalDefaultDays),
-    normalUserMaxRetention
+    normalUserMaxRetention,
   );
-  const cleanupBatchLimit = parseOptionalInt(env?.LOG_CLEANUP_BATCH_LIMIT, DEFAULT_LOG_RETENTION_LIMITS.cleanupBatchLimit);
-  const cleanupDailyBudget = parseOptionalInt(env?.LOG_CLEANUP_DAILY_BUDGET, DEFAULT_LOG_RETENTION_LIMITS.cleanupDailyBudget);
+  const cleanupBatchLimit = parseOptionalInt(
+    env?.LOG_CLEANUP_BATCH_LIMIT,
+    DEFAULT_LOG_RETENTION_LIMITS.cleanupBatchLimit,
+  );
+  const cleanupDailyBudget = parseOptionalInt(
+    env?.LOG_CLEANUP_DAILY_BUDGET,
+    DEFAULT_LOG_RETENTION_LIMITS.cleanupDailyBudget,
+  );
 
   return {
     globalMaxRetention,
@@ -139,7 +156,7 @@ export function resolveLogRetentionLimits(env?: {
     normalUserMaxRetention,
     normalUserDefaultRetention,
     cleanupBatchLimit,
-    cleanupDailyBudget
+    cleanupDailyBudget,
   };
 }
 
@@ -155,18 +172,17 @@ export function getPresetUpstreams(env?: { PRESET_UPSTREAMS?: string }): PresetU
       const parsed = JSON.parse(env.PRESET_UPSTREAMS);
       if (Array.isArray(parsed) && parsed.length > 0) {
         return parsed
-          .filter((item: unknown): item is PresetUpstream =>
-            typeof item === 'object' &&
-            item !== null &&
-            typeof (item as Record<string, unknown>).url === 'string'
+          .filter(
+            (item: unknown): item is PresetUpstream =>
+              typeof item === "object" && item !== null && typeof (item as Record<string, unknown>).url === "string",
           )
           .map((item) => ({
-            label: typeof item.label === 'string' ? item.label : item.url,
-            url: item.url
+            label: typeof item.label === "string" ? item.label : item.url,
+            url: item.url,
           }));
       }
     } catch (e) {
-      console.warn('[Presets] Failed to parse PRESET_UPSTREAMS from env:', e);
+      console.warn("[Presets] Failed to parse PRESET_UPSTREAMS from env:", e);
     }
   }
   return [...DEFAULT_PRESET_UPSTREAMS];
@@ -196,18 +212,17 @@ export function getPresetExternalFilters(env?: { PRESET_EXTERNAL_FILTERS?: strin
       const parsed = JSON.parse(env.PRESET_EXTERNAL_FILTERS);
       if (Array.isArray(parsed) && parsed.length > 0) {
         return parsed
-          .filter((item: unknown): item is PresetFilter =>
-            typeof item === 'object' &&
-            item !== null &&
-            typeof (item as Record<string, unknown>).url === 'string'
+          .filter(
+            (item: unknown): item is PresetFilter =>
+              typeof item === "object" && item !== null && typeof (item as Record<string, unknown>).url === "string",
           )
           .map((item) => ({
-            label: typeof item.label === 'string' ? item.label : item.url,
-            url: item.url
+            label: typeof item.label === "string" ? item.label : item.url,
+            url: item.url,
           }));
       }
     } catch (e) {
-      console.warn('[Presets] Failed to parse PRESET_EXTERNAL_FILTERS from env:', e);
+      console.warn("[Presets] Failed to parse PRESET_EXTERNAL_FILTERS from env:", e);
     }
   }
   return [...DEFAULT_PRESET_EXTERNAL_FILTERS];

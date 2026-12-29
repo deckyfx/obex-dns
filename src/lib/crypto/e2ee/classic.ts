@@ -3,19 +3,10 @@
  * @description Classical ECDH P-256 E2EE cryptographic primitives and key wrapping.
  */
 
-import {
-  EncryptedPayload,
-  SensitiveLogData,
-  WrappedKeyData,
-  RecoveryWrappedKeyData
-} from './types';
-import { toBase64, fromBase64 } from './base64';
-import {
-  deriveRecoveryKek,
-  decodeRecoverySalt,
-  encodeRecoveryHkdfSalt,
-} from './recovery';
-import { zeroizeBuffer } from '../../../utils/memory';
+import { EncryptedPayload, SensitiveLogData, WrappedKeyData, RecoveryWrappedKeyData } from "./types";
+import { toBase64, fromBase64 } from "./base64";
+import { deriveRecoveryKek, decodeRecoverySalt, encodeRecoveryHkdfSalt } from "./recovery";
+import { zeroizeBuffer } from "../../../utils/memory";
 
 /**
  * Generates an ECDH P-256 keypair for log encryption and decryption.
@@ -25,11 +16,10 @@ export async function generateLogKeyPair(): Promise<{
   privateKeyJwk: JsonWebKey;
 }> {
   const subtle = crypto.subtle;
-  const keyPair = (await subtle.generateKey(
-    { name: "ECDH", namedCurve: "P-256" },
-    true,
-    ["deriveKey", "deriveBits"]
-  )) as CryptoKeyPair;
+  const keyPair = (await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
+    "deriveKey",
+    "deriveBits",
+  ])) as CryptoKeyPair;
 
   const publicKeyJwk = (await subtle.exportKey("jwk", keyPair.publicKey)) as JsonWebKey;
   const privateKeyJwk = (await subtle.exportKey("jwk", keyPair.privateKey)) as JsonWebKey;
@@ -46,16 +36,14 @@ export async function generateLogKeyPair(): Promise<{
  */
 export async function encryptSensitiveLogData(
   recipientPublicKeyJwk: JsonWebKey,
-  sensitiveData: SensitiveLogData
+  sensitiveData: SensitiveLogData,
 ): Promise<string> {
   const subtle = crypto.subtle;
 
   // 1. Generate ephemeral ECDH P-256 key pair
-  const ephemKeyPair = (await subtle.generateKey(
-    { name: "ECDH", namedCurve: "P-256" },
-    true,
-    ["deriveKey"]
-  )) as CryptoKeyPair;
+  const ephemKeyPair = (await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
+    "deriveKey",
+  ])) as CryptoKeyPair;
 
   // 2. Import recipient public key
   const importedRecipientPub = await subtle.importKey(
@@ -63,7 +51,7 @@ export async function encryptSensitiveLogData(
     recipientPublicKeyJwk,
     { name: "ECDH", namedCurve: "P-256" },
     false,
-    []
+    [],
   );
 
   // 3. Derive 256-bit AES-GCM shared key
@@ -72,18 +60,14 @@ export async function encryptSensitiveLogData(
     ephemKeyPair.privateKey,
     { name: "AES-GCM", length: 256 },
     false,
-    ["encrypt"]
+    ["encrypt"],
   );
 
   // 4. Encrypt sensitive payload
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const plaintextBytes = new TextEncoder().encode(JSON.stringify(sensitiveData));
   try {
-    const ciphertextBuffer = await subtle.encrypt(
-      { name: "AES-GCM", iv },
-      aesKey,
-      plaintextBytes
-    );
+    const ciphertextBuffer = await subtle.encrypt({ name: "AES-GCM", iv }, aesKey, plaintextBytes);
 
     // 5. Export ephemeral public key
     const ephemPkJwk = (await subtle.exportKey("jwk", ephemKeyPair.publicKey)) as JsonWebKey;
@@ -109,7 +93,7 @@ export async function encryptSensitiveLogData(
  */
 export async function decryptSensitiveLogData(
   recipientPrivateKeyJwk: JsonWebKey,
-  encryptedPayloadStr: string
+  encryptedPayloadStr: string,
 ): Promise<SensitiveLogData> {
   const subtle = crypto.subtle;
   const payload: EncryptedPayload = JSON.parse(encryptedPayloadStr);
@@ -120,7 +104,7 @@ export async function decryptSensitiveLogData(
     recipientPrivateKeyJwk,
     { name: "ECDH", namedCurve: "P-256" },
     false,
-    ["deriveKey"]
+    ["deriveKey"],
   );
 
   // 2. Import ephemeral public key
@@ -129,7 +113,7 @@ export async function decryptSensitiveLogData(
     payload.ephem_pk,
     { name: "ECDH", namedCurve: "P-256" },
     false,
-    []
+    [],
   );
 
   // 3. Derive 256-bit AES-GCM shared key
@@ -138,18 +122,14 @@ export async function decryptSensitiveLogData(
     importedRecipientPriv,
     { name: "AES-GCM", length: 256 },
     false,
-    ["decrypt"]
+    ["decrypt"],
   );
 
   // 4. Decrypt ciphertext
   const iv = fromBase64(payload.iv);
   const ciphertext = fromBase64(payload.ciphertext);
 
-  const decryptedBytes = await subtle.decrypt(
-    { name: "AES-GCM", iv },
-    aesKey,
-    ciphertext
-  );
+  const decryptedBytes = await subtle.decrypt({ name: "AES-GCM", iv }, aesKey, ciphertext);
 
   try {
     return JSON.parse(new TextDecoder().decode(decryptedBytes)) as SensitiveLogData;
@@ -165,28 +145,15 @@ export async function decryptSensitiveLogData(
  * @param kekRaw 256-bit raw key derived from Passkey assertion / PRF.
  * @returns Base64-encoded encrypted private key and IV.
  */
-export async function wrapPrivateKeyWithKek(
-  privateKeyJwk: JsonWebKey,
-  kekRaw: Uint8Array
-): Promise<WrappedKeyData> {
+export async function wrapPrivateKeyWithKek(privateKeyJwk: JsonWebKey, kekRaw: Uint8Array): Promise<WrappedKeyData> {
   const subtle = crypto.subtle;
-  const kek = await subtle.importKey(
-    "raw",
-    kekRaw,
-    { name: "AES-GCM" },
-    false,
-    ["encrypt"]
-  );
+  const kek = await subtle.importKey("raw", kekRaw, { name: "AES-GCM" }, false, ["encrypt"]);
 
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const plaintext = new TextEncoder().encode(JSON.stringify(privateKeyJwk));
 
   try {
-    const encryptedBuffer = await subtle.encrypt(
-      { name: "AES-GCM", iv },
-      kek,
-      plaintext
-    );
+    const encryptedBuffer = await subtle.encrypt({ name: "AES-GCM", iv }, kek, plaintext);
 
     return {
       encryptedSk: toBase64(encryptedBuffer),
@@ -208,25 +175,15 @@ export async function wrapPrivateKeyWithKek(
 export async function unwrapPrivateKeyWithKek(
   encryptedSkBase64: string,
   ivBase64: string,
-  kekRaw: Uint8Array
+  kekRaw: Uint8Array,
 ): Promise<JsonWebKey> {
   const subtle = crypto.subtle;
-  const kek = await subtle.importKey(
-    "raw",
-    kekRaw,
-    { name: "AES-GCM" },
-    false,
-    ["decrypt"]
-  );
+  const kek = await subtle.importKey("raw", kekRaw, { name: "AES-GCM" }, false, ["decrypt"]);
 
   const iv = fromBase64(ivBase64);
   const ciphertext = fromBase64(encryptedSkBase64);
 
-  const decryptedBuffer = await subtle.decrypt(
-    { name: "AES-GCM", iv },
-    kek,
-    ciphertext
-  );
+  const decryptedBuffer = await subtle.decrypt({ name: "AES-GCM", iv }, kek, ciphertext);
 
   try {
     return JSON.parse(new TextDecoder().decode(decryptedBuffer)) as JsonWebKey;
@@ -244,7 +201,7 @@ export async function unwrapPrivateKeyWithKek(
  */
 export async function wrapPrivateKeyWithRecoveryKey(
   privateKeyJwk: JsonWebKey,
-  plaintextRecoveryKey: string
+  plaintextRecoveryKey: string,
 ): Promise<RecoveryWrappedKeyData> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -252,11 +209,7 @@ export async function wrapPrivateKeyWithRecoveryKey(
 
   const plaintext = new TextEncoder().encode(JSON.stringify(privateKeyJwk));
   try {
-    const ciphertextBuffer = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
-      kek,
-      plaintext
-    );
+    const ciphertextBuffer = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, kek, plaintext);
 
     return {
       encryptedSk: toBase64(ciphertextBuffer),
@@ -281,18 +234,14 @@ export async function unwrapPrivateKeyWithRecoveryKey(
   encryptedSkBase64: string,
   ivBase64: string,
   saltBase64: string,
-  plaintextRecoveryKey: string
+  plaintextRecoveryKey: string,
 ): Promise<JsonWebKey> {
   const { salt, scheme } = decodeRecoverySalt(saltBase64, fromBase64);
   const iv = fromBase64(ivBase64);
   const ciphertext = fromBase64(encryptedSkBase64);
   const kek = await deriveRecoveryKek(plaintextRecoveryKey, salt, scheme);
 
-  const decryptedBuffer = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv },
-    kek,
-    ciphertext
-  );
+  const decryptedBuffer = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, kek, ciphertext);
 
   try {
     return JSON.parse(new TextDecoder().decode(decryptedBuffer)) as JsonWebKey;

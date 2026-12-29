@@ -3,10 +3,10 @@
  * @description Filesystem inspection, retention pruning, lock reading, and byte-range stream serving for snapshots.
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
-import { Readable } from 'node:stream';
-import type { DatabaseSnapshotItem, DatabaseStorageStats } from '../../types';
+import fs from "node:fs";
+import path from "node:path";
+import { Readable } from "node:stream";
+import type { DatabaseSnapshotItem, DatabaseStorageStats } from "../../types";
 import {
   LOCK_FILENAME,
   ORPHAN_TMP_AGE_MS,
@@ -16,7 +16,7 @@ import {
   getFileSizeSafe,
   isProcessAlive,
   parseSnapshotTimestamp,
-} from './config';
+} from "./config";
 
 /**
  * Ensures the configured snapshot directory exists on disk.
@@ -42,7 +42,7 @@ export function cleanupTempSnapshotArtifacts(snapshotDir: string, captureId?: st
     const entries = fs.readdirSync(snapshotDir);
     const nowMs = Date.now();
     for (const entry of entries) {
-      if (!entry.startsWith('.tmp-')) continue;
+      if (!entry.startsWith(".tmp-")) continue;
       const full = path.join(snapshotDir, entry);
       if (captureId && entry.startsWith(`.tmp-${captureId}`)) {
         fs.rmSync(full, { force: true });
@@ -66,8 +66,8 @@ export function readActiveSnapshotLock(snapshotDir: string): SnapshotLockState |
   if (!fs.existsSync(lockPath)) return null;
 
   try {
-    const parsed = JSON.parse(fs.readFileSync(lockPath, 'utf-8')) as SnapshotLockState;
-    if (!parsed || typeof parsed.id !== 'string' || typeof parsed.pid !== 'number') {
+    const parsed = JSON.parse(fs.readFileSync(lockPath, "utf-8")) as SnapshotLockState;
+    if (!parsed || typeof parsed.id !== "string" || typeof parsed.pid !== "number") {
       fs.rmSync(lockPath, { force: true });
       return null;
     }
@@ -119,7 +119,9 @@ export function pruneAndListSnapshotFiles(cfg: ResolvedSnapshotConfig): Database
     const expiresAt = retentionSec > 0 ? createdAt + retentionSec : 0;
 
     if (expiresAt > 0 && nowSec >= expiresAt) {
-      try { fs.rmSync(fullPath, { force: true }); } catch {}
+      try {
+        fs.rmSync(fullPath, { force: true });
+      } catch {}
       continue;
     }
 
@@ -131,12 +133,16 @@ export function pruneAndListSnapshotFiles(cfg: ResolvedSnapshotConfig): Database
     });
   }
 
-  items.sort((a, b) => (b.createdAt !== a.createdAt ? b.createdAt - a.createdAt : b.filename.localeCompare(a.filename)));
+  items.sort((a, b) =>
+    b.createdAt !== a.createdAt ? b.createdAt - a.createdAt : b.filename.localeCompare(a.filename),
+  );
 
   if (items.length > cfg.maxCount) {
     const excess = items.splice(cfg.maxCount);
     for (const old of excess) {
-      try { fs.rmSync(path.join(cfg.snapshotDir, old.filename), { force: true }); } catch {}
+      try {
+        fs.rmSync(path.join(cfg.snapshotDir, old.filename), { force: true });
+      } catch {}
     }
   }
 
@@ -148,7 +154,7 @@ export function pruneAndListSnapshotFiles(cfg: ResolvedSnapshotConfig): Database
  */
 export function computeSnapshotStorageStats(
   cfg: ResolvedSnapshotConfig,
-  snapshots?: DatabaseSnapshotItem[]
+  snapshots?: DatabaseSnapshotItem[],
 ): DatabaseStorageStats {
   ensureSnapshotDir(cfg.snapshotDir);
 
@@ -234,7 +240,7 @@ export function deleteSnapshotFiles(cfg: ResolvedSnapshotConfig, filenames: stri
 export function openSnapshotDownloadStream(
   cfg: ResolvedSnapshotConfig,
   filename: string,
-  rangeHeader?: string | null
+  rangeHeader?: string | null,
 ): {
   stream: ReadableStream<Uint8Array> | null;
   status: 200 | 206 | 416;
@@ -265,29 +271,53 @@ export function openSnapshotDownloadStream(
   const sizeBytes = stat.size;
   const etag = `"${sizeBytes}-${Math.floor(stat.mtimeMs)}"`;
 
-  if (rangeHeader && rangeHeader.trim().toLowerCase().startsWith('bytes=')) {
-    const rangeSpec = rangeHeader.trim().slice(6).split(',')[0]?.trim() || '';
+  if (rangeHeader && rangeHeader.trim().toLowerCase().startsWith("bytes=")) {
+    const rangeSpec = rangeHeader.trim().slice(6).split(",")[0]?.trim() || "";
     const match = /^(\d*)-(\d*)$/.exec(rangeSpec);
-    if (!match || (match[1] === '' && match[2] === '') || sizeBytes === 0) {
-      return { stream: null, status: 416, sizeBytes, contentLength: 0, contentRange: `bytes */${sizeBytes}`, etag, filename };
+    if (!match || (match[1] === "" && match[2] === "") || sizeBytes === 0) {
+      return {
+        stream: null,
+        status: 416,
+        sizeBytes,
+        contentLength: 0,
+        contentRange: `bytes */${sizeBytes}`,
+        etag,
+        filename,
+      };
     }
 
     let start: number;
     let end: number;
-    if (match[1] === '') {
+    if (match[1] === "") {
       const suffixLen = Number(match[2]);
       if (!Number.isFinite(suffixLen) || suffixLen <= 0) {
-        return { stream: null, status: 416, sizeBytes, contentLength: 0, contentRange: `bytes */${sizeBytes}`, etag, filename };
+        return {
+          stream: null,
+          status: 416,
+          sizeBytes,
+          contentLength: 0,
+          contentRange: `bytes */${sizeBytes}`,
+          etag,
+          filename,
+        };
       }
       start = Math.max(0, sizeBytes - suffixLen);
       end = sizeBytes - 1;
     } else {
       start = Number(match[1]);
-      end = match[2] === '' ? sizeBytes - 1 : Math.min(sizeBytes - 1, Number(match[2]));
+      end = match[2] === "" ? sizeBytes - 1 : Math.min(sizeBytes - 1, Number(match[2]));
     }
 
     if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || start >= sizeBytes || end < start) {
-      return { stream: null, status: 416, sizeBytes, contentLength: 0, contentRange: `bytes */${sizeBytes}`, etag, filename };
+      return {
+        stream: null,
+        status: 416,
+        sizeBytes,
+        contentLength: 0,
+        contentRange: `bytes */${sizeBytes}`,
+        etag,
+        filename,
+      };
     }
 
     const nodeStream = fs.createReadStream(targetPath, { start, end });

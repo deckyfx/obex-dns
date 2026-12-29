@@ -34,11 +34,7 @@ export interface LogEntry {
 
 export interface LogsViewProps {
   profileId: string;
-  onQuickAction?: (
-    domain: string,
-    type: "ALLOW" | "BLOCK" | "REDIRECT",
-    recordType?: string
-  ) => void;
+  onQuickAction?: (domain: string, type: "ALLOW" | "BLOCK" | "REDIRECT", recordType?: string) => void;
   toasterRef?: React.RefObject<OverlayToaster | null>;
 }
 

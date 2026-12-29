@@ -3,7 +3,7 @@
  * @description Canonical system version and standardized User-Agent headers.
  */
 
-import pkg from '../../package.json';
+import pkg from "../../package.json";
 
 /**
  * Current system version of DNS Worker (x.y.z), sourced directly from package.json.
@@ -18,7 +18,7 @@ export const APP_VERSION: string = pkg.version;
  * @returns Semantic version string (e.g. "1.2.0").
  */
 export function getSystemVersion(): string {
-  if (typeof process !== 'undefined' && process.env?.npm_package_version) {
+  if (typeof process !== "undefined" && process.env?.npm_package_version) {
     return process.env.npm_package_version;
   }
   return APP_VERSION;

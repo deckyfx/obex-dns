@@ -131,11 +131,9 @@ export const TtlOverrideCard: React.FC<TtlOverrideCardProps> = ({ settings, setS
         <Clock size={18} /> {t("settings.ttlOverrideTitle", "TTL 重写")}
       </H5>
       <p className="text-xs opacity-70 mb-4">
-        {t(
-          "settings.ttlOverrideDesc",
-          "按解析结果类型重写返回的 DNS 记录 TTL（支持 0 - {{max}} 秒，0 表示不缓存）。",
-          { max: MAX_DNS_TTL }
-        )}
+        {t("settings.ttlOverrideDesc", "按解析结果类型重写返回的 DNS 记录 TTL（支持 0 - {{max}} 秒，0 表示不缓存）。", {
+          max: MAX_DNS_TTL,
+        })}
       </p>
 
       <div className="space-y-3">
@@ -151,9 +149,7 @@ export const TtlOverrideCard: React.FC<TtlOverrideCardProps> = ({ settings, setS
                   <Tag minimal intent={row.intent} className="font-mono text-[11px] font-semibold">
                     {row.code}
                   </Tag>
-                  <span className="text-sm font-medium truncate">
-                    {t(row.labelKey, row.defaultLabel)}
-                  </span>
+                  <span className="text-sm font-medium truncate">{t(row.labelKey, row.defaultLabel)}</span>
                 </div>
                 <Switch
                   className="m-0 shrink-0"

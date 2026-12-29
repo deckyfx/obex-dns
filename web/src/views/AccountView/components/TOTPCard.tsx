@@ -55,10 +55,7 @@ export const TOTPCard: React.FC<TOTPCardProps> = ({ user, onRefresh }) => {
   /**
    * Submits the 6-digit TOTP confirmation token alongside optional step-up verification credentials.
    */
-  const executeConfirmSetup = async (
-    rawToken: string,
-    reauthPayload?: VerifyIdentityPayload
-  ): Promise<void> => {
+  const executeConfirmSetup = async (rawToken: string, reauthPayload?: VerifyIdentityPayload): Promise<void> => {
     if (!setupData) return;
     const {
       totpToken: reauthTotpToken,
@@ -91,9 +88,7 @@ export const TOTPCard: React.FC<TOTPCardProps> = ({ user, onRefresh }) => {
 
     // Backend enforces step-up re-authentication whenever password, passkey, or prior TOTP exists.
     const requiresReauth = Boolean(
-      user.totp_enabled ||
-        (user.passkeys_count && user.passkeys_count > 0) ||
-        user.has_password !== false
+      user.totp_enabled || (user.passkeys_count && user.passkeys_count > 0) || user.has_password !== false,
     );
     if (requiresReauth) {
       setSetupError("");
@@ -174,9 +169,7 @@ export const TOTPCard: React.FC<TOTPCardProps> = ({ user, onRefresh }) => {
         onClose={() => setVerifyAction(null)}
         user={user}
         allowedMethods={
-          verifyAction === "disable"
-            ? ["passkey", "totp", "recovery_key"]
-            : ["passkey", "password", "recovery_key"]
+          verifyAction === "disable" ? ["passkey", "totp", "recovery_key"] : ["passkey", "password", "recovery_key"]
         }
         title={
           verifyAction === "disable"

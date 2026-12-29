@@ -1,9 +1,6 @@
 import { D1Database, D1PreparedStatement } from "@cloudflare/workers-types";
 import { ResolutionLog } from "../../types";
-import {
-  LogCoreModel,
-  GetLogsOptions
-} from "./core";
+import { LogCoreModel, GetLogsOptions } from "./core";
 import { LogAggregationModel } from "./aggregation";
 import { LogRetentionModel } from "./retention";
 import { KemKeyModel } from "../kemKey";
@@ -15,7 +12,7 @@ import {
   ClientCountResult,
   DestinationCountResult,
   ISPCountResult,
-  DashboardAnalyticsResult
+  DashboardAnalyticsResult,
 } from "./analytics";
 
 // Re-export sub-models, types, and utility functions
@@ -113,7 +110,7 @@ export class LogModel {
     destCountry?: string,
     isp?: string,
     status?: string,
-    exact?: boolean
+    exact?: boolean,
   ): Promise<ActionCountResult[]> {
     return this.analytics.getSummary(profileId, since, until, search, accessPointId, destCountry, isp, status, exact);
   }
@@ -123,7 +120,7 @@ export class LogModel {
     since: number,
     until: number,
     interval: string,
-    accessPointId?: string
+    accessPointId?: string,
   ): Promise<TimeSeriesTrendPoint[]> {
     return this.analytics.getTrend(profileId, since, until, interval, accessPointId);
   }
@@ -132,7 +129,7 @@ export class LogModel {
     profileId: string,
     since: number,
     until: number,
-    accessPointId?: string
+    accessPointId?: string,
   ): Promise<DomainCountResult[]> {
     return this.analytics.getTopAllowed(profileId, since, until, accessPointId);
   }
@@ -141,7 +138,7 @@ export class LogModel {
     profileId: string,
     since: number,
     until: number,
-    accessPointId?: string
+    accessPointId?: string,
   ): Promise<DomainCountResult[]> {
     return this.analytics.getTopBlocked(profileId, since, until, accessPointId);
   }
@@ -150,7 +147,7 @@ export class LogModel {
     profileId: string,
     since: number,
     until: number,
-    accessPointId?: string
+    accessPointId?: string,
   ): Promise<ClientCountResult[]> {
     return this.analytics.getClients(profileId, since, until, accessPointId);
   }
@@ -160,7 +157,7 @@ export class LogModel {
     since: number,
     until: number,
     accessPointId?: string,
-    limit = 250
+    limit = 250,
   ): Promise<DestinationCountResult[]> {
     return this.analytics.getDestinations(profileId, since, until, accessPointId, limit);
   }
@@ -171,7 +168,7 @@ export class LogModel {
     since: number,
     until: number,
     accessPointId?: string,
-    limit = 250
+    limit = 250,
   ): Promise<ISPCountResult[]> {
     return this.analytics.getISPByCountry(profileId, countryCode, since, until, accessPointId, limit);
   }
@@ -181,9 +178,8 @@ export class LogModel {
     since: number,
     until: number,
     interval: string,
-    accessPointId?: string
+    accessPointId?: string,
   ): Promise<DashboardAnalyticsResult> {
     return this.analytics.getAnalytics(profileId, since, until, interval, accessPointId);
   }
 }
-

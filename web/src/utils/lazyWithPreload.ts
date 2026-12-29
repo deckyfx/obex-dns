@@ -1,8 +1,6 @@
 import { lazy } from "react";
 
-export function lazyWithPreload<T extends React.ComponentType<any>>(
-  factory: () => Promise<{ default: T }>,
-) {
+export function lazyWithPreload<T extends React.ComponentType<any>>(factory: () => Promise<{ default: T }>) {
   const factoryWithCatch = () =>
     factory().catch((err) => {
       const isChunkLoadFailed =

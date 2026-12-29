@@ -10,7 +10,7 @@ import {
   renamePasskey,
   deletePasskey,
   testPasskey,
-  e2ee
+  e2ee,
 } from "../../../../services";
 import type { Passkey, VerifyIdentityPayload } from "../../../../services";
 import { isPasskeySupported, startPasskeyRegistration } from "../../../../utils/webauthn";
@@ -160,14 +160,14 @@ export const usePasskeys = ({ onRefresh, toasterRef, user }: UsePasskeysProps): 
    */
   const executePasskeyRegistration = async (
     trimmedName: string,
-    reauthPayload?: VerifyIdentityPayload
+    reauthPayload?: VerifyIdentityPayload,
   ): Promise<void> => {
     const options = await getPasskeyRegistrationOptions();
     const credential = await startPasskeyRegistration(options);
     const res = await verifyPasskeyRegistration({
       name: trimmedName,
       credential,
-      ...reauthPayload
+      ...reauthPayload,
     });
 
     const passkeyId = res?.passkey?.id || res?.id;
@@ -178,7 +178,7 @@ export const usePasskeys = ({ onRefresh, toasterRef, user }: UsePasskeysProps): 
           toasterRef?.current?.show({
             message: t("account.e2ee.enrollPasskeySuccess", "已成功将通行密钥关联至端到端加密！"),
             intent: Intent.SUCCESS,
-            icon: "tick"
+            icon: "tick",
           });
           window.dispatchEvent(new CustomEvent("dns-worker:e2ee-updated"));
         } catch (wrapErr: unknown) {
@@ -187,10 +187,10 @@ export const usePasskeys = ({ onRefresh, toasterRef, user }: UsePasskeysProps): 
           toasterRef?.current?.show({
             message: t("account.passkey.e2eeWrapWarning", {
               reason: wrapMsg,
-              defaultValue: `Passkey added, but E2EE key enrollment did not complete (${wrapMsg}). You can enroll it in the E2EE card.`
+              defaultValue: `Passkey added, but E2EE key enrollment did not complete (${wrapMsg}). You can enroll it in the E2EE card.`,
             }),
             intent: Intent.WARNING,
-            icon: "warning-sign"
+            icon: "warning-sign",
           });
         }
       } else {
@@ -199,10 +199,10 @@ export const usePasskeys = ({ onRefresh, toasterRef, user }: UsePasskeysProps): 
           toasterRef?.current?.show({
             message: t(
               "account.passkey.e2eeLockedHint",
-              "Passkey added. Please unlock E2EE and click 'Enroll Passkey' in the E2EE card to allow this key to decrypt logs."
+              "Passkey added. Please unlock E2EE and click 'Enroll Passkey' in the E2EE card to allow this key to decrypt logs.",
             ),
             intent: Intent.PRIMARY,
-            icon: "info-sign"
+            icon: "info-sign",
           });
         }
       }
@@ -219,18 +219,13 @@ export const usePasskeys = ({ onRefresh, toasterRef, user }: UsePasskeysProps): 
     e.preventDefault();
     const trimmed = passkeyName.trim();
     if (!validatePasskeyName(trimmed)) {
-      setAddError(
-        t(
-          "account.passkey.formatTip",
-          "1-30 characters, letters, numbers, hyphens and underscores allowed"
-        )
-      );
+      setAddError(t("account.passkey.formatTip", "1-30 characters, letters, numbers, hyphens and underscores allowed"));
       return;
     }
 
     // Backend requires step-up reauth when adding a passkey to an account with existing MFA
     const requiresReauth = Boolean(
-      user?.totp_enabled || passkeys.length > 0 || (user?.passkeys_count && user.passkeys_count > 0)
+      user?.totp_enabled || passkeys.length > 0 || (user?.passkeys_count && user.passkeys_count > 0),
     );
     if (requiresReauth) {
       setPendingRegisterName(trimmed);
@@ -246,10 +241,7 @@ export const usePasskeys = ({ onRefresh, toasterRef, user }: UsePasskeysProps): 
       await executePasskeyRegistration(trimmed);
     } catch (err: unknown) {
       console.error("Passkey registration failed:", err);
-      const msg =
-        err instanceof Error
-          ? err.message
-          : t("account.passkey.regFailed", "Registration failed");
+      const msg = err instanceof Error ? err.message : t("account.passkey.regFailed", "Registration failed");
       setAddError(msg);
     } finally {
       setRegistering(false);
@@ -274,10 +266,7 @@ export const usePasskeys = ({ onRefresh, toasterRef, user }: UsePasskeysProps): 
     if (!editingPasskey || !trimmed) return;
     if (!validatePasskeyName(trimmed)) {
       setRenameError(
-        t(
-          "account.passkey.formatTip",
-          "1-30 characters, letters, numbers, hyphens and underscores allowed"
-        )
+        t("account.passkey.formatTip", "1-30 characters, letters, numbers, hyphens and underscores allowed"),
       );
       return;
     }
@@ -289,8 +278,7 @@ export const usePasskeys = ({ onRefresh, toasterRef, user }: UsePasskeysProps): 
       setEditingPasskey(null);
       await fetchPasskeys();
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : t("common.errorNetwork");
+      const msg = err instanceof Error ? err.message : t("common.errorNetwork");
       setRenameError(msg);
     } finally {
       setRenaming(false);
@@ -324,8 +312,7 @@ export const usePasskeys = ({ onRefresh, toasterRef, user }: UsePasskeysProps): 
       await fetchPasskeys();
       onRefresh?.();
     } catch (err: unknown) {
-      const msg =
-        err instanceof Error ? err.message : t("common.errorNetwork");
+      const msg = err instanceof Error ? err.message : t("common.errorNetwork");
       setDeleteError(msg);
     } finally {
       setDeletingId(null);
@@ -340,16 +327,16 @@ export const usePasskeys = ({ onRefresh, toasterRef, user }: UsePasskeysProps): 
         ? pk.credential_id.startsWith("demo-pk-")
           ? pk
           : null
-        : passkeys.find((p) => p.credential_id.startsWith("demo-pk-")) ?? null;
+        : (passkeys.find((p) => p.credential_id.startsWith("demo-pk-")) ?? null);
 
       if (isDemoMode && demoTarget) {
         toasterRef?.current?.show({
           message: t("account.passkey.testSuccess", {
             name: demoTarget.name,
-            defaultValue: `Passkey verified successfully: ${demoTarget.name}`
+            defaultValue: `Passkey verified successfully: ${demoTarget.name}`,
           }),
           intent: Intent.SUCCESS,
-          icon: "tick-circle"
+          icon: "tick-circle",
         });
         return;
       }
@@ -359,10 +346,10 @@ export const usePasskeys = ({ onRefresh, toasterRef, user }: UsePasskeysProps): 
         toasterRef?.current?.show({
           message: t("account.passkey.testSuccess", {
             name: result.passkey?.name || pk?.name || "",
-            defaultValue: `Passkey verified successfully: ${result.passkey?.name || pk?.name || ""}`
+            defaultValue: `Passkey verified successfully: ${result.passkey?.name || pk?.name || ""}`,
           }),
           intent: Intent.SUCCESS,
-          icon: "tick-circle"
+          icon: "tick-circle",
         });
         await fetchPasskeys();
       }
@@ -377,13 +364,13 @@ export const usePasskeys = ({ onRefresh, toasterRef, user }: UsePasskeysProps): 
         toasterRef?.current?.show({
           message: t("account.passkey.testCancelled", "Passkey verification cancelled"),
           intent: Intent.WARNING,
-          icon: "warning-sign"
+          icon: "warning-sign",
         });
       } else {
         toasterRef?.current?.show({
           message: msg || t("account.passkey.testFailed", "Passkey verification failed"),
           intent: Intent.DANGER,
-          icon: "error"
+          icon: "error",
         });
       }
     } finally {
@@ -432,6 +419,6 @@ export const usePasskeys = ({ onRefresh, toasterRef, user }: UsePasskeysProps): 
     handleDeleteSubmit,
     testingId,
     handleTestPasskey,
-    fetchPasskeys
+    fetchPasskeys,
   };
 };

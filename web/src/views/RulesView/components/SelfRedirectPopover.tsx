@@ -51,11 +51,7 @@ export const SelfRedirectPopover: React.FC<SelfRedirectPopoverProps> = ({
 
   const targetMenu = (
     <Menu className="min-w-72">
-      <MenuItem
-        text={defaultTarget}
-        className="font-mono text-xs"
-        onClick={() => setTargetDomain(defaultTarget)}
-      />
+      <MenuItem text={defaultTarget} className="font-mono text-xs" onClick={() => setTargetDomain(defaultTarget)} />
     </Menu>
   );
 
@@ -90,14 +86,11 @@ export const SelfRedirectPopover: React.FC<SelfRedirectPopoverProps> = ({
             <p className="text-sm text-gray-700 dark:text-gray-300 leading-relaxed m-0">
               {t(
                 "rules.addSelfRedirectPrompt",
-                "是否增加指向本站的 CNAME 规则，用于地区网络优化（中国大陆用户推荐）？"
+                "是否增加指向本站的 CNAME 规则，用于地区网络优化（中国大陆用户推荐）？",
               )}
             </p>
 
-            <FormGroup
-              label={t("rules.selfRedirectTargetLabel", "目标 CNAME 域名")}
-              className="mb-0"
-            >
+            <FormGroup label={t("rules.selfRedirectTargetLabel", "目标 CNAME 域名")} className="mb-0">
               <InputGroup
                 fill
                 inputRef={inputRef}
@@ -124,11 +117,7 @@ export const SelfRedirectPopover: React.FC<SelfRedirectPopoverProps> = ({
           <DialogFooter
             actions={
               <>
-                <Button
-                  type="button"
-                  text={t("common.cancel", "取消")}
-                  onClick={() => onInteraction(false)}
-                />
+                <Button type="button" text={t("common.cancel", "取消")} onClick={() => onInteraction(false)} />
                 <Button
                   type="submit"
                   intent={Intent.PRIMARY}

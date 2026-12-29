@@ -84,7 +84,7 @@ export function useDistributeFilter({
             config.map((item: any) => ({
               label: String(t(item.label, { defaultValue: item.label })),
               url: String(item.url || ""),
-            }))
+            })),
           );
         }
       })
@@ -143,19 +143,19 @@ export function useDistributeFilter({
       setResult(res);
       setUrl("");
 
-      const toastMessage = res.failedCount > 0
-        ? t(
-            "admin.distributeFilter.toastPartialSuccess",
-            { added: res.addedCount, failed: res.failedCount }
-          )
-        : t(
-            "admin.distributeFilter.toastSuccess",
-            { count: res.addedCount }
-          );
+      const toastMessage =
+        res.failedCount > 0
+          ? t("admin.distributeFilter.toastPartialSuccess", { added: res.addedCount, failed: res.failedCount })
+          : t("admin.distributeFilter.toastSuccess", { count: res.addedCount });
 
       toasterRef?.current?.show({
         message: toastMessage,
-        intent: res.failedCount > 0 && res.addedCount === 0 ? Intent.DANGER : (res.failedCount > 0 ? Intent.WARNING : Intent.SUCCESS),
+        intent:
+          res.failedCount > 0 && res.addedCount === 0
+            ? Intent.DANGER
+            : res.failedCount > 0
+              ? Intent.WARNING
+              : Intent.SUCCESS,
         icon: res.failedCount > 0 && res.addedCount === 0 ? "error" : "tick",
       });
       setDistributed((prev) => {
@@ -168,7 +168,7 @@ export function useDistributeFilter({
                   userCount: item.userCount + res.addedCount,
                   usernames: Array.from(new Set([...item.usernames, ...res.addedUsernames])),
                 }
-              : item
+              : item,
           );
         }
         return [
@@ -204,16 +204,11 @@ export function useDistributeFilter({
     try {
       const res = await revokeDistributedFilter(targetUrl);
       toasterRef?.current?.show({
-        message: t(
-          "admin.distributeFilter.toastRevokeSuccess",
-          { count: res.revokedCount }
-        ),
+        message: t("admin.distributeFilter.toastRevokeSuccess", { count: res.revokedCount }),
         intent: Intent.SUCCESS,
         icon: "tick",
       });
-      setDistributed((prev) =>
-        prev.filter((item) => item.url !== targetUrl && item.url !== res.url)
-      );
+      setDistributed((prev) => prev.filter((item) => item.url !== targetUrl && item.url !== res.url));
       await fetchDistributed();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);

@@ -9,31 +9,23 @@ export const MAX_RULES_LIMIT = 50;
 
 export interface RulesToolDeps {
   getProfileRules: (profileId: string, options?: ProfileFetchOptions) => Promise<Rule[]>;
-  addProfileRule: (
-    profileId: string,
-    rule: Omit<Rule, "id">,
-    options?: ProfileFetchOptions
-  ) => Promise<void>;
+  addProfileRule: (profileId: string, rule: Omit<Rule, "id">, options?: ProfileFetchOptions) => Promise<void>;
   addProfileRulesBulk: (
     profileId: string,
     rules: Omit<Rule, "id">[],
-    options?: ProfileFetchOptions
+    options?: ProfileFetchOptions,
   ) => Promise<{ count: number }>;
-  updateProfileRule: (
-    profileId: string,
-    rule: Rule,
-    options?: ProfileFetchOptions
-  ) => Promise<void>;
+  updateProfileRule: (profileId: string, rule: Rule, options?: ProfileFetchOptions) => Promise<void>;
   toggleProfileRulesBulk: (
     profileId: string,
     ruleIds: number[],
     enabled: boolean,
-    options?: ProfileFetchOptions
+    options?: ProfileFetchOptions,
   ) => Promise<{ success: boolean; count: number; enabled: boolean }>;
   deleteProfileRulesBulk: (
     profileId: string,
     ruleIds: number[],
-    options?: ProfileFetchOptions
+    options?: ProfileFetchOptions,
   ) => Promise<{ success: boolean; count: number }>;
 }
 

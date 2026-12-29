@@ -97,7 +97,7 @@ export type WebMcpErrorCode =
 
 export type AppToolHandler<TInput extends Record<string, unknown> = Record<string, unknown>> = (
   input: TInput,
-  ctx: AppToolExecutionContext
+  ctx: AppToolExecutionContext,
 ) => Promise<unknown>;
 
 export interface AppToolDefinition<TInput extends Record<string, unknown> = Record<string, unknown>> {
@@ -118,14 +118,12 @@ export interface AppToolDefinition<TInput extends Record<string, unknown> = Reco
  * so typed modules can be registered uniformly without unsafe type casts.
  */
 export function defineWebMcpTool<TInput extends Record<string, unknown>>(
-  tool: AppToolDefinition<TInput>
+  tool: AppToolDefinition<TInput>,
 ): AppToolDefinition {
   return {
     ...tool,
     validateInput: tool.validateInput ? (raw) => tool.validateInput!(raw) : undefined,
-    confirmDescription: tool.confirmDescription
-      ? (raw) => tool.confirmDescription!(raw as TInput)
-      : undefined,
+    confirmDescription: tool.confirmDescription ? (raw) => tool.confirmDescription!(raw as TInput) : undefined,
     execute: (raw, ctx) => tool.execute(raw as TInput, ctx),
   };
 }

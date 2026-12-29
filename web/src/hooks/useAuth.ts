@@ -52,11 +52,15 @@ export function useAuth(toasterRef: React.RefObject<OverlayToaster | null>) {
           setAccessToken(data.accessToken);
           if (data.user?.id) {
             sessionStorage.setItem("dns_worker_user_id", data.user.id);
-            try { localStorage.setItem("dns_worker_user_id", data.user.id); } catch {}
+            try {
+              localStorage.setItem("dns_worker_user_id", data.user.id);
+            } catch {}
           }
           if (data.user?.username) {
             sessionStorage.setItem("dns_worker_username", data.user.username);
-            try { localStorage.setItem("dns_worker_username", data.user.username); } catch {}
+            try {
+              localStorage.setItem("dns_worker_username", data.user.username);
+            } catch {}
           }
         } catch {
           clearCsrfToken();
@@ -77,11 +81,15 @@ export function useAuth(toasterRef: React.RefObject<OverlayToaster | null>) {
         setCurrentUser(meData);
         if (meData.username) {
           sessionStorage.setItem("dns_worker_username", meData.username);
-          try { localStorage.setItem("dns_worker_username", meData.username); } catch {}
+          try {
+            localStorage.setItem("dns_worker_username", meData.username);
+          } catch {}
         }
         if (meData.id) {
           sessionStorage.setItem("dns_worker_user_id", meData.id);
-          try { localStorage.setItem("dns_worker_user_id", meData.id); } catch {}
+          try {
+            localStorage.setItem("dns_worker_user_id", meData.id);
+          } catch {}
         }
 
         if (meData.timezone) {
@@ -104,13 +112,16 @@ export function useAuth(toasterRef: React.RefObject<OverlayToaster | null>) {
               const payload = JSON.parse(atob(base64));
               if (payload?.userId) {
                 sessionStorage.setItem("dns_worker_user_id", payload.userId);
-                try { localStorage.setItem("dns_worker_user_id", payload.userId); } catch {}
-                const cachedUsername = sessionStorage.getItem("dns_worker_username") || localStorage.getItem("dns_worker_username") || "";
+                try {
+                  localStorage.setItem("dns_worker_user_id", payload.userId);
+                } catch {}
+                const cachedUsername =
+                  sessionStorage.getItem("dns_worker_username") || localStorage.getItem("dns_worker_username") || "";
                 setCurrentUser({
                   id: payload.userId,
                   username: cachedUsername,
                   role: payload.role || "user",
-                  pin_enabled: true
+                  pin_enabled: true,
                 });
               }
             }
@@ -211,10 +222,7 @@ export function useAuth(toasterRef: React.RefObject<OverlayToaster | null>) {
       await localDb.clearAll();
       if (typeof window !== "undefined" && "caches" in window) {
         try {
-          await Promise.all([
-            caches.delete("dns-worker-logs-v1"),
-            caches.delete("dns-worker-icons-v2"),
-          ]);
+          await Promise.all([caches.delete("dns-worker-logs-v1"), caches.delete("dns-worker-icons-v2")]);
         } catch {}
       }
       try {

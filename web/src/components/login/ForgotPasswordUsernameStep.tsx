@@ -42,17 +42,14 @@ export const ForgotPasswordUsernameStep: React.FC<ForgotPasswordUsernameStepProp
   turnstileToken,
   loading,
   onSubmit,
-  onCancel
+  onCancel,
 }) => {
   const { t } = useTranslation();
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <p className="text-sm text-gray-500">
-        {t(
-          "auth.forgotPasswordDesc",
-          "Enter your username to begin identity verification."
-        )}
+        {t("auth.forgotPasswordDesc", "Enter your username to begin identity verification.")}
       </p>
 
       <FormGroup label={t("auth.username")} labelFor="forgot-username">
@@ -63,9 +60,7 @@ export const ForgotPasswordUsernameStep: React.FC<ForgotPasswordUsernameStepProp
           size="large"
           className="rounded-xl"
           value={username}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-            setUsername(e.target.value)
-          }
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setUsername(e.target.value)}
           autoFocus
           required
         />

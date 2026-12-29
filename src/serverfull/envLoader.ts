@@ -3,15 +3,10 @@
  * @description Hierarchical dotenv environment file loading and loaded path tracking.
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
-import { syncMissingEnvFields } from './defaults';
-import {
-  ensurePersistentDirs,
-  getDefaultConfigFilePath,
-  getDefaultDataDir,
-  getPackageRoot
-} from './paths';
+import fs from "node:fs";
+import path from "node:path";
+import { syncMissingEnvFields } from "./defaults";
+import { ensurePersistentDirs, getDefaultConfigFilePath, getDefaultDataDir, getPackageRoot } from "./paths";
 
 /**
  * Parsed and loaded environment files tracker.
@@ -38,9 +33,9 @@ export function parseDotEnv(content: string): Record<string, string> {
 
   for (let i = 0; i < lines.length; i++) {
     const trimmed = lines[i].trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
+    if (!trimmed || trimmed.startsWith("#")) continue;
 
-    const eqIdx = trimmed.indexOf('=');
+    const eqIdx = trimmed.indexOf("=");
     if (eqIdx === -1) continue;
 
     const key = trimmed.slice(0, eqIdx).trim();
@@ -67,7 +62,7 @@ export function parseDotEnv(content: string): Record<string, string> {
           }
           blockLines.push(line);
         }
-        val = blockLines.join('\n').trim();
+        val = blockLines.join("\n").trim();
       }
     } else {
       val = rawVal.trim();
@@ -89,7 +84,7 @@ export function parseDotEnv(content: string): Record<string, string> {
 export function loadDotEnv(filePath: string): boolean {
   try {
     if (fs.existsSync(filePath)) {
-      const content = fs.readFileSync(filePath, 'utf-8');
+      const content = fs.readFileSync(filePath, "utf-8");
       const parsed = parseDotEnv(content);
       for (const [key, val] of Object.entries(parsed)) {
         if (!(key in process.env)) {
@@ -121,20 +116,20 @@ export function loadEnvFiles(rootDir: string = process.cwd()): string[] {
 
   const candidatePaths = [
     // 1. Current working directory (explicit operator overrides)
-    path.join(rootDir, '.dev.vars'),
-    path.join(rootDir, '.env'),
+    path.join(rootDir, ".dev.vars"),
+    path.join(rootDir, ".env"),
 
     // 2. Standard system configuration file (/etc/dns-worker/.env on Linux)
     getDefaultConfigFilePath(),
 
     // 3. Linux standard system paths & compatibility fallbacks
-    process.platform === 'linux' ? '/etc/dns-worker/.env' : null,
-    process.platform === 'linux' ? '/etc/default/dns-worker' : null,
-    process.platform === 'linux' ? path.join(getDefaultDataDir(), '.env') : null,
+    process.platform === "linux" ? "/etc/dns-worker/.env" : null,
+    process.platform === "linux" ? "/etc/default/dns-worker" : null,
+    process.platform === "linux" ? path.join(getDefaultDataDir(), ".env") : null,
 
     // 4. Fallback Serverfull template files
-    path.join(rootDir, '.env.serverfull'),
-    path.join(getPackageRoot(), '.env.serverfull')
+    path.join(rootDir, ".env.serverfull"),
+    path.join(getPackageRoot(), ".env.serverfull"),
   ].filter((p): p is string => Boolean(p));
 
   const uniquePaths = Array.from(new Set(candidatePaths));
@@ -144,7 +139,7 @@ export function loadEnvFiles(rootDir: string = process.cwd()): string[] {
     }
 
     const fileName = path.basename(filePath);
-    if (fileName !== '.env.serverfull' && fileName !== '.dev.vars') {
+    if (fileName !== ".env.serverfull" && fileName !== ".dev.vars") {
       syncMissingEnvFields(filePath);
     }
 
@@ -155,10 +150,9 @@ export function loadEnvFiles(rootDir: string = process.cwd()): string[] {
   }
 
   // Silently apply any active template defaults in-memory (e.g. if active file was .dev.vars or :ro mount)
-  const fallbackTemplate = [
-    path.join(rootDir, '.env.serverfull'),
-    path.join(getPackageRoot(), '.env.serverfull')
-  ].find((templatePath) => !loadedEnvFiles.includes(templatePath) && fs.existsSync(templatePath));
+  const fallbackTemplate = [path.join(rootDir, ".env.serverfull"), path.join(getPackageRoot(), ".env.serverfull")].find(
+    (templatePath) => !loadedEnvFiles.includes(templatePath) && fs.existsSync(templatePath),
+  );
 
   if (fallbackTemplate) {
     loadDotEnv(fallbackTemplate);

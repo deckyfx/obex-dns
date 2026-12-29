@@ -15,7 +15,7 @@ async function runTests() {
     const response = buildResponseMulti(query, [
       { name: "example.com", type: "A", value: "93.184.216.34", ttl: 300 },
       { name: "example.com", type: "AAAA", value: "2606:2800:220:1:248:1893:25c8:1946", ttl: 300 },
-      { name: "example.com", type: "TXT", value: "v=spf1 -all", ttl: 300 }
+      { name: "example.com", type: "TXT", value: "v=spf1 -all", ttl: 300 },
     ]);
 
     const answers = parseDNSAnswer(response);
@@ -30,9 +30,7 @@ async function runTests() {
   console.log("\n2. Testing truncated A record (RDATA cut short)...");
   {
     const query = buildDNSQuery("example.com", "A");
-    const validResponse = buildResponseMulti(query, [
-      { name: "example.com", type: "A", value: "1.2.3.4", ttl: 60 }
-    ]);
+    const validResponse = buildResponseMulti(query, [{ name: "example.com", type: "A", value: "1.2.3.4", ttl: 60 }]);
 
     // Cut off the last 2 bytes of the IPv4 address
     const truncatedResponse = validResponse.subarray(0, validResponse.length - 2);
@@ -51,7 +49,7 @@ async function runTests() {
     const query = buildDNSQuery("example.com", "A");
     const validResponse = buildResponseMulti(query, [
       { name: "example.com", type: "A", value: "1.1.1.1", ttl: 60 },
-      { name: "example.com", type: "A", value: "2.2.2.2", ttl: 60 }
+      { name: "example.com", type: "A", value: "2.2.2.2", ttl: 60 },
     ]);
 
     // Truncate the second record's RDATA
@@ -67,9 +65,7 @@ async function runTests() {
   console.log("\n4. Testing truncated RR fixed header (less than 10 bytes)...");
   {
     const query = buildDNSQuery("example.com", "A");
-    const validResponse = buildResponseMulti(query, [
-      { name: "example.com", type: "A", value: "8.8.8.8", ttl: 60 }
-    ]);
+    const validResponse = buildResponseMulti(query, [{ name: "example.com", type: "A", value: "8.8.8.8", ttl: 60 }]);
 
     // Cut off so that only partial RR header remains
     // Full RR is name (2B pointer) + 10B header + 4B rdata = 16B
@@ -98,7 +94,7 @@ async function runTests() {
   {
     const query = buildDNSQuery("example.com", "AAAA");
     const validResponse = buildResponseMulti(query, [
-      { name: "example.com", type: "AAAA", value: "2001:db8::1", ttl: 60 }
+      { name: "example.com", type: "AAAA", value: "2001:db8::1", ttl: 60 },
     ]);
 
     // Cut off last 8 bytes of the 16-byte IPv6 address
@@ -113,9 +109,7 @@ async function runTests() {
   console.log("\n7. Testing malformed TXT record (chunk length > rdLength)...");
   {
     const query = buildDNSQuery("example.com", "TXT");
-    const validResponse = buildResponseMulti(query, [
-      { name: "example.com", type: "TXT", value: "hello", ttl: 60 }
-    ]);
+    const validResponse = buildResponseMulti(query, [{ name: "example.com", type: "TXT", value: "hello", ttl: 60 }]);
 
     // In validResponse, find the TXT rdata where the string length byte is
     // Corrupt the length byte to 250 (exceeding the actual rdLength of 6)
@@ -137,13 +131,20 @@ async function runTests() {
     const response = new Uint8Array(query.length + 14);
     response.set(query);
     response[2] |= 0x80; // QR=1
-    response[7] = 1;     // ANCOUNT=1
+    response[7] = 1; // ANCOUNT=1
     let offset = query.length;
-    response[offset++] = 0xc0; response[offset++] = 0x0c; // Name pointer
-    response[offset++] = 0x00; response[offset++] = 0x41; // TYPE HTTPS (65)
-    response[offset++] = 0x00; response[offset++] = 0x01; // CLASS IN
-    response[offset++] = 0x00; response[offset++] = 0x00; response[offset++] = 0x00; response[offset++] = 0x3c; // TTL 60
-    response[offset++] = 0x00; response[offset++] = 0x01; // rdLength = 1 (too short for priority 2B)
+    response[offset++] = 0xc0;
+    response[offset++] = 0x0c; // Name pointer
+    response[offset++] = 0x00;
+    response[offset++] = 0x41; // TYPE HTTPS (65)
+    response[offset++] = 0x00;
+    response[offset++] = 0x01; // CLASS IN
+    response[offset++] = 0x00;
+    response[offset++] = 0x00;
+    response[offset++] = 0x00;
+    response[offset++] = 0x3c; // TTL 60
+    response[offset++] = 0x00;
+    response[offset++] = 0x01; // rdLength = 1 (too short for priority 2B)
     response[offset++] = 0xaa; // 1 byte payload
 
     const answers = parseDNSAnswer(response);
@@ -159,7 +160,11 @@ async function runTests() {
     // Cut off query mid-name so that length label declares 7 bytes but only 3 remain
     const truncated = fullQuery.subarray(0, 16);
     const parsed = parseDNSQueryFromRaw(truncated);
-    assert.strictEqual(parsed, null, "Truncated DNS query should return null instead of treating corrupt bytes as QTYPE");
+    assert.strictEqual(
+      parsed,
+      null,
+      "Truncated DNS query should return null instead of treating corrupt bytes as QTYPE",
+    );
     console.log("  Passed: Truncated query safely returned null.");
   }
 
@@ -168,11 +173,15 @@ async function runTests() {
   {
     const loopPacket = new Uint8Array(20);
     // Header (12 bytes)
-    loopPacket[0] = 0x12; loopPacket[1] = 0x34; // ID
+    loopPacket[0] = 0x12;
+    loopPacket[1] = 0x34; // ID
     // Offset 12: Pointer pointing back to offset 12 (0xc0, 0x0c)
-    loopPacket[12] = 0xc0; loopPacket[13] = 0x0c;
-    loopPacket[14] = 0x00; loopPacket[15] = 0x01; // QTYPE A
-    loopPacket[16] = 0x00; loopPacket[17] = 0x01; // QCLASS IN
+    loopPacket[12] = 0xc0;
+    loopPacket[13] = 0x0c;
+    loopPacket[14] = 0x00;
+    loopPacket[15] = 0x01; // QTYPE A
+    loopPacket[16] = 0x00;
+    loopPacket[17] = 0x01; // QCLASS IN
     const parsed = parseDNSQueryFromRaw(loopPacket);
     assert.strictEqual(parsed, null, "Cyclic pointer must return null");
     console.log("  Passed: Cyclic pointer query safely detected and rejected.");
@@ -195,18 +204,18 @@ async function runTests() {
     assert.throws(
       () => BloomFilter.fromUint8Array(new Uint8Array(5)),
       /Invalid bloom filter buffer: header too short/,
-      "Must reject buffer < 8 bytes"
+      "Must reject buffer < 8 bytes",
     );
 
     // Truncated bit array (declares large size but buffer has only header)
     const truncatedBuf = new Uint8Array(12);
     const view = new DataView(truncatedBuf.buffer);
     view.setUint32(0, 100000, true); // size = 100,000 bits (~3125 words = 12,500 bytes)
-    view.setUint32(4, 7, true);      // hashes = 7
+    view.setUint32(4, 7, true); // hashes = 7
     assert.throws(
       () => BloomFilter.fromUint8Array(truncatedBuf),
       /Invalid bloom filter buffer: bit array truncated/,
-      "Must reject truncated bit array to prevent silent fail-open"
+      "Must reject truncated bit array to prevent silent fail-open",
     );
     console.log("  Passed: Bloom filter buffer boundary checks throw expected errors.");
   }
@@ -215,16 +224,22 @@ async function runTests() {
   console.log("\n13. Testing rebuildEchWithFronting with truncated ECH payload...");
   {
     // Pass truncated base64 ECH data (e.g. truncated mid-length)
-    const invalidBase64 = Buffer.from([0x00, 0x10, 0xfe, 0x0d, 0x00, 0x01, 0x01, 0x00, 0x20, 0x00, 0x05]).toString("base64");
+    const invalidBase64 = Buffer.from([0x00, 0x10, 0xfe, 0x0d, 0x00, 0x01, 0x01, 0x00, 0x20, 0x00, 0x05]).toString(
+      "base64",
+    );
     const result = rebuildEchWithFronting(invalidBase64, "fronting.example.com");
-    assert.strictEqual(result, invalidBase64, "Truncated ECH config should safely return input fallback without throwing");
+    assert.strictEqual(
+      result,
+      invalidBase64,
+      "Truncated ECH config should safely return input fallback without throwing",
+    );
     console.log("  Passed: Truncated ECH payload safely handled with fallback.");
   }
 
   console.log("\n>>> [TEST] All DNS Decoder Boundary & Truncation tests passed successfully!\n");
 }
 
-runTests().catch(err => {
+runTests().catch((err) => {
   console.error(">>> [TEST ERROR]", err);
   process.exit(1);
 });

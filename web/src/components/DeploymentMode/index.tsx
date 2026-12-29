@@ -44,19 +44,18 @@ export const DeploymentModeBadge: React.FC<DeploymentModeBadgeProps> = ({
         "inline-flex items-center gap-1.5 font-medium rounded-full transition-colors select-none",
         isSmall ? "px-2 py-0.5 text-[11px]" : "px-3 py-1 text-xs",
         badgeStyle,
-        className
+        className,
       )}
       title={badgeTitle}
     >
-      {showIcon && (
-        isDemoMode ? (
+      {showIcon &&
+        (isDemoMode ? (
           <FlaskConical size={isSmall ? 12 : 14} className="shrink-0 opacity-75" />
         ) : isServerfull ? (
           <Server size={isSmall ? 12 : 14} className="shrink-0 opacity-75" />
         ) : (
           <Cloud size={isSmall ? 12 : 14} className="shrink-0 opacity-75" />
-        )
-      )}
+        ))}
       <span>{badgeLabel}</span>
     </div>
   );

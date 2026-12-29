@@ -22,9 +22,7 @@ export function useLogFilters(profileId: string) {
   const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
-    getProfileAccessPoints(profileId)
-      .then(setAccessPoints)
-      .catch(console.error);
+    getProfileAccessPoints(profileId).then(setAccessPoints).catch(console.error);
   }, [profileId]);
 
   // Reset ISP filter atomically with destination country change so useLogsFetcher fires once instead of twice

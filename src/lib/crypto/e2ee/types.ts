@@ -11,7 +11,7 @@ export interface EncryptedPayload {
 
 /** Minimal compact payload for periodic envelope encryption (no redundant version field) */
 export interface CompactEncryptedLogPayload {
-  iv: string;         // Base64 (12-byte AES-GCM IV)
+  iv: string; // Base64 (12-byte AES-GCM IV)
   ciphertext: string; // Base64 (AES-256-GCM ciphertext + 16-byte tag)
 }
 
@@ -19,8 +19,8 @@ export type PqcAlgorithm = "ML-KEM-1024" | "P256-MLKEM768";
 
 export interface PqcKeyPair {
   alg?: PqcAlgorithm;
-  publicKeyBase64: string;  // 1,568 bytes (ML-KEM-1024) or 1,249 bytes (P256-MLKEM768) Base64
-  secretKeyBase64: string;  // 64-byte seed (ML-KEM-1024) or 32-byte seed (P256-MLKEM768) Base64
+  publicKeyBase64: string; // 1,568 bytes (ML-KEM-1024) or 1,249 bytes (P256-MLKEM768) Base64
+  secretKeyBase64: string; // 64-byte seed (ML-KEM-1024) or 32-byte seed (P256-MLKEM768) Base64
 }
 
 export interface PqcProfilePublicKey {

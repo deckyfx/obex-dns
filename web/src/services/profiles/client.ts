@@ -12,7 +12,7 @@ export interface ProfileFetchOptions {
 export async function profileFetch(
   input: RequestInfo | URL,
   init?: RequestInit,
-  redirectOn404: boolean = true
+  redirectOn404: boolean = true,
 ): Promise<Response> {
   const res = await fetch(input, init);
   if (res.status === 404 && redirectOn404) {

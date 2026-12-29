@@ -37,7 +37,7 @@ function advanceHash2(seed: number, charByte: number): number {
 
 /**
  * BloomFilter.ts - 高性能布隆过滤器实现
- * 
+ *
  * 针对 P = 10^-6 精度场景进行高度优化。
  * 在该精度下，对于每个元素，k ≈ 20 (哈希函数数量)。
  * 优化重点：
@@ -60,11 +60,8 @@ export class BloomFilter {
   /** Independent second 32-bit hash stream seed for true 64-bit Kirsch-Mitzenmacher double hashing */
   private static readonly HASH2_PRIME = 2246822507;
   private static readonly HASH2_SEED_0 = 3266489909;
-  private static readonly HASH2_SEED_PIPE_PIPE = advanceHash2(
-    advanceHash2(BloomFilter.HASH2_SEED_0, 124),
-    124
-  );
-  
+  private static readonly HASH2_SEED_PIPE_PIPE = advanceHash2(advanceHash2(BloomFilter.HASH2_SEED_0, 124), 124);
+
   // 预分配 TextEncoder 以避免重复创建开销 (Isolate 全局)
   private static readonly encoder = new TextEncoder();
 
@@ -78,7 +75,7 @@ export class BloomFilter {
     this.size = size >>> 0;
     this.hashes = hashes >>> 0;
     // 计算需要的 32位字 (words) 的数量
-    const words = ((this.size + 31) >>> 5);
+    const words = (this.size + 31) >>> 5;
     this.bitArray = bitArray || new Uint32Array(words);
   }
 
@@ -90,13 +87,10 @@ export class BloomFilter {
    * @param errorRate - Target false-positive rate (p), defaults to 0.001.
    * @returns Optimal bit length (`size`) and hash function count (`hashes`).
    */
-  static computeDimensions(
-    expectedItems: number,
-    errorRate: number = 0.001
-  ): { size: number; hashes: number } {
+  static computeDimensions(expectedItems: number, errorRate: number = 0.001): { size: number; hashes: number } {
     const n = Math.max(expectedItems, 100);
     const p = errorRate;
-    const size = Math.ceil(-(n * Math.log(p)) / (Math.log(2) ** 2)) >>> 0;
+    const size = Math.ceil(-(n * Math.log(p)) / Math.log(2) ** 2) >>> 0;
     const hashes = Math.round((size / n) * Math.log(2)) >>> 0;
     return { size, hashes };
   }
@@ -151,7 +145,7 @@ export class BloomFilter {
     element: string,
     seed1: number,
     seed2: number,
-    prefixLen: number
+    prefixLen: number,
   ): [number, number] {
     let h1 = seed1;
     let h2 = seed2;
@@ -177,12 +171,7 @@ export class BloomFilter {
    * @returns Tuple `[h1, h2]` with odd non-zero `h2`.
    */
   static hashPair(element: string): [number, number] {
-    return BloomFilter.computeHashPairWithSeed(
-      element,
-      BloomFilter.FNV_SEED_0,
-      BloomFilter.HASH2_SEED_0,
-      0
-    );
+    return BloomFilter.computeHashPairWithSeed(element, BloomFilter.FNV_SEED_0, BloomFilter.HASH2_SEED_0, 0);
   }
 
   /**
@@ -197,7 +186,7 @@ export class BloomFilter {
       domain,
       BloomFilter.FNV_SEED_PIPE_PIPE,
       BloomFilter.HASH2_SEED_PIPE_PIPE,
-      2
+      2,
     );
   }
 
@@ -354,13 +343,13 @@ export class BloomFilter {
 
     const res = new Uint8Array(BLMZ_HEADER_SIZE + payload.length);
     const view = new DataView(res.buffer);
-    view.setUint32(0, BLMZ_MAGIC, true);              // 4字节魔数 'BLMZ'
-    view.setUint8(4, BLMZ_FORMAT_VERSION);            // 1字节版本 (v2: independent 64-bit double hash)
-    view.setUint8(5, isCompressed ? 1 : 0);           // 1字节标志位 (bit 0: isCompressed)
-    view.setUint16(6, 0, true);                       // 2字节保留字段 (对齐4字节边界)
-    view.setUint32(8, this.size, true);               // 4字节 size (bits)
-    view.setUint32(12, this.hashes, true);            // 4字节 hashes (k)
-    view.setUint32(16, this.bitArray.length, true);   // 4字节 expected words count
+    view.setUint32(0, BLMZ_MAGIC, true); // 4字节魔数 'BLMZ'
+    view.setUint8(4, BLMZ_FORMAT_VERSION); // 1字节版本 (v2: independent 64-bit double hash)
+    view.setUint8(5, isCompressed ? 1 : 0); // 1字节标志位 (bit 0: isCompressed)
+    view.setUint16(6, 0, true); // 2字节保留字段 (对齐4字节边界)
+    view.setUint32(8, this.size, true); // 4字节 size (bits)
+    view.setUint32(12, this.hashes, true); // 4字节 hashes (k)
+    view.setUint32(16, this.bitArray.length, true); // 4字节 expected words count
 
     res.set(payload, BLMZ_HEADER_SIZE);
     return res;
@@ -413,7 +402,7 @@ export class BloomFilter {
         const actualWords = rawBytes.byteLength >> 2;
         if (actualWords < expectedWords) {
           throw new Error(
-            `Invalid bloom filter payload: bit array truncated (expected ${expectedWords} words, got ${actualWords})`
+            `Invalid bloom filter payload: bit array truncated (expected ${expectedWords} words, got ${actualWords})`,
           );
         }
 
@@ -446,7 +435,7 @@ export class BloomFilter {
 
     if (actualWords < expectedWords) {
       throw new Error(
-        `Invalid bloom filter buffer: bit array truncated (expected ${expectedWords} words, got ${actualWords})`
+        `Invalid bloom filter buffer: bit array truncated (expected ${expectedWords} words, got ${actualWords})`,
       );
     }
 
@@ -509,7 +498,7 @@ export class BloomFilter {
    */
   dump(): { size: number; hashes: number; data: string } {
     const bytes = new Uint8Array(this.bitArray.buffer, this.bitArray.byteOffset, this.bitArray.byteLength);
-    let binary = '';
+    let binary = "";
     const len = bytes.byteLength;
     const chunk = 0x8000;
     for (let i = 0; i < len; i += chunk) {

@@ -16,7 +16,7 @@ interface RollupItem {
   count: number;
 }
 
-function accumulateRollup(map: Map<string, RollupItem>, item: Omit<RollupItem, 'count'>): void {
+function accumulateRollup(map: Map<string, RollupItem>, item: Omit<RollupItem, "count">): void {
   const mapKey = `${item.profileId}|${item.metricType}|${item.hourTimestamp}|${item.key}|${item.subKey}|${item.accessPointId}`;
   const existing = map.get(mapKey);
   if (existing) {
@@ -27,16 +27,16 @@ function accumulateRollup(map: Map<string, RollupItem>, item: Omit<RollupItem, '
 }
 
 function extractDestFields(log: ResolutionLog): { destCode: string; destCountry: string; destIsp: string } {
-  let destCode = log.dest_country_code || '';
-  let destCountry = log.dest_country || '';
-  let destIsp = log.dest_isp || '';
+  let destCode = log.dest_country_code || "";
+  let destCountry = log.dest_country || "";
+  let destIsp = log.dest_isp || "";
 
-  if ((!destCode || !destCountry || !destIsp) && log.dest_geoip && log.dest_geoip.startsWith('{')) {
+  if ((!destCode || !destCountry || !destIsp) && log.dest_geoip && log.dest_geoip.startsWith("{")) {
     try {
       const parsed = JSON.parse(log.dest_geoip);
-      if (!destCode) destCode = parsed.country_code || '';
-      if (!destCountry) destCountry = parsed.country || '';
-      if (!destIsp) destIsp = parsed.isp || parsed.org || '';
+      if (!destCode) destCode = parsed.country_code || "";
+      if (!destCountry) destCountry = parsed.country || "";
+      if (!destIsp) destIsp = parsed.isp || parsed.org || "";
     } catch {}
   }
 
@@ -54,9 +54,9 @@ export async function buildMicroBatchRollupStatements(
     redactedProfiles?: Set<string>;
     encryptRollup?: (
       profileId: string,
-      payload: { metricType: string; key: string; subKey: string }
+      payload: { metricType: string; key: string; subKey: string },
     ) => Promise<string | null>;
-  }
+  },
 ): Promise<D1PreparedStatement[]> {
   if (!logs || logs.length === 0) return [];
 
@@ -65,27 +65,27 @@ export async function buildMicroBatchRollupStatements(
   for (const log of logs) {
     if (!log.profile_id) continue;
     const hourTimestamp = Math.floor(log.timestamp / 3600) * 3600;
-    const accessPointId = log.access_point_id || '';
+    const accessPointId = log.access_point_id || "";
 
     if (log.action) {
       accumulateRollup(map, {
         profileId: log.profile_id,
-        metricType: 'action',
+        metricType: "action",
         hourTimestamp,
         key: log.action,
-        subKey: '',
-        accessPointId
+        subKey: "",
+        accessPointId,
       });
     }
 
-    if (log.client_ip && log.client_ip !== '[Encrypted]') {
+    if (log.client_ip && log.client_ip !== "[Encrypted]") {
       accumulateRollup(map, {
         profileId: log.profile_id,
-        metricType: 'client',
+        metricType: "client",
         hourTimestamp,
         key: log.client_ip,
-        subKey: log.geo_country || '',
-        accessPointId
+        subKey: log.geo_country || "",
+        accessPointId,
       });
     }
 
@@ -94,21 +94,21 @@ export async function buildMicroBatchRollupStatements(
       const codeUpper = destCode.toUpperCase();
       accumulateRollup(map, {
         profileId: log.profile_id,
-        metricType: 'dest',
+        metricType: "dest",
         hourTimestamp,
         key: codeUpper,
         subKey: destCountry,
-        accessPointId
+        accessPointId,
       });
 
       if (destIsp) {
         accumulateRollup(map, {
           profileId: log.profile_id,
-          metricType: 'isp',
+          metricType: "isp",
           hourTimestamp,
           key: codeUpper,
           subKey: destIsp,
-          accessPointId
+          accessPointId,
         });
       }
     }
@@ -117,28 +117,31 @@ export async function buildMicroBatchRollupStatements(
   const statements: D1PreparedStatement[] = [];
   for (const item of map.values()) {
     if (
-      item.metricType !== 'action' &&
-      (options?.redactedProfiles?.has(item.profileId) ||
-        options?.encryptedProfiles?.has(item.profileId))
+      item.metricType !== "action" &&
+      (options?.redactedProfiles?.has(item.profileId) || options?.encryptedProfiles?.has(item.profileId))
     ) {
       continue;
     }
 
     statements.push(
-      db.prepare(`
+      db
+        .prepare(
+          `
         INSERT INTO hourly_rollups (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id, count)
         VALUES (?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id)
         DO UPDATE SET count = count + excluded.count
-      `).bind(
-        item.profileId,
-        item.metricType,
-        item.hourTimestamp,
-        item.key,
-        item.subKey,
-        item.accessPointId,
-        item.count
-      )
+      `,
+        )
+        .bind(
+          item.profileId,
+          item.metricType,
+          item.hourTimestamp,
+          item.key,
+          item.subKey,
+          item.accessPointId,
+          item.count,
+        ),
     );
   }
 

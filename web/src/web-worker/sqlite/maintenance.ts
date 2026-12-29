@@ -4,17 +4,8 @@
  * vacuuming, storage statistics inspection, and profile cache purging.
  */
 
-import {
-  clearEphemeralPlaintext,
-  getDatabase,
-  isCiphertextAtRestMode,
-  isOpfsStorage,
-} from './database';
-import type {
-  CleanupPayload,
-  ClearProfilePayload,
-  WorkerStorageInfo,
-} from './types';
+import { clearEphemeralPlaintext, getDatabase, isCiphertextAtRestMode, isOpfsStorage } from "./database";
+import type { CleanupPayload, ClearProfilePayload, WorkerStorageInfo } from "./types";
 
 /**
  * Enforces log retention policy by deleting rows older than retention threshold and vacuuming if necessary.
@@ -28,31 +19,31 @@ export function handleCleanup(payload: CleanupPayload): { deleted: number } {
   if (!retentionDays || retentionDays <= 0) return { deleted: 0 };
 
   const cutoff = Math.floor(Date.now() / 1000) - retentionDays * 86400;
-  const beforeCountObj = db.selectObject('SELECT count(*) as count FROM local_logs;') as { count?: number } | undefined;
+  const beforeCountObj = db.selectObject("SELECT count(*) as count FROM local_logs;") as { count?: number } | undefined;
   const beforeCount = beforeCountObj?.count ? Number(beforeCountObj.count) : 0;
 
   db.exec({
-    sql: 'DELETE FROM local_logs WHERE timestamp < ?;',
-    bind: [cutoff]
+    sql: "DELETE FROM local_logs WHERE timestamp < ?;",
+    bind: [cutoff],
   });
   try {
     db.exec({
-      sql: 'DELETE FROM mem_plain.decrypted_logs WHERE timestamp < ?;',
-      bind: [cutoff]
+      sql: "DELETE FROM mem_plain.decrypted_logs WHERE timestamp < ?;",
+      bind: [cutoff],
     });
   } catch {
     // Ignore if mem_plain is unattached
   }
 
-  const afterCountObj = db.selectObject('SELECT count(*) as count FROM local_logs;') as { count?: number } | undefined;
+  const afterCountObj = db.selectObject("SELECT count(*) as count FROM local_logs;") as { count?: number } | undefined;
   const afterCount = afterCountObj?.count ? Number(afterCountObj.count) : 0;
   const deleted = beforeCount - afterCount;
 
   if (deleted > 1000) {
     try {
-      db.exec('VACUUM;');
+      db.exec("VACUUM;");
     } catch (e: unknown) {
-      console.warn('[SQLite Worker] VACUUM skipped:', e);
+      console.warn("[SQLite Worker] VACUUM skipped:", e);
     }
   }
 
@@ -66,7 +57,7 @@ export function handleCleanup(payload: CleanupPayload): { deleted: number } {
  */
 export function handleGetStorageInfo(): WorkerStorageInfo {
   const db = getDatabase();
-  const countObj = db.selectObject('SELECT count(*) as count FROM local_logs;') as { count?: number } | undefined;
+  const countObj = db.selectObject("SELECT count(*) as count FROM local_logs;") as { count?: number } | undefined;
   const totalRows = countObj?.count ? Number(countObj.count) : 0;
 
   const profileStats: {
@@ -94,14 +85,15 @@ export function handleGetStorageInfo(): WorkerStorageInfo {
         profile_id: String(row.profile_id),
         count: Number(row.count) || 0,
         earliest: Number(row.earliest) || 0,
-        latest: Number(row.latest) || 0
+        latest: Number(row.latest) || 0,
       });
     }
   } finally {
     stmt.finalize();
   }
 
-  const memCountObj = db.selectObject('SELECT count(*) as count FROM mem_plain.decrypted_logs;') as { count?: number } | undefined;
+  const memCountObj = db.selectObject("SELECT count(*) as count FROM mem_plain.decrypted_logs;") as
+    { count?: number } | undefined;
   const ephemeralPlaintextRows = memCountObj?.count ? Number(memCountObj.count) : 0;
 
   return {
@@ -109,7 +101,7 @@ export function handleGetStorageInfo(): WorkerStorageInfo {
     isOpfs: isOpfsStorage(),
     ciphertextAtRest: isCiphertextAtRestMode(),
     ephemeralPlaintextRows,
-    profileStats
+    profileStats,
   };
 }
 
@@ -122,16 +114,16 @@ export function handleGetStorageInfo(): WorkerStorageInfo {
 export function handleClearProfile(payload: ClearProfilePayload): { success: boolean } {
   const db = getDatabase();
   db.exec({
-    sql: 'DELETE FROM local_logs WHERE profile_id = ?;',
-    bind: [payload.profileId]
+    sql: "DELETE FROM local_logs WHERE profile_id = ?;",
+    bind: [payload.profileId],
   });
   db.exec({
-    sql: 'DELETE FROM mem_plain.decrypted_logs WHERE profile_id = ?;',
-    bind: [payload.profileId]
+    sql: "DELETE FROM mem_plain.decrypted_logs WHERE profile_id = ?;",
+    bind: [payload.profileId],
   });
   db.exec({
-    sql: 'DELETE FROM sync_watermarks WHERE profile_id = ?;',
-    bind: [payload.profileId]
+    sql: "DELETE FROM sync_watermarks WHERE profile_id = ?;",
+    bind: [payload.profileId],
   });
 
   return { success: true };
@@ -144,8 +136,8 @@ export function handleClearProfile(payload: ClearProfilePayload): { success: boo
  */
 export function handleClearAll(): { success: boolean } {
   const db = getDatabase();
-  db.exec({ sql: 'DELETE FROM local_logs;' });
+  db.exec({ sql: "DELETE FROM local_logs;" });
   clearEphemeralPlaintext();
-  db.exec({ sql: 'DELETE FROM sync_watermarks;' });
+  db.exec({ sql: "DELETE FROM sync_watermarks;" });
   return { success: true };
 }

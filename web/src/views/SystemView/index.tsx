@@ -14,7 +14,7 @@ import {
   getRuntimeStatus,
   type DatabaseStatusResponse,
   type InviteCodeInfo,
-  type ServerfullRuntimeStatus
+  type ServerfullRuntimeStatus,
 } from "../../services";
 import { UserManagementCard } from "./components/UserManagementCard";
 import { DistributeFilterCard } from "./components/DistributeFilterCard";
@@ -141,10 +141,10 @@ export const SystemView: React.FC<SystemViewProps> = ({ currentUser, onSavingCha
     <div className={clsx(PAGE_CONTAINER_STANDARD, "mx-auto space-y-8", isMobile ? "p-0" : "px-8")}>
       <div className="flex justify-between items-start sm:items-end gap-3 flex-wrap sm:flex-nowrap">
         <div>
-          <h2 ref={headerTitleRef} className="bp6-heading">{t("system.title", "系统管理")}</h2>
-          <p className="bp6-text-muted">
-            {t("system.subtitle", "管理账号、系统过滤列表、系统配置与数据库维护")}
-          </p>
+          <h2 ref={headerTitleRef} className="bp6-heading">
+            {t("system.title", "系统管理")}
+          </h2>
+          <p className="bp6-text-muted">{t("system.subtitle", "管理账号、系统过滤列表、系统配置与数据库维护")}</p>
         </div>
         <div className="flex items-center justify-end gap-2 flex-wrap shrink-0 w-full sm:w-auto">
           <DeploymentModeBadge />
@@ -159,9 +159,7 @@ export const SystemView: React.FC<SystemViewProps> = ({ currentUser, onSavingCha
             <AlertTriangle className="w-4 h-4 shrink-0" />
             <span>{t("account.jwtSecretWarningTitle")}</span>
           </H5>
-          <div className="text-sm leading-relaxed mt-1">
-            {t("account.jwtSecretWarningDesc")}
-          </div>
+          <div className="text-sm leading-relaxed mt-1">{t("account.jwtSecretWarningDesc")}</div>
         </Callout>
       )}
 
@@ -184,10 +182,7 @@ export const SystemView: React.FC<SystemViewProps> = ({ currentUser, onSavingCha
 
       {/* Admin: System Filter Lists (Admin) */}
       <div className="space-y-4">
-        <DistributeFilterCard
-          onSavingChange={onSavingChange}
-          toasterRef={toasterRef}
-        />
+        <DistributeFilterCard onSavingChange={onSavingChange} toasterRef={toasterRef} />
       </div>
 
       {/* Admin: System Settings */}
@@ -203,21 +198,13 @@ export const SystemView: React.FC<SystemViewProps> = ({ currentUser, onSavingCha
 
       {/* Admin: Database Management (Shown for all database types) */}
       <div className="space-y-4">
-        <DatabaseMigrationCard
-          status={dbStatus}
-          onRefresh={fetchDbStatus}
-          toasterRef={toasterRef}
-        />
+        <DatabaseMigrationCard status={dbStatus} onRefresh={fetchDbStatus} toasterRef={toasterRef} />
       </div>
 
       {/* Admin: Serverfull Runtime & 3-Channel Release Check (Only shown in Serverfull mode) */}
       {runtimeStatus?.supported && (
         <div className="space-y-4">
-          <ServerfullRuntimeCard
-            status={runtimeStatus}
-            onRefresh={fetchRuntimeStatus}
-            toasterRef={toasterRef}
-          />
+          <ServerfullRuntimeCard status={runtimeStatus} onRefresh={fetchRuntimeStatus} toasterRef={toasterRef} />
         </div>
       )}
     </div>

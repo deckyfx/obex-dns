@@ -17,7 +17,7 @@ async function runPipelineTests(): Promise<void> {
     profile_id: "p1",
     type: "BLOCK",
     pattern: "example.com",
-    include_subdomains: 0 // Default: off
+    include_subdomains: 0, // Default: off
   };
   assert.strictEqual(DNSFilter.isMatch("example.com", exactRule), true);
   assert.strictEqual(DNSFilter.isMatch("sub.example.com", exactRule), false);
@@ -28,7 +28,7 @@ async function runPipelineTests(): Promise<void> {
     profile_id: "p1",
     type: "BLOCK",
     pattern: "example.com",
-    include_subdomains: 1 // Explicitly enabled
+    include_subdomains: 1, // Explicitly enabled
   };
   assert.strictEqual(DNSFilter.isMatch("example.com", subRule), true);
   assert.strictEqual(DNSFilter.isMatch("sub.example.com", subRule), true);
@@ -40,7 +40,7 @@ async function runPipelineTests(): Promise<void> {
     id: 3,
     profile_id: "p1",
     type: "BLOCK",
-    pattern: "||adguard-syntax.com^"
+    pattern: "||adguard-syntax.com^",
   };
   assert.strictEqual(DNSFilter.isMatch("adguard-syntax.com", adguardSyntaxRule), true);
   assert.strictEqual(DNSFilter.isMatch("sub.adguard-syntax.com", adguardSyntaxRule), true);
@@ -50,7 +50,7 @@ async function runPipelineTests(): Promise<void> {
     id: 4,
     profile_id: "p1",
     type: "BLOCK",
-    pattern: "*.wildcard.com"
+    pattern: "*.wildcard.com",
   };
   assert.strictEqual(DNSFilter.isMatch("wildcard.com", wildcardRule), true);
   assert.strictEqual(DNSFilter.isMatch("sub.wildcard.com", wildcardRule), true);
@@ -73,36 +73,46 @@ async function runPipelineTests(): Promise<void> {
     profileId: "p1",
     startTime: Date.now(),
     env: {} as any,
-    ctx: { waitUntil: () => {}, passThroughOnException: () => {} } as any
+    ctx: { waitUntil: () => {}, passThroughOnException: () => {} } as any,
   };
   const mockSettings: ProfileSettings = {
     upstream: ["https://cloudflare-dns.com/dns-query"],
     ecs: { enabled: false, use_client_ip: false },
     default_policy: "ALLOW",
-    log_retention_days: 0
+    log_retention_days: 0,
   };
   const dummyRequest = new Request("http://127.0.0.1/dns-query");
 
   // Query sub.blocked-all.com -> should match Level 1 ||blocked-all.com -> BLOCK!
   const querySubBlocked: DNSQuery = { name: "sub.blocked-all.com", type: "A", raw: new Uint8Array() };
   const resSubBlocked = await pipelineFilter.match(
-    dummyRequest, querySubBlocked, mockContext, mockSettings, [], bloom, () => {}
+    dummyRequest,
+    querySubBlocked,
+    mockContext,
+    mockSettings,
+    [],
+    bloom,
+    () => {},
   );
   assert.strictEqual(resSubBlocked?.action, "BLOCK");
   assert.strictEqual(resSubBlocked?.reason, "External List: ||blocked-all.com");
 
   // Query exact-single.com -> matches exact -> BLOCK!
   const queryExact: DNSQuery = { name: "exact-single.com", type: "A", raw: new Uint8Array() };
-  const resExact = await pipelineFilter.match(
-    dummyRequest, queryExact, mockContext, mockSettings, [], bloom, () => {}
-  );
+  const resExact = await pipelineFilter.match(dummyRequest, queryExact, mockContext, mockSettings, [], bloom, () => {});
   assert.strictEqual(resExact?.action, "BLOCK");
   assert.strictEqual(resExact?.reason, "External List: exact-single.com");
 
   // Query sub.exact-single.com -> parent is exact-single.com without || -> NOT BLOCKED!
   const querySubExact: DNSQuery = { name: "sub.exact-single.com", type: "A", raw: new Uint8Array() };
   const resSubExact = await pipelineFilter.match(
-    dummyRequest, querySubExact, mockContext, mockSettings, [], bloom, () => {}
+    dummyRequest,
+    querySubExact,
+    mockContext,
+    mockSettings,
+    [],
+    bloom,
+    () => {},
   );
   assert.strictEqual(resSubExact, null);
   console.log("   ✓ Dual-state Bloom filter successfully avoids false subdomain blocks.");
@@ -110,15 +120,11 @@ async function runPipelineTests(): Promise<void> {
   // 3. AdGuard Exceptions (@@) Overriding Bloom
   console.log("3. Testing AdGuard exception whitelist overriding Bloom...");
   const adguardPayload: AdGuardPayload = {
-    exceptions: [
-      { domain: "safe.blocked-all.com", includeSubdomains: true }
-    ],
+    exceptions: [{ domain: "safe.blocked-all.com", includeSubdomains: true }],
     rewrites: {
-      "router.local": { type: "A", value: "192.168.1.1", includeSubdomains: true }
+      "router.local": { type: "A", value: "192.168.1.1", includeSubdomains: true },
     },
-    patterns: [
-      { pattern: "^ad[0-9]+\\.track\\.com$", apexIndex: "track.com" }
-    ]
+    patterns: [{ pattern: "^ad[0-9]+\\.track\\.com$", apexIndex: "track.com" }],
   };
   const engine = new AdGuardProfileEngine(adguardPayload);
 
@@ -126,10 +132,17 @@ async function runPipelineTests(): Promise<void> {
   const queryExempted: DNSQuery = {
     name: "safe.blocked-all.com",
     type: "A",
-    raw: buildDNSQuery("safe.blocked-all.com", "A")
+    raw: buildDNSQuery("safe.blocked-all.com", "A"),
   };
   const resExempted = await pipelineFilter.match(
-    dummyRequest, queryExempted, mockContext, mockSettings, [], bloom, () => {}, engine
+    dummyRequest,
+    queryExempted,
+    mockContext,
+    mockSettings,
+    [],
+    bloom,
+    () => {},
+    engine,
   );
   // It was exempted from Bloom! It dispatched to resolver as Whitelist Exception rather than BLOCK.
   assert.ok(resExempted !== null);
@@ -142,7 +155,14 @@ async function runPipelineTests(): Promise<void> {
   console.log("4. Testing External List DNS rewrites ($dnsrewrite)...");
   const queryRewrite: DNSQuery = { name: "sub.router.local", type: "A", raw: new Uint8Array() };
   const resRewrite = await pipelineFilter.match(
-    dummyRequest, queryRewrite, mockContext, mockSettings, [], bloom, () => {}, engine
+    dummyRequest,
+    queryRewrite,
+    mockContext,
+    mockSettings,
+    [],
+    bloom,
+    () => {},
+    engine,
   );
   assert.strictEqual(resRewrite?.action, "REDIRECT");
   assert.strictEqual(resRewrite?.reason, "External List: DNS Rewrite");
@@ -152,14 +172,28 @@ async function runPipelineTests(): Promise<void> {
   console.log("5. Testing External List complex regex pattern matching...");
   const queryPatternHit: DNSQuery = { name: "ad123.track.com", type: "A", raw: new Uint8Array() };
   const resPatternHit = await pipelineFilter.match(
-    dummyRequest, queryPatternHit, mockContext, mockSettings, [], bloom, () => {}, engine
+    dummyRequest,
+    queryPatternHit,
+    mockContext,
+    mockSettings,
+    [],
+    bloom,
+    () => {},
+    engine,
   );
   assert.strictEqual(resPatternHit?.action, "BLOCK");
   assert.strictEqual(resPatternHit?.reason, "External List: Pattern");
 
   const queryPatternMiss: DNSQuery = { name: "good.track.com", type: "A", raw: new Uint8Array() };
   const resPatternMiss = await pipelineFilter.match(
-    dummyRequest, queryPatternMiss, mockContext, mockSettings, [], bloom, () => {}, engine
+    dummyRequest,
+    queryPatternMiss,
+    mockContext,
+    mockSettings,
+    [],
+    bloom,
+    () => {},
+    engine,
   );
   assert.strictEqual(resPatternMiss, null);
   console.log("   ✓ AdGuard regex pattern evaluation passed.");
@@ -167,16 +201,23 @@ async function runPipelineTests(): Promise<void> {
   // 6. AdGuard Detail Inspection (findException, findPattern, findRewrite)
   console.log("6. Testing AdGuard detail inspection methods (findException, findPattern, findRewrite)...");
   const inspectionPayload: AdGuardPayload = {
-    exceptions: [
-      { domain: "microsoft.com", includeSubdomains: true, raw: "@@||microsoft.com^" }
-    ],
+    exceptions: [{ domain: "microsoft.com", includeSubdomains: true, raw: "@@||microsoft.com^" }],
     rewrites: {
-      "router.local": { type: "A", value: "192.168.1.1", includeSubdomains: true, raw: "||router.local^$dnsrewrite=192.168.1.1" }
+      "router.local": {
+        type: "A",
+        value: "192.168.1.1",
+        includeSubdomains: true,
+        raw: "||router.local^$dnsrewrite=192.168.1.1",
+      },
     },
     patterns: [
       { pattern: "^(?:.*\\.)?gostats\\..*$", raw: "||gostats.*^" },
-      { pattern: "^(?:.*\\.)?.*\\-analytics.*\\.huami\\.com$", apexIndex: "huami.com", raw: "||*-analytics*.huami.com^" }
-    ]
+      {
+        pattern: "^(?:.*\\.)?.*\\-analytics.*\\.huami\\.com$",
+        apexIndex: "huami.com",
+        raw: "||*-analytics*.huami.com^",
+      },
+    ],
   };
   const inspectEngine = new AdGuardProfileEngine(inspectionPayload);
 

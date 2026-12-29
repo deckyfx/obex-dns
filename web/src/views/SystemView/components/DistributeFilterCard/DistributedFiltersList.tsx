@@ -41,16 +41,10 @@ export const DistributedFiltersList: React.FC<DistributedFiltersListProps> = ({
           </Tag>
         )}
       </div>
-      <p className="text-xs text-gray-500 dark:text-gray-400">
-        {t(
-          "admin.distributeFilter.activeDistributedDesc"
-        )}
-      </p>
+      <p className="text-xs text-gray-500 dark:text-gray-400">{t("admin.distributeFilter.activeDistributedDesc")}</p>
 
       {loadingDistributed ? (
-        <div className="text-xs text-gray-400 py-3 text-center">
-          {t("common.loading")}
-        </div>
+        <div className="text-xs text-gray-400 py-3 text-center">{t("common.loading")}</div>
       ) : distributed.length === 0 ? (
         <div className="text-xs text-gray-400 dark:text-gray-500 py-4 px-3 bg-gray-50 dark:bg-gray-800/50 rounded-lg text-center border border-dashed border-gray-200 dark:border-gray-700">
           {t("admin.distributeFilter.noDistributedFilters")}
@@ -63,7 +57,10 @@ export const DistributedFiltersList: React.FC<DistributedFiltersListProps> = ({
               className="p-3 bg-white dark:bg-gray-900 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm"
             >
               <div className="min-w-0 flex-1">
-                <div className="font-mono text-xs text-gray-800 dark:text-gray-200 truncate select-all" title={item.url}>
+                <div
+                  className="font-mono text-xs text-gray-800 dark:text-gray-200 truncate select-all"
+                  title={item.url}
+                >
                   {item.url}
                 </div>
               </div>
@@ -77,9 +74,7 @@ export const DistributedFiltersList: React.FC<DistributedFiltersListProps> = ({
                   content={
                     <div className="p-3 space-y-3 max-w-xs">
                       <p className="text-xs font-semibold leading-relaxed m-0 text-gray-800 dark:text-gray-200">
-                        {t(
-                          "admin.distributeFilter.revokeConfirm"
-                        )}
+                        {t("admin.distributeFilter.revokeConfirm")}
                       </p>
                       <div className="flex justify-end gap-2">
                         <Button

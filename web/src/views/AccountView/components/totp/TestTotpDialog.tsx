@@ -1,12 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import {
-  Dialog,
-  Button,
-  Intent,
-  Callout,
-  FormGroup,
-  InputGroup
-} from "@blueprintjs/core";
+import { Dialog, Button, Intent, Callout, FormGroup, InputGroup } from "@blueprintjs/core";
 import { KeyRound, CheckCircle2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { testTotp } from "../../../../services";
@@ -20,10 +13,7 @@ export interface TestTotpDialogProps {
  * Modal dialog for verifying that the user's configured authenticator app
  * is working properly and generating valid 6-digit TOTP codes.
  */
-export const TestTotpDialog: React.FC<TestTotpDialogProps> = ({
-  isOpen,
-  onClose
-}) => {
+export const TestTotpDialog: React.FC<TestTotpDialogProps> = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
   const [token, setToken] = useState<string>("");
   const [loading, setLoading] = useState<boolean>(false);
@@ -99,7 +89,7 @@ export const TestTotpDialog: React.FC<TestTotpDialogProps> = ({
         <p className="text-sm text-gray-600 dark:text-gray-400">
           {t(
             "account.totp.testDesc",
-            "Enter the 6-digit verification code from your authenticator app to verify that it is generating valid codes."
+            "Enter the 6-digit verification code from your authenticator app to verify that it is generating valid codes.",
           )}
         </p>
 
@@ -110,18 +100,14 @@ export const TestTotpDialog: React.FC<TestTotpDialogProps> = ({
               <span>
                 {t(
                   "account.totp.testSuccess",
-                  "Verification successful! Your authenticator app is configured properly."
+                  "Verification successful! Your authenticator app is configured properly.",
                 )}
               </span>
             </div>
           </Callout>
         )}
 
-        {error && (
-          <Callout intent={Intent.DANGER}>
-            {error}
-          </Callout>
-        )}
+        {error && <Callout intent={Intent.DANGER}>{error}</Callout>}
 
         <form
           onSubmit={(e) => {
@@ -130,10 +116,7 @@ export const TestTotpDialog: React.FC<TestTotpDialogProps> = ({
           }}
           className="space-y-4"
         >
-          <FormGroup
-            label={t("account.totp.verificationCode", "6-Digit Verification Code")}
-            labelFor="test-totp-input"
-          >
+          <FormGroup label={t("account.totp.verificationCode", "6-Digit Verification Code")} labelFor="test-totp-input">
             <InputGroup
               id="test-totp-input"
               inputRef={inputRef}
@@ -152,10 +135,7 @@ export const TestTotpDialog: React.FC<TestTotpDialogProps> = ({
           </FormGroup>
 
           <div className="flex justify-end gap-2">
-            <Button
-              text={success ? t("common.close", "Close") : t("common.cancel", "Cancel")}
-              onClick={onClose}
-            />
+            <Button text={success ? t("common.close", "Close") : t("common.cancel", "Cancel")} onClick={onClose} />
             {!success && (
               <Button
                 intent={Intent.PRIMARY}

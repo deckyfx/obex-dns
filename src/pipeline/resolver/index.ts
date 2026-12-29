@@ -7,7 +7,7 @@ import {
   parseEdns0,
   rewriteDNSPacketTTL,
   upsertEdns0Opt,
-  type DnssecValidationStatus
+  type DnssecValidationStatus,
 } from "../../utils/dns";
 import { isSafeUrl } from "../../utils/validator";
 import { isForcePqcEnabled } from "../../utils/tlsConfig";
@@ -16,7 +16,7 @@ import {
   fetchFromUpstream,
   resolveUpstreamEndpoint,
   resolveNormalizedUpstreamProtocol,
-  UpstreamEndpointInfo
+  UpstreamEndpointInfo,
 } from "./transport";
 import { validateDnsResponseDnssec } from "./dnssec";
 import { applyEcs } from "./ecs";
@@ -66,10 +66,9 @@ export const pipelineResolver = {
     settings: ProfileSettings,
     action: "PASS",
     reason?: string,
-    track?: (name: string) => void
+    track?: (name: string) => void,
   ): Promise<ResolutionResult> {
-    const rawUpstreamUrl =
-      settings.upstream[0] || getDefaultUpstreamUrl(context.env);
+    const rawUpstreamUrl = settings.upstream[0] || getDefaultUpstreamUrl(context.env);
 
     if (!isSafeUrl(rawUpstreamUrl)) {
       track?.("upstream_prepare");
@@ -81,15 +80,17 @@ export const pipelineResolver = {
         diagnostics: {
           upstream_url: rawUpstreamUrl,
           method: "BLOCKED",
-          status: 0
+          status: 0,
         },
-        latency: Date.now() - context.startTime
+        latency: Date.now() - context.startTime,
       };
     }
 
     const { queryRaw, ecs } = applyEcs(request, query, settings);
     const queryEdns = parseEdns0(query.raw);
-    const dnssecSetting = String((context.env as Record<string, unknown> | undefined)?.DNSSEC_VALIDATION ?? "").toLowerCase();
+    const dnssecSetting = String(
+      (context.env as Record<string, unknown> | undefined)?.DNSSEC_VALIDATION ?? "",
+    ).toLowerCase();
     const dnssecValidationEnabled = dnssecSetting !== "false" && dnssecSetting !== "0";
 
     let endpoint: UpstreamEndpointInfo | undefined;
@@ -98,12 +99,9 @@ export const pipelineResolver = {
     try {
       endpoint = resolveUpstreamEndpoint(rawUpstreamUrl);
       const isClassicTransport =
-        context.protocol === "Classic" ||
-        endpoint.diagMethod === "TCP" ||
-        endpoint.diagMethod === "UDP";
+        context.protocol === "Classic" || endpoint.diagMethod === "TCP" || endpoint.diagMethod === "UDP";
       const shouldUseDnssec =
-        dnssecValidationEnabled &&
-        (isClassicTransport || queryEdns.dnssecOk || queryEdns.authenticData);
+        dnssecValidationEnabled && (isClassicTransport || queryEdns.dnssecOk || queryEdns.authenticData);
 
       if (shouldUseDnssec) {
         upstreamQueryRaw = upsertEdns0Opt(queryRaw, {
@@ -113,16 +111,18 @@ export const pipelineResolver = {
       }
 
       const strictPqc = isForcePqcEnabled(context.env);
-      const transportRes = await fetchFromUpstream(endpoint, upstreamQueryRaw, () => {
-        fetchStarted = true;
-        track?.("upstream_prepare");
-      }, strictPqc);
+      const transportRes = await fetchFromUpstream(
+        endpoint,
+        upstreamQueryRaw,
+        () => {
+          fetchStarted = true;
+          track?.("upstream_prepare");
+        },
+        strictPqc,
+      );
       track?.("upstream_fetch");
 
-      const upstreamProtocol = resolveNormalizedUpstreamProtocol(
-        transportRes.diagMethod,
-        rawUpstreamUrl
-      );
+      const upstreamProtocol = resolveNormalizedUpstreamProtocol(transportRes.diagMethod, rawUpstreamUrl);
 
       let dnssecStatus: DnssecValidationStatus = "INDETERMINATE";
       let dnssecNote: string | undefined;
@@ -139,12 +139,12 @@ export const pipelineResolver = {
                 return auxRes.answer;
               },
               undefined,
-              endpoint.diagTarget
+              endpoint.diagTarget,
             ),
             new Promise<{ status: DnssecValidationStatus; reason?: string }>((resolve) => {
               validationTimer = setTimeout(
                 () => resolve({ status: "INDETERMINATE", reason: "DNSSEC validation timeout" }),
-                4000
+                4000,
               );
             }),
           ]);
@@ -193,12 +193,12 @@ export const pipelineResolver = {
                     },
                     settings,
                     context.env,
-                    context.ctx
+                    context.ctx,
                   );
                 } catch {
                   // Ignore background logging failures
                 }
-              })()
+              })(),
             );
             track?.("post_process");
             return {
@@ -231,19 +231,15 @@ export const pipelineResolver = {
         settings,
         request,
         pipelineResolver.resolve,
-        reason
+        reason,
       );
 
       const wasEchRewritten = echRes.effectiveReason === "ECH Rewritten";
       const overrideTtl = resolveTtlOverride(settings, action);
       const answerBeforePolicy =
-        overrideTtl !== undefined
-          ? rewriteDNSPacketTTL(echRes.answer, overrideTtl)
-          : echRes.answer;
+        overrideTtl !== undefined ? rewriteDNSPacketTTL(echRes.answer, overrideTtl) : echRes.answer;
 
-      const effectiveDnssecStatus: DnssecValidationStatus = wasEchRewritten
-        ? "LOCAL"
-        : dnssecStatus;
+      const effectiveDnssecStatus: DnssecValidationStatus = wasEchRewritten ? "LOCAL" : dnssecStatus;
 
       const answer = applyInboundDnssecResponsePolicy({
         queryRaw: query.raw,
@@ -258,8 +254,7 @@ export const pipelineResolver = {
           : echRes.parsedAnswers;
 
       const effectiveReason =
-        echRes.effectiveReason ||
-        (dnssecStatus === "BOGUS" && queryEdns.checkingDisabled ? dnssecNote : undefined);
+        echRes.effectiveReason || (dnssecStatus === "BOGUS" && queryEdns.checkingDisabled ? dnssecNote : undefined);
 
       const minTTL =
         overrideTtl !== undefined
@@ -280,7 +275,7 @@ export const pipelineResolver = {
         minTTL,
         rawUpstreamUrl,
         ecs,
-        upstreamProtocol
+        upstreamProtocol,
       );
 
       track?.("post_process");
@@ -298,8 +293,8 @@ export const pipelineResolver = {
             : transportRes.diagTarget,
           method: transportRes.diagMethod,
           status: 200,
-          status_text: "OK"
-        }
+          status_text: "OK",
+        },
       };
     } catch (e: unknown) {
       track?.(fetchStarted ? "upstream_fetch" : "upstream_prepare");
@@ -313,7 +308,7 @@ export const pipelineResolver = {
         ecs,
         endpoint?.diagTarget,
         endpoint?.diagMethod,
-        resolveNormalizedUpstreamProtocol(endpoint?.diagMethod, rawUpstreamUrl)
+        resolveNormalizedUpstreamProtocol(endpoint?.diagMethod, rawUpstreamUrl),
       );
     } finally {
       if (upstreamQueryRaw !== queryRaw && upstreamQueryRaw !== query.raw) {
@@ -348,7 +343,7 @@ export const pipelineResolver = {
     reason: string,
     customAnswer?: string,
     responseType?: string,
-    track?: (name: string) => void
+    track?: (name: string) => void,
   ): Promise<ResolutionResult> {
     const result = await handleBlockOrRedirect(
       request,
@@ -359,9 +354,9 @@ export const pipelineResolver = {
       reason,
       customAnswer,
       responseType,
-      pipelineResolver.resolve
+      pipelineResolver.resolve,
     );
     track?.("block_response");
     return result;
-  }
+  },
 };

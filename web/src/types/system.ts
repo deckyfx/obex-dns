@@ -2,7 +2,7 @@
  * System and deployment runtime configuration types.
  */
 
-export type DeploymentMode = 'serverfull' | 'cloudflare';
+export type DeploymentMode = "serverfull" | "cloudflare";
 
 export interface DnsWorkerConfig {
   nonce?: string;

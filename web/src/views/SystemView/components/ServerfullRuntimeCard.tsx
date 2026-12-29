@@ -1,13 +1,5 @@
 import React from "react";
-import {
-  Tag,
-  Intent,
-  Button,
-  Callout,
-  Spinner,
-  Tooltip,
-  type OverlayToaster,
-} from "@blueprintjs/core";
+import { Tag, Intent, Button, Callout, Spinner, Tooltip, type OverlayToaster } from "@blueprintjs/core";
 import { Server, RefreshCw, RotateCcw, AlertCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -29,11 +21,7 @@ export interface ServerfullRuntimeCardProps {
  * Displays Serverfull runtime details, 3-channel update status (`latest`, `alpha`, `canary`),
  * host CLI update commands, and safe graceful restart controls for administrators.
  */
-export const ServerfullRuntimeCard: React.FC<ServerfullRuntimeCardProps> = ({
-  status,
-  onRefresh,
-  toasterRef,
-}) => {
+export const ServerfullRuntimeCard: React.FC<ServerfullRuntimeCardProps> = ({ status, onRefresh, toasterRef }) => {
   const { t } = useTranslation();
   const actions = useServerfullRuntimeActions({
     status,
@@ -99,7 +87,9 @@ export const ServerfullRuntimeCard: React.FC<ServerfullRuntimeCardProps> = ({
             <Tag minimal round intent={Intent.PRIMARY} className="font-mono">
               v{status.currentVersion}
             </Tag>
-            <Tag minimal round>{status.currentChannel}</Tag>
+            <Tag minimal round>
+              {status.currentChannel}
+            </Tag>
           </span>
         }
         actions={
@@ -113,10 +103,7 @@ export const ServerfullRuntimeCard: React.FC<ServerfullRuntimeCardProps> = ({
               onClick={actions.handleCheckUpdates}
             />
             {!status.canRestart ? (
-              <Tooltip
-                content={actions.getRestartDisabledReason(status.restartReason)}
-                placement="top-end"
-              >
+              <Tooltip content={actions.getRestartDisabledReason(status.restartReason)} placement="top-end">
                 <span>{restartButton}</span>
               </Tooltip>
             ) : (
@@ -126,7 +113,6 @@ export const ServerfullRuntimeCard: React.FC<ServerfullRuntimeCardProps> = ({
         }
         bodyClassName="space-y-5"
       >
-
         {actions.restarting && (
           <Callout intent={Intent.WARNING} icon={<Spinner size={18} />}>
             <div className="text-sm font-medium">
@@ -135,7 +121,7 @@ export const ServerfullRuntimeCard: React.FC<ServerfullRuntimeCardProps> = ({
             <div className="text-xs opacity-80 mt-0.5">
               {t(
                 "system.runtime.restartingBannerDesc",
-                "期间 DNS 解析与控制台会短暂断开约 5–10 秒，恢复后将自动刷新状态。"
+                "期间 DNS 解析与控制台会短暂断开约 5–10 秒，恢复后将自动刷新状态。",
               )}
             </div>
           </Callout>
@@ -157,8 +143,7 @@ export const ServerfullRuntimeCard: React.FC<ServerfullRuntimeCardProps> = ({
               {t("system.runtime.runtimeEngine", "运行环境")}
             </span>
             <div className="font-medium mt-1 break-all">
-              {status.runtime} ({status.workersCount}{" "}
-              {status.workersCount > 1 ? "workers" : "worker"})
+              {status.runtime} ({status.workersCount} {status.workersCount > 1 ? "workers" : "worker"})
             </div>
           </div>
 

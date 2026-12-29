@@ -12,7 +12,7 @@
  */
 export function splitSqlStatements(sql: string): string[] {
   const statements: string[] = [];
-  let current = '';
+  let current = "";
   let inString: false | "'" | '"' = false;
   let inLineComment = false;
   let inBlockComment = false;
@@ -22,11 +22,11 @@ export function splitSqlStatements(sql: string): string[] {
     const nextChar = sql[i + 1];
 
     if (inLineComment) {
-      if (char === '\n') inLineComment = false;
+      if (char === "\n") inLineComment = false;
       continue;
     }
     if (inBlockComment) {
-      if (char === '*' && nextChar === '/') {
+      if (char === "*" && nextChar === "/") {
         inBlockComment = false;
         i++;
       }
@@ -46,12 +46,12 @@ export function splitSqlStatements(sql: string): string[] {
       continue;
     }
 
-    if (char === '-' && nextChar === '-') {
+    if (char === "-" && nextChar === "-") {
       inLineComment = true;
       i++;
       continue;
     }
-    if (char === '/' && nextChar === '*') {
+    if (char === "/" && nextChar === "*") {
       inBlockComment = true;
       i++;
       continue;
@@ -62,12 +62,12 @@ export function splitSqlStatements(sql: string): string[] {
       continue;
     }
 
-    if (char === ';') {
+    if (char === ";") {
       const trimmed = current.trim();
       if (trimmed) {
         statements.push(trimmed);
       }
-      current = '';
+      current = "";
       continue;
     }
 

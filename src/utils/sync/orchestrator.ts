@@ -5,15 +5,11 @@
  */
 
 export type { SyncProgress } from "./orchestrator/progress";
-export {
-  getProfileSyncProgress,
-  isProfileSyncing,
-  _resetInFlightSyncsForTesting
-} from "./orchestrator/progress";
+export { getProfileSyncProgress, isProfileSyncing, _resetInFlightSyncsForTesting } from "./orchestrator/progress";
 export { syncNextGlobalList } from "./orchestrator/globalSync";
 export {
   syncNextListForProfile,
   syncAllListsForProfile,
   syncSingleListForProfile,
-  rebuildProfileBloom
+  rebuildProfileBloom,
 } from "./orchestrator/profileSync";

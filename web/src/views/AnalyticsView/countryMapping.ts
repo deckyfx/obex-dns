@@ -248,5 +248,5 @@ export const numericToAlpha2: Record<string, string> = {
   "086": "IO",
   "096": "BN",
   "090": "SB",
-  "092": "VG"
+  "092": "VG",
 };

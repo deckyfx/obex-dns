@@ -31,13 +31,15 @@ async function verifyLegacyPin(clientPinHash: string, storedPinHash: string): Pr
     if (combined.length === 48) {
       const salt = combined.slice(0, 16);
       const storedHash = combined.slice(16);
-      
-      const saltHex = Array.from(salt).map(b => b.toString(16).padStart(2, '0')).join('');
+
+      const saltHex = Array.from(salt)
+        .map((b) => b.toString(16).padStart(2, "0"))
+        .join("");
       const msgWithSalt = new TextEncoder().encode(clientPinHash + saltHex);
-      
-      const computedHashBuffer = await crypto.subtle.digest('SHA-256', msgWithSalt);
+
+      const computedHashBuffer = await crypto.subtle.digest("SHA-256", msgWithSalt);
       const computedHash = new Uint8Array(computedHashBuffer);
-      
+
       if (computedHash.length === storedHash.length) {
         let result = 0;
         for (let i = 0; i < computedHash.length; i++) {
@@ -63,7 +65,7 @@ export async function handleSessionLockRequest(request: Request, env: Env): Prom
   const userAgent = request.headers.get("User-Agent");
 
   // 获取解锁会话的 Nonce 挑战
-  if (url.pathname === '/api/auth/unlock-session' && request.method === 'GET') {
+  if (url.pathname === "/api/auth/unlock-session" && request.method === "GET") {
     const authHeader = request.headers.get("Authorization") || "";
     let accessToken = "";
     if (authHeader.startsWith("Bearer ")) {
@@ -73,10 +75,13 @@ export async function handleSessionLockRequest(request: Request, env: Env): Prom
 
     try {
       const secret = await getOrCreateJwtSecret(env);
-      const payload = await verifyJWT<{ userId: string; role: string; sessionId: string; exp: number; purpose?: string }>(
-        accessToken,
-        secret
-      );
+      const payload = await verifyJWT<{
+        userId: string;
+        role: string;
+        sessionId: string;
+        exp: number;
+        purpose?: string;
+      }>(accessToken, secret);
       if (!payload || payload.purpose) return new Response("Unauthorized", { status: 401 });
 
       const dbUser = await userModel.getById(payload.userId);
@@ -94,22 +99,25 @@ export async function handleSessionLockRequest(request: Request, env: Env): Prom
       const cacheKey = `unlock_nonce:${payload.sessionId}`;
       await cacheUtils.set(cache, cacheKey, { nonce, isLegacy, pinVersion }, 300); // 5 minutes TTL
 
-      return new Response(JSON.stringify({
-        nonce,
-        legacy: isLegacy,
-        pinVersion,
-        userId: payload.userId,
-        username: dbUser?.username
-      }), {
-        headers: { "Content-Type": "application/json" }
-      });
+      return new Response(
+        JSON.stringify({
+          nonce,
+          legacy: isLegacy,
+          pinVersion,
+          userId: payload.userId,
+          username: dbUser?.username,
+        }),
+        {
+          headers: { "Content-Type": "application/json" },
+        },
+      );
     } catch (e) {
       return new Response("Unauthorized", { status: 401 });
     }
   }
 
   // 解锁会话
-  if (url.pathname === '/api/auth/unlock-session' && request.method === 'POST') {
+  if (url.pathname === "/api/auth/unlock-session" && request.method === "POST") {
     const authHeader = request.headers.get("Authorization") || "";
     let accessToken = "";
     if (authHeader.startsWith("Bearer ")) {
@@ -119,118 +127,138 @@ export async function handleSessionLockRequest(request: Request, env: Env): Prom
 
     try {
       const secret = await getOrCreateJwtSecret(env);
-      const payload = await verifyJWT<{ userId: string; role: string; sessionId: string; exp: number; purpose?: string }>(
-        accessToken,
-        secret
-      );
+      const payload = await verifyJWT<{
+        userId: string;
+        role: string;
+        sessionId: string;
+        exp: number;
+        purpose?: string;
+      }>(accessToken, secret);
       if (!payload || payload.purpose) return new Response("Unauthorized", { status: 401 });
 
-      const { pinHash, nonce } = await request.json() as any;
+      const { pinHash, nonce } = (await request.json()) as any;
       if (!pinHash) return new Response("Missing pinHash", { status: 400 });
       if (!nonce) return new Response("Missing nonce", { status: 400 });
 
       return withTokenLock(`unlock:${payload.sessionId}`, async () => {
-      // 验证 Session 存在
-      const sessionModel = new SessionModel(env.DB);
-      const session = await sessionModel.getSession(payload.sessionId);
-      if (!session) return new Response("Session not found", { status: 401 });
-      const nowSec = Math.floor(Date.now() / 1000);
-      const absoluteExpiresAt = getAbsoluteSessionExpiry(
-        { id: session.id, created_at: session.created_at },
-        env
-      );
-      if (nowSec >= session.expires_at || nowSec >= absoluteExpiresAt) {
-        return new Response("Session expired", { status: 401 });
-      }
-
-      // 验证用户的 PIN
-      const dbUser = await userModel.getById(payload.userId);
-      if (!dbUser || !dbUser.pin_hash) return new Response("PIN not configured", { status: 400 });
-
-      // 获取缓存的 Nonce 挑战
-      const cacheKeyNonce = `unlock_nonce:${payload.sessionId}`;
-      const cachedNonceState = await cacheUtils.get<{ nonce: string; isLegacy?: boolean; pinVersion?: number }>(cache, cacheKeyNonce);
-      if (!cachedNonceState?.nonce) {
-        return new Response("Challenge expired, please start over", { status: 400 });
-      }
-      const cachedNonce = cachedNonceState.nonce;
-      const isLegacy = !!cachedNonceState.isLegacy;
-      const pinVersion = cachedNonceState.pinVersion ?? (dbUser.pin_hash.startsWith("v2:") ? 2 : 1);
-
-      // 消费掉 nonce 防止重放
-      await cacheUtils.delete(cache, cacheKeyNonce);
-
-      // 验证客户端提交的 nonce 是否与缓存的 nonce 一致
-      if (nonce !== cachedNonce) {
-        return new Response("Invalid nonce", { status: 400 });
-      }
-
-      const cacheKey = `unlock_fail:${session.id}`;
-      const failedAttemptsState = await cacheUtils.get<{ count: number }>(cache, cacheKey);
-      const failedAttempts = failedAttemptsState?.count || 0;
-
-      const sessionHash = await generateSessionHash(session.id, payload.userId);
-
-      let isPinValid = false;
-      if (isLegacy) {
-        // 兼容原有的 Base64 PIN 逻辑
-        isPinValid = await verifyLegacyPin(pinHash, dbUser.pin_hash);
-        if (isPinValid) {
-          // 成功验证后，自动迁移存储格式
-          await userModel.updatePinHash(payload.userId, pinHash);
+        // 验证 Session 存在
+        const sessionModel = new SessionModel(env.DB);
+        const session = await sessionModel.getSession(payload.sessionId);
+        if (!session) return new Response("Session not found", { status: 401 });
+        const nowSec = Math.floor(Date.now() / 1000);
+        const absoluteExpiresAt = getAbsoluteSessionExpiry({ id: session.id, created_at: session.created_at }, env);
+        if (nowSec >= session.expires_at || nowSec >= absoluteExpiresAt) {
+          return new Response("Session expired", { status: 401 });
         }
-      } else {
-        // v2 PIN 使用零 PBKDF2 的 HMAC-SHA256 挑战响应，v1 保留 PBKDF2 兼容验证
-        const expectedChallengedHash =
-          pinVersion === 2
-            ? await hmacSha256(dbUser.pin_hash, cachedNonce)
-            : await hashChallenge(dbUser.pin_hash, cachedNonce);
-        
-        // Constant-time comparison
-        if (pinHash.length === expectedChallengedHash.length) {
-          let result = 0;
-          for (let i = 0; i < pinHash.length; i++) {
-            result |= pinHash.charCodeAt(i) ^ expectedChallengedHash.charCodeAt(i);
+
+        // 验证用户的 PIN
+        const dbUser = await userModel.getById(payload.userId);
+        if (!dbUser || !dbUser.pin_hash) return new Response("PIN not configured", { status: 400 });
+
+        // 获取缓存的 Nonce 挑战
+        const cacheKeyNonce = `unlock_nonce:${payload.sessionId}`;
+        const cachedNonceState = await cacheUtils.get<{ nonce: string; isLegacy?: boolean; pinVersion?: number }>(
+          cache,
+          cacheKeyNonce,
+        );
+        if (!cachedNonceState?.nonce) {
+          return new Response("Challenge expired, please start over", { status: 400 });
+        }
+        const cachedNonce = cachedNonceState.nonce;
+        const isLegacy = !!cachedNonceState.isLegacy;
+        const pinVersion = cachedNonceState.pinVersion ?? (dbUser.pin_hash.startsWith("v2:") ? 2 : 1);
+
+        // 消费掉 nonce 防止重放
+        await cacheUtils.delete(cache, cacheKeyNonce);
+
+        // 验证客户端提交的 nonce 是否与缓存的 nonce 一致
+        if (nonce !== cachedNonce) {
+          return new Response("Invalid nonce", { status: 400 });
+        }
+
+        const cacheKey = `unlock_fail:${session.id}`;
+        const failedAttemptsState = await cacheUtils.get<{ count: number }>(cache, cacheKey);
+        const failedAttempts = failedAttemptsState?.count || 0;
+
+        const sessionHash = await generateSessionHash(session.id, payload.userId);
+
+        let isPinValid = false;
+        if (isLegacy) {
+          // 兼容原有的 Base64 PIN 逻辑
+          isPinValid = await verifyLegacyPin(pinHash, dbUser.pin_hash);
+          if (isPinValid) {
+            // 成功验证后，自动迁移存储格式
+            await userModel.updatePinHash(payload.userId, pinHash);
           }
-          isPinValid = result === 0;
-        }
-      }
+        } else {
+          // v2 PIN 使用零 PBKDF2 的 HMAC-SHA256 挑战响应，v1 保留 PBKDF2 兼容验证
+          const expectedChallengedHash =
+            pinVersion === 2
+              ? await hmacSha256(dbUser.pin_hash, cachedNonce)
+              : await hashChallenge(dbUser.pin_hash, cachedNonce);
 
-      if (!isPinValid) {
-        const nextFailedCount = failedAttempts + 1;
-        if (nextFailedCount >= 3) {
-          // 超过 3 次失败，销毁 Session 强制登出并清除进程内认证缓存
-          await sessionModel.deleteSession(session.id);
-          invalidateAuthUserCache(session.id);
-          await cacheUtils.delete(cache, cacheKey);
-          await activityLog.record(payload.userId, 'pin_verify_fail', clientIp, userAgent, { reason: 'too_many_attempts' }, sessionHash);
-          return new Response(JSON.stringify({ success: false, error: "too_many_attempts" }), {
-            status: 401,
-            headers: { "Content-Type": "application/json" }
-          });
+          // Constant-time comparison
+          if (pinHash.length === expectedChallengedHash.length) {
+            let result = 0;
+            for (let i = 0; i < pinHash.length; i++) {
+              result |= pinHash.charCodeAt(i) ^ expectedChallengedHash.charCodeAt(i);
+            }
+            isPinValid = result === 0;
+          }
         }
-        await cacheUtils.set(cache, cacheKey, { count: nextFailedCount }, 900); // 15分钟锁定追踪
-        await activityLog.record(payload.userId, 'pin_verify_fail', clientIp, userAgent, { reason: 'incorrect_pin', attempt: nextFailedCount }, sessionHash);
-        return new Response(JSON.stringify({
-          success: false,
-          error: "incorrect_pin",
-          attemptsRemaining: 3 - nextFailedCount
-        }), {
-          status: 400,
-          headers: { "Content-Type": "application/json" }
+
+        if (!isPinValid) {
+          const nextFailedCount = failedAttempts + 1;
+          if (nextFailedCount >= 3) {
+            // 超过 3 次失败，销毁 Session 强制登出并清除进程内认证缓存
+            await sessionModel.deleteSession(session.id);
+            invalidateAuthUserCache(session.id);
+            await cacheUtils.delete(cache, cacheKey);
+            await activityLog.record(
+              payload.userId,
+              "pin_verify_fail",
+              clientIp,
+              userAgent,
+              { reason: "too_many_attempts" },
+              sessionHash,
+            );
+            return new Response(JSON.stringify({ success: false, error: "too_many_attempts" }), {
+              status: 401,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+          await cacheUtils.set(cache, cacheKey, { count: nextFailedCount }, 900); // 15分钟锁定追踪
+          await activityLog.record(
+            payload.userId,
+            "pin_verify_fail",
+            clientIp,
+            userAgent,
+            { reason: "incorrect_pin", attempt: nextFailedCount },
+            sessionHash,
+          );
+          return new Response(
+            JSON.stringify({
+              success: false,
+              error: "incorrect_pin",
+              attemptsRemaining: 3 - nextFailedCount,
+            }),
+            {
+              status: 400,
+              headers: { "Content-Type": "application/json" },
+            },
+          );
+        }
+
+        // 验证成功：恢复会话状态
+        const now = Math.floor(Date.now() / 1000);
+        await sessionModel.resumeSession(session.id, now);
+        invalidateAuthUserCache(session.id);
+        await cacheUtils.delete(cache, cacheKey);
+        await activityLog.record(payload.userId, "pin_verify_success", clientIp, userAgent, undefined, sessionHash);
+
+        return new Response(JSON.stringify({ success: true }), {
+          headers: { "Content-Type": "application/json" },
         });
-      }
-
-      // 验证成功：恢复会话状态
-      const now = Math.floor(Date.now() / 1000);
-      await sessionModel.resumeSession(session.id, now);
-      invalidateAuthUserCache(session.id);
-      await cacheUtils.delete(cache, cacheKey);
-      await activityLog.record(payload.userId, 'pin_verify_success', clientIp, userAgent, undefined, sessionHash);
-
-      return new Response(JSON.stringify({ success: true }), {
-        headers: { "Content-Type": "application/json" }
-      });
       });
     } catch (e: any) {
       console.error("Unlock session error:", e);
@@ -239,7 +267,7 @@ export async function handleSessionLockRequest(request: Request, env: Env): Prom
   }
 
   // 锁定会话
-  if (url.pathname === '/api/auth/lock-session' && request.method === 'POST') {
+  if (url.pathname === "/api/auth/lock-session" && request.method === "POST") {
     const authHeader = request.headers.get("Authorization") || "";
     let accessToken = "";
     if (authHeader.startsWith("Bearer ")) {
@@ -249,20 +277,20 @@ export async function handleSessionLockRequest(request: Request, env: Env): Prom
 
     try {
       const secret = await getOrCreateJwtSecret(env);
-      const payload = await verifyJWT<{ userId: string; role: string; sessionId: string; exp: number; purpose?: string }>(
-        accessToken,
-        secret
-      );
+      const payload = await verifyJWT<{
+        userId: string;
+        role: string;
+        sessionId: string;
+        exp: number;
+        purpose?: string;
+      }>(accessToken, secret);
       if (!payload || payload.purpose) return new Response("Unauthorized", { status: 401 });
 
       const sessionModel = new SessionModel(env.DB);
       const session = await sessionModel.getSession(payload.sessionId);
       if (!session) return new Response("Session not found", { status: 401 });
       const nowSec = Math.floor(Date.now() / 1000);
-      const absoluteExpiresAt = getAbsoluteSessionExpiry(
-        { id: session.id, created_at: session.created_at },
-        env
-      );
+      const absoluteExpiresAt = getAbsoluteSessionExpiry({ id: session.id, created_at: session.created_at }, env);
       if (nowSec >= session.expires_at || nowSec >= absoluteExpiresAt) {
         return new Response("Session expired", { status: 401 });
       }
@@ -270,7 +298,7 @@ export async function handleSessionLockRequest(request: Request, env: Env): Prom
       await sessionModel.pauseSession(session.id);
       invalidateAuthUserCache(session.id);
       return new Response(JSON.stringify({ success: true }), {
-        headers: { "Content-Type": "application/json" }
+        headers: { "Content-Type": "application/json" },
       });
     } catch (e: any) {
       return new Response("Unauthorized", { status: 401 });

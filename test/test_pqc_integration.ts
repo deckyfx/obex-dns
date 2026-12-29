@@ -30,16 +30,10 @@ function fromBase64(b64: string): Uint8Array {
 async function deriveDekFromSharedSecret(
   sharedSecret: Uint8Array,
   hash: "SHA-256" | "SHA-384" = "SHA-384",
-  info: string = "obex-cnsa2-dek-v3"
+  info: string = "obex-cnsa2-dek-v3",
 ): Promise<CryptoKey> {
   const subtle = crypto.subtle;
-  const hkdfKey = await subtle.importKey(
-    "raw",
-    sharedSecret as BufferSource,
-    { name: "HKDF" },
-    false,
-    ["deriveKey"]
-  );
+  const hkdfKey = await subtle.importKey("raw", sharedSecret as BufferSource, { name: "HKDF" }, false, ["deriveKey"]);
 
   return await subtle.deriveKey(
     {
@@ -51,7 +45,7 @@ async function deriveDekFromSharedSecret(
     hkdfKey,
     { name: "AES-GCM", length: 256 },
     false,
-    ["encrypt", "decrypt"]
+    ["encrypt", "decrypt"],
   );
 }
 
@@ -63,7 +57,7 @@ async function deriveRecoveryKek(plaintextRecoveryKey: string, salt: Uint8Array)
     new TextEncoder().encode(plaintextRecoveryKey.trim().toUpperCase()),
     { name: "PBKDF2" },
     false,
-    ["deriveKey"]
+    ["deriveKey"],
   );
 
   return await subtle.deriveKey(
@@ -76,7 +70,7 @@ async function deriveRecoveryKek(plaintextRecoveryKey: string, salt: Uint8Array)
     keyMaterial,
     { name: "AES-GCM", length: 256 },
     false,
-    ["encrypt", "decrypt"]
+    ["encrypt", "decrypt"],
   );
 }
 
@@ -84,11 +78,7 @@ async function deriveRecoveryKek(plaintextRecoveryKey: string, salt: Uint8Array)
 async function encryptLogWithDek(dek: CryptoKey, sensitiveData: Record<string, unknown>): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const plaintext = new TextEncoder().encode(JSON.stringify(sensitiveData));
-  const ciphertextBuffer = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
-    dek,
-    plaintext
-  );
+  const ciphertextBuffer = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, dek, plaintext);
 
   return JSON.stringify({
     iv: toBase64(iv),
@@ -105,7 +95,7 @@ async function decryptLogWithDek(dek: CryptoKey, encryptedPayloadStr: string): P
   const decryptedBytes = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: iv as BufferSource },
     dek,
-    ciphertext as BufferSource
+    ciphertext as BufferSource,
   );
 
   return JSON.parse(new TextDecoder().decode(decryptedBytes)) as Record<string, unknown>;
@@ -135,26 +125,22 @@ async function runTestSuite(): Promise<void> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const wrapIv = crypto.getRandomValues(new Uint8Array(12));
   const kek = await deriveRecoveryKek(mockRecoveryKey, salt);
-  const wrappedSeed = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv: wrapIv },
-    kek,
-    seed
-  );
+  const wrappedSeed = await crypto.subtle.encrypt({ name: "AES-GCM", iv: wrapIv }, kek, seed);
   console.log(`    ✓ Wrapped 64B seed ciphertext: ${wrappedSeed.byteLength} bytes`);
 
   // Step 3: Key Unwrapping with Recovery Key
   console.log("\n[3] Unwrapping ML-KEM-1024 seed on client device...");
   const unwrapKek = await deriveRecoveryKek(mockRecoveryKey, salt);
   const unwrappedSeed = new Uint8Array(
-    await crypto.subtle.decrypt(
-      { name: "AES-GCM", iv: wrapIv },
-      unwrapKek,
-      wrappedSeed
-    )
+    await crypto.subtle.decrypt({ name: "AES-GCM", iv: wrapIv }, unwrapKek, wrappedSeed),
   );
   assert.deepStrictEqual(unwrappedSeed, seed, "Unwrapped 64B seed must exactly match original seed");
   const recoveredKeys = ml_kem1024.keygen(unwrappedSeed);
-  assert.deepStrictEqual(recoveredKeys.publicKey, keys.publicKey, "Deterministic keygen(seed) must reproduce identical PK");
+  assert.deepStrictEqual(
+    recoveredKeys.publicKey,
+    keys.publicKey,
+    "Deterministic keygen(seed) must reproduce identical PK",
+  );
   console.log("    ✓ Unwrapped seed & deterministic key expansion matched perfectly!");
 
   // Step 4: Hourly DEK Encapsulation by Server (DekManager)
@@ -194,11 +180,17 @@ async function runTestSuite(): Promise<void> {
   }
   const tEncryptTotal = performance.now() - tEncrypt0;
   const encryptThroughput = (1000 / tEncryptTotal) * 1000;
-  console.log(`    ✓ Encrypted 1,000 logs in ${tEncryptTotal.toFixed(2)} ms (${encryptThroughput.toFixed(0)} logs/sec)`);
+  console.log(
+    `    ✓ Encrypted 1,000 logs in ${tEncryptTotal.toFixed(2)} ms (${encryptThroughput.toFixed(0)} logs/sec)`,
+  );
 
   // Verify compact payload structure (no redundant fields)
   const samplePayload = JSON.parse(encryptedPayloads[0]) as Record<string, unknown>;
-  assert.strictEqual(Object.keys(samplePayload).sort().join(","), "ciphertext,iv", "Payload must ONLY contain iv and ciphertext");
+  assert.strictEqual(
+    Object.keys(samplePayload).sort().join(","),
+    "ciphertext,iv",
+    "Payload must ONLY contain iv and ciphertext",
+  );
   console.log(`    ✓ Payload size: ${encryptedPayloads[0].length} bytes (compact, minimal overhead)`);
 
   // Step 6: Client decapsulates DEK once per hour
@@ -223,57 +215,69 @@ async function runTestSuite(): Promise<void> {
   }
   const tDecryptTotal = performance.now() - tDecrypt0;
   const decryptThroughput = (1000 / tDecryptTotal) * 1000;
-  console.log(`    ✓ Decrypted ${decryptedCount} logs with 100% data fidelity in ${tDecryptTotal.toFixed(2)} ms (${decryptThroughput.toFixed(0)} logs/sec)`);
+  console.log(
+    `    ✓ Decrypted ${decryptedCount} logs with 100% data fidelity in ${tDecryptTotal.toFixed(2)} ms (${decryptThroughput.toFixed(0)} logs/sec)`,
+  );
 
   // Step 8: Backward compatibility check (Legacy P-256 ECDH log decryption)
   console.log("\n[8] Testing backward compatibility with legacy P-256 ECDH (encrypt_version = 1)...");
   const subtle = crypto.subtle;
-  const userLegacyKeypair = (await subtle.generateKey(
-    { name: "ECDH", namedCurve: "P-256" },
-    true,
-    ["deriveKey"]
-  )) as CryptoKeyPair;
+  const userLegacyKeypair = (await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
+    "deriveKey",
+  ])) as CryptoKeyPair;
   const userLegacyPubJwk = await subtle.exportKey("jwk", userLegacyKeypair.publicKey);
   const userLegacyPrivJwk = await subtle.exportKey("jwk", userLegacyKeypair.privateKey);
 
   // Server encrypts legacy log
-  const ephemKeypair = (await subtle.generateKey(
+  const ephemKeypair = (await subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, [
+    "deriveKey",
+  ])) as CryptoKeyPair;
+  const importedUserPub = await subtle.importKey(
+    "jwk",
+    userLegacyPubJwk,
     { name: "ECDH", namedCurve: "P-256" },
-    true,
-    ["deriveKey"]
-  )) as CryptoKeyPair;
-  const importedUserPub = await subtle.importKey("jwk", userLegacyPubJwk, { name: "ECDH", namedCurve: "P-256" }, false, []);
+    false,
+    [],
+  );
   const legacySharedKey = await subtle.deriveKey(
     { name: "ECDH", public: importedUserPub } as any,
     ephemKeypair.privateKey,
     { name: "AES-GCM", length: 256 },
     false,
-    ["encrypt"]
+    ["encrypt"],
   );
   const legacyIv = crypto.getRandomValues(new Uint8Array(12));
   const legacyData = { domain: "legacy-v1-test.com", client_ip: "1.2.3.4", upstream: "1.1.1.1" };
   const legacyCt = await subtle.encrypt(
     { name: "AES-GCM", iv: legacyIv },
     legacySharedKey,
-    new TextEncoder().encode(JSON.stringify(legacyData))
+    new TextEncoder().encode(JSON.stringify(legacyData)),
   );
   const legacyEphemJwk = await subtle.exportKey("jwk", ephemKeypair.publicKey);
 
   // Client decrypts legacy log using legacy routine
-  const importedLegacyPriv = await subtle.importKey("jwk", userLegacyPrivJwk, { name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]);
-  const importedEphemPub = await subtle.importKey("jwk", legacyEphemJwk, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const importedLegacyPriv = await subtle.importKey(
+    "jwk",
+    userLegacyPrivJwk,
+    { name: "ECDH", namedCurve: "P-256" },
+    false,
+    ["deriveKey"],
+  );
+  const importedEphemPub = await subtle.importKey(
+    "jwk",
+    legacyEphemJwk,
+    { name: "ECDH", namedCurve: "P-256" },
+    false,
+    [],
+  );
   const clientLegacySharedKey = await subtle.deriveKey(
     { name: "ECDH", public: importedEphemPub } as any,
     importedLegacyPriv,
     { name: "AES-GCM", length: 256 },
     false,
-    ["decrypt"]
+    ["decrypt"],
   );
-  const decryptedLegacyBytes = await subtle.decrypt(
-    { name: "AES-GCM", iv: legacyIv },
-    clientLegacySharedKey,
-    legacyCt
-  );
+  const decryptedLegacyBytes = await subtle.decrypt({ name: "AES-GCM", iv: legacyIv }, clientLegacySharedKey, legacyCt);
   const decryptedLegacy = JSON.parse(new TextDecoder().decode(decryptedLegacyBytes)) as Record<string, unknown>;
   assert.strictEqual(decryptedLegacy.domain, "legacy-v1-test.com");
   assert.strictEqual(decryptedLegacy.client_ip, "1.2.3.4");
@@ -333,52 +337,48 @@ async function runTestSuite(): Promise<void> {
   assert.strictEqual(
     isValidE2eePublicKey({ alg: "ML-KEM-1024", pqc_pk: toBase64(keys.publicKey) }),
     true,
-    "Valid 1568-byte ML-KEM-1024 key must pass validation"
+    "Valid 1568-byte ML-KEM-1024 key must pass validation",
   );
   assert.strictEqual(
     isValidE2eePublicKey({ alg: "ML-KEM-1024", pqc_pk: toBase64(v2Keys.publicKey) }),
     false,
-    "ML-KEM-1024 header with wrong 1249-byte key length must be rejected"
+    "ML-KEM-1024 header with wrong 1249-byte key length must be rejected",
   );
   assert.strictEqual(
     isValidE2eePublicKey({ alg: "P256-MLKEM768", pqc_pk: toBase64(v2Keys.publicKey) }),
     false,
-    "New E2EE initialization must reject legacy v2 P256-MLKEM768 by default"
+    "New E2EE initialization must reject legacy v2 P256-MLKEM768 by default",
   );
   assert.strictEqual(
     isValidE2eePublicKey({ alg: "P256-MLKEM768", pqc_pk: toBase64(v2Keys.publicKey) }, { allowLegacyV2: true }),
     true,
-    "Legacy v2 opt-in must still recognize 1249-byte P256-MLKEM768 key"
+    "Legacy v2 opt-in must still recognize 1249-byte P256-MLKEM768 key",
   );
   assert.strictEqual(
     isValidE2eePublicKey(userLegacyPubJwk),
     false,
-    "New E2EE initialization must reject classical-only ECDH P-256 JWK by default"
+    "New E2EE initialization must reject classical-only ECDH P-256 JWK by default",
   );
   assert.strictEqual(
     isValidE2eePublicKey(userLegacyPubJwk, { allowLegacyClassical: true }),
     true,
-    "Legacy validation opt-in must still recognize P-256 JWK"
+    "Legacy validation opt-in must still recognize P-256 JWK",
   );
 
   // 7b. listFetcher forbids plaintext http:// when forcePqc=true
-  const listRes = await fetchListContent(
-    "http://rules.example.com/list.txt",
-    1024 * 1024,
-    2000,
-    () => {},
-    { forcePqc: true }
-  );
+  const listRes = await fetchListContent("http://rules.example.com/list.txt", 1024 * 1024, 2000, () => {}, {
+    forcePqc: true,
+  });
   assert.ok(
     listRes.error && listRes.error.includes("FORCE_PQC=true"),
-    `Expected FORCE_PQC error for http:// list sync, got: ${listRes.error}`
+    `Expected FORCE_PQC error for http:// list sync, got: ${listRes.error}`,
   );
 
   // 7c. Turso client & health verification forbid http:// when FORCE_PQC=true
   assert.throws(
     () => new TursoD1Database("http://turso.example.com", "token-123", true),
     /FORCE_PQC=true/,
-    "TursoD1Database must reject plaintext http:// under FORCE_PQC=true"
+    "TursoD1Database must reject plaintext http:// under FORCE_PQC=true",
   );
   const tursoHttpCheck = await verifyTursoConnection({
     TURSO_DATABASE_URL: "http://turso.example.com",
@@ -394,7 +394,7 @@ async function runTestSuite(): Promise<void> {
   assert.strictEqual(
     await verifyCloudflareDomainEchSupport("example.org", "104.20.38.66", "cloudflare-ech.com", true),
     null,
-    "ECH raw classical probe must return null without connecting under FORCE_PQC=true"
+    "ECH raw classical probe must return null without connecting under FORCE_PQC=true",
   );
   const qRaw = buildDNSQuery("unadvertised-cf.example", "HTTPS");
   const upstreamHttps = buildResponse(qRaw, "HTTPS", "1 . alpn=h2 ipv4hint=104.20.38.66", 300, 0);
@@ -417,10 +417,13 @@ async function runTestSuite(): Promise<void> {
     },
     new Request("https://dns.local/test-prof"),
     async () => ({ answer: new Uint8Array(), latency: 1, ttl: 300, action: "PASS" }),
-    "Pass"
+    "Pass",
   );
   assert.strictEqual(echResult.effectiveReason, "Pass");
-  assert.ok(!echResult.parsedAnswers[0].data.includes("ech="), "Must not speculatively inject unverified ECH when FORCE_PQC=true");
+  assert.ok(
+    !echResult.parsedAnswers[0].data.includes("ech="),
+    "Must not speculatively inject unverified ECH when FORCE_PQC=true",
+  );
   console.log("    ✓ All anti-downgrade & FORCE_PQC enforcement checks passed!");
 
   console.log("\n================================================================");

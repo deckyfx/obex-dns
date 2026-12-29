@@ -154,7 +154,7 @@ async function runTests(): Promise<void> {
       assert.equal(sandbox.isUnlocked(), true, "Worker KeyStore must remain unlocked after VALIDATE_STATUS");
       assert.ok(
         sentMessages.some((m) => m.type === "TOUCH_ACTIVITY"),
-        "Activity heartbeat must synchronize Worker lastAccessedAt"
+        "Activity heartbeat must synchronize Worker lastAccessedAt",
       );
 
       // Verify genuine expiration > 24h emits dns-worker:e2ee-updated cleanly
@@ -162,7 +162,7 @@ async function runTests(): Promise<void> {
       assert.equal(sandbox.isUnlocked(), false, "Key must expire once past full configured TTL");
       assert.ok(
         dispatchedEvents.includes("dns-worker:e2ee-updated"),
-        "Unexpected idle expiration must notify UI listeners"
+        "Unexpected idle expiration must notify UI listeners",
       );
 
       console.log("   ✓ Sandbox pre-spawn TTL propagation & Worker TOUCH_ACTIVITY sync verified.");

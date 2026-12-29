@@ -15,10 +15,7 @@ interface ActivityLogCardProps {
   setHoveredSessionId?: (id: string | null) => void;
 }
 
-export const ActivityLogCard: React.FC<ActivityLogCardProps> = ({
-  hoveredSessionId,
-  setHoveredSessionId
-}) => {
+export const ActivityLogCard: React.FC<ActivityLogCardProps> = ({ hoveredSessionId, setHoveredSessionId }) => {
   const { t } = useTranslation();
   const [entries, setEntries] = useState<ActivityEntry[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,111 +81,102 @@ export const ActivityLogCard: React.FC<ActivityLogCardProps> = ({
               fetchActivity();
             }}
           />
-          <ChevronDown
-            size={16}
-            className={`text-gray-400 transition-transform ${
-              expanded ? "rotate-180" : ""
-            }`}
-          />
+          <ChevronDown size={16} className={`text-gray-400 transition-transform ${expanded ? "rotate-180" : ""}`} />
         </>
       }
       onHeaderClick={() => setExpanded(!expanded)}
       collapsed={!expanded}
     >
       {loading && entries.length === 0 ? (
-            <ActivityLogSkeleton />
-          ) : entries.length === 0 ? (
-            <p className="text-sm text-gray-500 text-center py-6">
-              {t("account.activity.empty", "No activity recorded yet.")}
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <HTMLTable interactive striped className="w-full text-sm whitespace-nowrap">
-                <thead>
-                  <tr>
-                    <th className="whitespace-nowrap">{t("account.activity.action", "Action")}</th>
-                    <th className="whitespace-nowrap">{t("account.activity.time", "Time")}</th>
-                    <th className="whitespace-nowrap">{t("account.activity.session", "Session")}</th>
-                    <th className="whitespace-nowrap">{t("account.activity.ip", "IP Address")}</th>
-                    <th className="whitespace-nowrap">{t("account.activity.device", "Device")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                   {entries.map((entry) => {
-                    const meta = getActionMeta(entry.action);
-                    let reasonText = "";
-                    const sessionId = entry.session_id_hash || "";
-                    if (entry.extra) {
-                      try {
-                        const parsed = JSON.parse(entry.extra);
-                        if (parsed.reason) {
-                          const translationKey = `account.activity.reasons.${parsed.reason}`;
-                          const translated = t(translationKey);
-                          if (translated && translated !== translationKey) {
-                            reasonText = translated;
-                          } else {
-                            // Format snake_case / kebab-case string into Start Case
-                            reasonText = parsed.reason
-                              .replace(/[_-]+/g, " ")
-                              .replace(/\b\w/g, (char: string) => char.toUpperCase());
-                          }
-                        }
-                      } catch {
-                        /* ignore */
+        <ActivityLogSkeleton />
+      ) : entries.length === 0 ? (
+        <p className="text-sm text-gray-500 text-center py-6">
+          {t("account.activity.empty", "No activity recorded yet.")}
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <HTMLTable interactive striped className="w-full text-sm whitespace-nowrap">
+            <thead>
+              <tr>
+                <th className="whitespace-nowrap">{t("account.activity.action", "Action")}</th>
+                <th className="whitespace-nowrap">{t("account.activity.time", "Time")}</th>
+                <th className="whitespace-nowrap">{t("account.activity.session", "Session")}</th>
+                <th className="whitespace-nowrap">{t("account.activity.ip", "IP Address")}</th>
+                <th className="whitespace-nowrap">{t("account.activity.device", "Device")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {entries.map((entry) => {
+                const meta = getActionMeta(entry.action);
+                let reasonText = "";
+                const sessionId = entry.session_id_hash || "";
+                if (entry.extra) {
+                  try {
+                    const parsed = JSON.parse(entry.extra);
+                    if (parsed.reason) {
+                      const translationKey = `account.activity.reasons.${parsed.reason}`;
+                      const translated = t(translationKey);
+                      if (translated && translated !== translationKey) {
+                        reasonText = translated;
+                      } else {
+                        // Format snake_case / kebab-case string into Start Case
+                        reasonText = parsed.reason
+                          .replace(/[_-]+/g, " ")
+                          .replace(/\b\w/g, (char: string) => char.toUpperCase());
                       }
                     }
-                    return (
-                      <tr 
-                        key={entry.id}
-                        onMouseEnter={() => {
-                          if (sessionId) setHoveredSessionId?.(sessionId);
-                        }}
-                        onMouseLeave={() => {
-                          if (sessionId) setHoveredSessionId?.(null);
-                        }}
-                        className={hoveredSessionId && hoveredSessionId === sessionId ? "bg-gray-100/80 dark:bg-slate-800/80" : ""}
-                      >
-                        <td className="align-middle">
-                          <div className="flex flex-col items-start gap-1">
-                            <Tag minimal intent={meta.intent} icon={meta.icon as any}>
-                              {t(meta.label, entry.action)}
-                            </Tag>
-                            {reasonText && (
-                              <span className="text-xs text-gray-500 italic ml-1">
-                                {reasonText}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="text-xs text-gray-500 whitespace-nowrap align-middle">
-                          {formatDateTime(new Date(entry.timestamp * 1000))}
-                        </td>
-                        <td className="font-mono text-xs text-gray-500 align-middle">
-                          {sessionId ? sessionId.slice(0, 8) : "—"}
-                        </td>
-                        <td className="font-mono text-xs text-gray-500 align-middle">
-                          {entry.ip_address || "—"}
-                        </td>
-                        <td className="align-middle">
-                          <UserAgentDisplay userAgent={entry.user_agent || null} />
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </HTMLTable>
-              {hasMore && (
-                <div className="flex justify-center mt-3">
-                  <Button
-                    minimal
-                    loading={loading}
-                    text={t("account.activity.loadMore", "Load More")}
-                    onClick={handleLoadMore}
-                  />
-                </div>
-              )}
+                  } catch {
+                    /* ignore */
+                  }
+                }
+                return (
+                  <tr
+                    key={entry.id}
+                    onMouseEnter={() => {
+                      if (sessionId) setHoveredSessionId?.(sessionId);
+                    }}
+                    onMouseLeave={() => {
+                      if (sessionId) setHoveredSessionId?.(null);
+                    }}
+                    className={
+                      hoveredSessionId && hoveredSessionId === sessionId ? "bg-gray-100/80 dark:bg-slate-800/80" : ""
+                    }
+                  >
+                    <td className="align-middle">
+                      <div className="flex flex-col items-start gap-1">
+                        <Tag minimal intent={meta.intent} icon={meta.icon as any}>
+                          {t(meta.label, entry.action)}
+                        </Tag>
+                        {reasonText && <span className="text-xs text-gray-500 italic ml-1">{reasonText}</span>}
+                      </div>
+                    </td>
+                    <td className="text-xs text-gray-500 whitespace-nowrap align-middle">
+                      {formatDateTime(new Date(entry.timestamp * 1000))}
+                    </td>
+                    <td className="font-mono text-xs text-gray-500 align-middle">
+                      {sessionId ? sessionId.slice(0, 8) : "—"}
+                    </td>
+                    <td className="font-mono text-xs text-gray-500 align-middle">{entry.ip_address || "—"}</td>
+                    <td className="align-middle">
+                      <UserAgentDisplay userAgent={entry.user_agent || null} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </HTMLTable>
+          {hasMore && (
+            <div className="flex justify-center mt-3">
+              <Button
+                minimal
+                loading={loading}
+                text={t("account.activity.loadMore", "Load More")}
+                onClick={handleLoadMore}
+              />
             </div>
           )}
+        </div>
+      )}
     </StickyCard>
   );
 };

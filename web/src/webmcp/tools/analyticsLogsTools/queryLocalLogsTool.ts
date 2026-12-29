@@ -18,9 +18,7 @@ const ALLOWED_LOG_ACTIONS = new Set(["PASS", "BLOCK", "REDIRECT", "FAIL"]);
  * @param deps Service dependencies providing local OPFS log querying.
  * @returns Configured `AppToolDefinition` typed with `QueryLocalLogsInput`.
  */
-export function createQueryLocalLogsTool(
-  deps: AnalyticsLogsToolDeps
-): AppToolDefinition<QueryLocalLogsInput> {
+export function createQueryLocalLogsTool(deps: AnalyticsLogsToolDeps): AppToolDefinition<QueryLocalLogsInput> {
   return {
     name: "dnsworker_query_local_logs",
     description:

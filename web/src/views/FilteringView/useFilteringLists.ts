@@ -4,12 +4,7 @@ import type { OverlayToaster } from "@blueprintjs/core";
 import type { TFunction } from "i18next";
 import type { FilterList, FilteringViewProps } from "./types";
 import { mergeUserAndSystemLists } from "./utils";
-import {
-  getProfileLists,
-  deleteCustomProfileList,
-  toggleProfileList,
-  getAuthConfig,
-} from "../../services";
+import { getProfileLists, deleteCustomProfileList, toggleProfileList, getAuthConfig } from "../../services";
 import { subscribeWebMcpDataChanged } from "../../webmcp";
 
 /**
@@ -94,12 +89,8 @@ export function useFilteringLists({
   const setListEnabled = async (id: number, enabled: boolean): Promise<void> => {
     const previousLists = lists;
     const previousSelected = selectedList;
-    const targetUrl =
-      selectedList?.id === id
-        ? selectedList.url
-        : lists.find((l) => l.id === id)?.url;
-    const matchesTarget = (l: FilterList): boolean =>
-      l.id === id || (targetUrl !== undefined && l.url === targetUrl);
+    const targetUrl = selectedList?.id === id ? selectedList.url : lists.find((l) => l.id === id)?.url;
+    const matchesTarget = (l: FilterList): boolean => l.id === id || (targetUrl !== undefined && l.url === targetUrl);
 
     // Apply immediately so the switch reflects the new state without waiting for full refetch.
     setLists((prev) => prev.map((l) => (matchesTarget(l) ? { ...l, enabled } : l)));

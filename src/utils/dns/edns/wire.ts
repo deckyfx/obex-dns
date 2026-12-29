@@ -21,10 +21,7 @@ import {
  * @param canonicalLowercase - Lowercase ASCII characters A-Z (default: false).
  * @returns Wire-format bytes ending with root 0x00.
  */
-export function encodeWireDomainName(
-  name: string,
-  canonicalLowercase: boolean = false
-): Uint8Array {
+export function encodeWireDomainName(name: string, canonicalLowercase: boolean = false): Uint8Array {
   const cleaned = name.replace(/\.+$/, "");
   if (!cleaned) {
     return new Uint8Array([0x00]);
@@ -76,10 +73,7 @@ export function parseWirePacket(packet: Uint8Array): ParsedWirePacket | null {
   }
   const questionEnd = offset;
 
-  const readSection = (
-    count: number,
-    section: ParsedWireRR["section"]
-  ): ParsedWireRR[] => {
+  const readSection = (count: number, section: ParsedWireRR["section"]): ParsedWireRR[] => {
     const list: ParsedWireRR[] = [];
     for (let i = 0; i < count; i++) {
       if (offset >= packet.length) break;
@@ -92,10 +86,7 @@ export function parseWirePacket(packet: Uint8Array): ParsedWirePacket | null {
       const typeCode = (packet[offset] << 8) | packet[offset + 1];
       const rclass = (packet[offset + 2] << 8) | packet[offset + 3];
       const ttl =
-        ((packet[offset + 4] << 24) |
-          (packet[offset + 5] << 16) |
-          (packet[offset + 6] << 8) |
-          packet[offset + 7]) >>>
+        ((packet[offset + 4] << 24) | (packet[offset + 5] << 16) | (packet[offset + 6] << 8) | packet[offset + 7]) >>>
         0;
       const rdLength = (packet[offset + 8] << 8) | packet[offset + 9];
       offset += 10;
@@ -284,7 +275,7 @@ export function upsertEdns0Opt(
     checkingDisabled?: boolean;
     replaceOption?: EdnsOption;
     removeOptionCode?: number;
-  }
+  },
 ): Uint8Array {
   if (!packet || packet.length < 12) return packet;
 

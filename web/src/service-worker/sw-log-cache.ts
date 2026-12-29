@@ -44,7 +44,7 @@ export async function handleLogDetailFetch(event: FetchEvent): Promise<Response>
   } catch (err) {
     return new Response(JSON.stringify({ error: "Network error fetching log details" }), {
       status: 503,
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json" },
     });
   }
 }

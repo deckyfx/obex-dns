@@ -10,10 +10,7 @@ export function base64urlEncode(buf: ArrayBuffer | Uint8Array | string): string 
       stringToEncode += String.fromCharCode(bytes[i]);
     }
   }
-  return btoa(stringToEncode)
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+  return btoa(stringToEncode).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 export function base64urlDecode(str: string): Uint8Array {
@@ -110,10 +107,7 @@ const jwtKeyCache = new Map<string, CryptoKey>();
  * @param alg - HMAC JWT algorithm (`"HS256"` default or `"HS512"` for legacy verification).
  * @returns Cached or newly imported HMAC CryptoKey.
  */
-export async function importJwtSecret(
-  secret: string,
-  alg: JwtSigningAlgorithm = "HS256"
-): Promise<CryptoKey> {
+export async function importJwtSecret(secret: string, alg: JwtSigningAlgorithm = "HS256"): Promise<CryptoKey> {
   const cacheKey = `${alg}:${secret}`;
   const cached = jwtKeyCache.get(cacheKey);
   if (cached) {
@@ -126,13 +120,10 @@ export async function importJwtSecret(
     secretBytes = await crypto.subtle.digest("SHA-256", saltedData);
     const hmacHash = alg === "HS512" ? "SHA-512" : "SHA-256";
 
-    const imported = await crypto.subtle.importKey(
-      "raw",
-      secretBytes,
-      { name: "HMAC", hash: hmacHash },
-      false,
-      ["sign", "verify"]
-    );
+    const imported = await crypto.subtle.importKey("raw", secretBytes, { name: "HMAC", hash: hmacHash }, false, [
+      "sign",
+      "verify",
+    ]);
 
     if (jwtKeyCache.size >= MAX_JWT_KEY_CACHE_SIZE) {
       const oldestKey = jwtKeyCache.keys().next().value;
@@ -157,25 +148,18 @@ export async function signJWT(payload: any, key: CryptoKey): Promise<string> {
   const header = { alg, typ: "JWT" };
   const encodedHeader = base64urlEncode(JSON.stringify(header));
   const encodedPayload = base64urlEncode(JSON.stringify(payload));
-  
+
   const dataToSign = `${encodedHeader}.${encodedPayload}`;
-  const signatureBuffer = await crypto.subtle.sign(
-    "HMAC",
-    key,
-    stringToUint8Array(dataToSign)
-  );
-  
+  const signatureBuffer = await crypto.subtle.sign("HMAC", key, stringToUint8Array(dataToSign));
+
   const encodedSignature = base64urlEncode(signatureBuffer);
   return `${dataToSign}.${encodedSignature}`;
 }
 
-export async function verifyJWT<T = any>(
-  token: string,
-  keyOrSecret: CryptoKey | string
-): Promise<T | null> {
+export async function verifyJWT<T = any>(token: string, keyOrSecret: CryptoKey | string): Promise<T | null> {
   const parts = token.split(".");
   if (parts.length !== 3) return null;
-  
+
   const [encodedHeader, encodedPayload, encodedSignature] = parts;
   let headerAlg: JwtSigningAlgorithm | null = null;
   try {
@@ -205,26 +189,21 @@ export async function verifyJWT<T = any>(
 
   const dataToVerify = `${encodedHeader}.${encodedPayload}`;
   const signatureBytes = base64urlDecode(encodedSignature);
-  
-  const isValid = await crypto.subtle.verify(
-    "HMAC",
-    verifyKey,
-    signatureBytes,
-    stringToUint8Array(dataToVerify)
-  );
-  
+
+  const isValid = await crypto.subtle.verify("HMAC", verifyKey, signatureBytes, stringToUint8Array(dataToVerify));
+
   if (!isValid) return null;
-  
+
   try {
     const payloadBytes = base64urlDecode(encodedPayload);
     const payloadStr = new TextDecoder().decode(payloadBytes);
     const payload = JSON.parse(payloadStr) as any;
-    
+
     // Check expiry
     if (payload.exp && Math.floor(Date.now() / 1000) > payload.exp) {
       return null;
     }
-    
+
     return payload as T;
   } catch (e) {
     return null;

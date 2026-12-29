@@ -1,8 +1,4 @@
-import {
-  decodeName,
-  encodeWireDomainName,
-  type ParsedWireRR,
-} from "../../../utils/dns";
+import { decodeName, encodeWireDomainName, type ParsedWireRR } from "../../../utils/dns";
 import { RR_TYPE_NSEC, type RrsigRecord } from "./types";
 
 /**
@@ -60,7 +56,7 @@ export async function computeNsec3Hash(
   name: string,
   hashAlg: number,
   salt: Uint8Array,
-  iterations: number
+  iterations: number,
 ): Promise<Uint8Array | null> {
   if (hashAlg !== 1 || iterations > 150) return null;
   const wireName = encodeWireDomainName(name, true);
@@ -223,11 +219,7 @@ export function compareCanonicalRdata(a: Uint8Array, b: Uint8Array): number {
 /**
  * Builds the exact canonical byte string signed by `rrsig` over `rrset` (RFC 4034 §3.1.8.1).
  */
-export function buildRrsigSignedData(
-  packet: Uint8Array,
-  rrset: ParsedWireRR[],
-  rrsig: RrsigRecord
-): Uint8Array | null {
+export function buildRrsigSignedData(packet: Uint8Array, rrset: ParsedWireRR[], rrsig: RrsigRecord): Uint8Array | null {
   if (rrset.length === 0) return null;
   const first = rrset[0];
   const canonicalOwner = buildCanonicalOwnerWire(first.name, rrsig.labels);

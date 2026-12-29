@@ -9,13 +9,7 @@ import {
   formatApiErrorMessage,
 } from "../../../../utils/auth";
 import type { UserInfo, InviteCodeInfo } from "../../../../services";
-import {
-  createUser,
-  deleteUser,
-  createInviteCode,
-  deleteInviteCode,
-  updateSystemSettings,
-} from "../../../../services";
+import { createUser, deleteUser, createInviteCode, deleteInviteCode, updateSystemSettings } from "../../../../services";
 import { executeWithTimeout } from "../../../../utils/async";
 
 export type InviteExpiryPreset = "never" | "1d" | "7d" | "30d" | "custom";
@@ -83,7 +77,7 @@ export interface UseUserManagementActionsResult {
 function resolveInviteExpiresAt(
   preset: InviteExpiryPreset,
   customExpiry: string,
-  currentSec: number
+  currentSec: number,
 ): number | null | undefined {
   if (preset === "1d") return currentSec + 86400;
   if (preset === "7d") return currentSec + 7 * 86400;
@@ -137,9 +131,7 @@ export function useUserManagementActions({
   const [nowSec, setNowSec] = useState(() => Math.floor(Date.now() / 1000));
 
   const maxUsersLimit =
-    maxUsers !== undefined && maxUsers !== null && maxUsers !== ""
-      ? parseInt(String(maxUsers), 10)
-      : 0;
+    maxUsers !== undefined && maxUsers !== null && maxUsers !== "" ? parseInt(String(maxUsers), 10) : 0;
   const isQuotaReached = maxUsersLimit > 0 && users.length >= maxUsersLimit;
 
   useEffect(() => {
@@ -160,16 +152,13 @@ export function useUserManagementActions({
       checked: boolean,
       previousState: boolean,
       setValue: (val: boolean) => void,
-      setLoading: (val: boolean) => void
+      setLoading: (val: boolean) => void,
     ): Promise<void> => {
       setValue(checked);
       setLoading(true);
       onSavingChange?.(true);
       try {
-        await executeWithTimeout(
-          updateSystemSettings({ [settingKey]: String(checked) }),
-          10000
-        );
+        await executeWithTimeout(updateSystemSettings({ [settingKey]: String(checked) }), 10000);
         toasterRef?.current?.show({
           message: t("common.saveSuccess", "保存成功"),
           intent: Intent.SUCCESS,
@@ -190,7 +179,7 @@ export function useUserManagementActions({
         onSavingChange?.(false);
       }
     },
-    [onRefreshSettings, onSavingChange, t, toasterRef]
+    [onRefreshSettings, onSavingChange, t, toasterRef],
   );
 
   const handleToggleRegistration = useCallback(
@@ -200,9 +189,9 @@ export function useUserManagementActions({
         checked,
         isRegistrationEnabled,
         setIsRegistrationEnabled,
-        setToggleLoading
+        setToggleLoading,
       ),
-    [isRegistrationEnabled, toggleBooleanSetting]
+    [isRegistrationEnabled, toggleBooleanSetting],
   );
 
   const handleToggleInviteCode = useCallback(
@@ -212,9 +201,9 @@ export function useUserManagementActions({
         checked,
         isInviteCodeEnabled,
         setIsInviteCodeEnabled,
-        setInviteToggleLoading
+        setInviteToggleLoading,
       ),
-    [isInviteCodeEnabled, toggleBooleanSetting]
+    [isInviteCodeEnabled, toggleBooleanSetting],
   );
 
   const handleCreateUser = useCallback(async (): Promise<void> => {
@@ -234,8 +223,8 @@ export function useUserManagementActions({
         alert(
           t(
             "auth.passwordLeaked",
-            "This password has been exposed in a data breach or is too predictable. Please choose a different password."
-          )
+            "This password has been exposed in a data breach or is too predictable. Please choose a different password.",
+          ),
         );
         setCreateLoading(false);
         return;
@@ -264,7 +253,7 @@ export function useUserManagementActions({
         console.error(err);
       }
     },
-    [onRefresh, t]
+    [onRefresh, t],
   );
 
   const handleCreateInviteCode = useCallback(async (): Promise<void> => {
@@ -311,15 +300,7 @@ export function useUserManagementActions({
     } finally {
       setCreateInviteLoading(false);
     }
-  }, [
-    inviteCodeInput,
-    inviteCustomExpiry,
-    inviteExpiryPreset,
-    inviteMaxUses,
-    onRefreshInviteCodes,
-    t,
-    toasterRef,
-  ]);
+  }, [inviteCodeInput, inviteCustomExpiry, inviteExpiryPreset, inviteMaxUses, onRefreshInviteCodes, t, toasterRef]);
 
   const handleDeleteInviteCode = useCallback(
     async (code: string): Promise<void> => {
@@ -328,7 +309,7 @@ export function useUserManagementActions({
           t("account.confirmDeleteInviteCode", {
             code,
             defaultValue: `确定要删除邀请码 ${code} 吗？`,
-          })
+          }),
         )
       ) {
         return;
@@ -340,7 +321,7 @@ export function useUserManagementActions({
         console.error(err);
       }
     },
-    [onRefreshInviteCodes, t]
+    [onRefreshInviteCodes, t],
   );
 
   const handleCopyInviteCode = useCallback((code: string): void => {
@@ -350,10 +331,7 @@ export function useUserManagementActions({
     });
   }, []);
 
-  const minCustomExpiryStr = new Date(Date.now() + 60000)
-    .toLocaleString("sv-SE")
-    .replace(" ", "T")
-    .slice(0, 16);
+  const minCustomExpiryStr = new Date(Date.now() + 60000).toLocaleString("sv-SE").replace(" ", "T").slice(0, 16);
 
   return {
     isDialogOpen,

@@ -2,11 +2,7 @@ import React, { useState, useCallback } from "react";
 import { Dialog, Button, Callout, Intent, Classes, Tag } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 import { Key, Copy, Check, UserCheck, RotateCcw } from "lucide-react";
-import {
-  getFindUsernameOptions,
-  verifyFindUsernamePasskey,
-  type FoundUsernameAccount
-} from "../../services";
+import { getFindUsernameOptions, verifyFindUsernamePasskey, type FoundUsernameAccount } from "../../services";
 import { useTurnstile } from "../../hooks/useTurnstile";
 import { isPasskeySupported, startPasskeyAuthentication } from "../../utils/webauthn";
 import { formatApiErrorMessage } from "../../utils/auth";
@@ -40,7 +36,7 @@ export const FindUsernameModal: React.FC<FindUsernameModalProps> = ({
   onClose,
   authConfig,
   turnstileReady,
-  onSelectAccount
+  onSelectAccount,
 }) => {
   const { t } = useTranslation();
   const [step, setStep] = useState<FindUsernameStep>("verify");
@@ -57,18 +53,13 @@ export const FindUsernameModal: React.FC<FindUsernameModalProps> = ({
     setError("");
   }, []);
 
-  const {
-    turnstileToken,
-    turnstileStatus,
-    turnstileRef,
-    resetTurnstile
-  } = useTurnstile({
+  const { turnstileToken, turnstileStatus, turnstileRef, resetTurnstile } = useTurnstile({
     siteKey: authConfig?.turnstile_site_key,
     enabled: isTurnstileEnabled,
     turnstileReady,
     isActive: isOpen && dialogOpened && step === "verify",
     onError: setError,
-    onClearError: handleClearError
+    onClearError: handleClearError,
   });
 
   const handleDialogClosed = useCallback((): void => {
@@ -99,7 +90,7 @@ export const FindUsernameModal: React.FC<FindUsernameModalProps> = ({
         challenge: options.challenge,
         rpId: options.rpId,
         timeout: options.timeout,
-        userVerification: options.userVerification || "preferred"
+        userVerification: options.userVerification || "preferred",
       })) as Record<string, unknown>;
 
       const verifyRes = await verifyFindUsernamePasskey(options.challengeToken, assertion);
@@ -112,7 +103,8 @@ export const FindUsernameModal: React.FC<FindUsernameModalProps> = ({
       setAccounts(verifyRes.accounts);
       setStep("result");
     } catch (err: unknown) {
-      const domErrorName = err && typeof err === "object" && "name" in err ? String((err as { name: unknown }).name) : "";
+      const domErrorName =
+        err && typeof err === "object" && "name" in err ? String((err as { name: unknown }).name) : "";
       if (domErrorName === "NotAllowedError" || domErrorName === "AbortError") {
         setError(t("auth.passkeyAuthFailed", "Passkey verification failed or was cancelled"));
       } else {
@@ -173,7 +165,7 @@ export const FindUsernameModal: React.FC<FindUsernameModalProps> = ({
               <p className="text-sm text-gray-600 dark:text-gray-300 leading-relaxed m-0">
                 {t(
                   "auth.findUsernameDesc",
-                  "Verify with your registered Passkey to view all usernames associated with this credential."
+                  "Verify with your registered Passkey to view all usernames associated with this credential.",
                 )}
               </p>
             </div>
@@ -214,7 +206,7 @@ export const FindUsernameModal: React.FC<FindUsernameModalProps> = ({
                     ? t(
                         "auth.findUsernameMultipleFound",
                         "Found {{count}} accounts bound to this Passkey. Choose one to fill into login:",
-                        { count: accounts.length }
+                        { count: accounts.length },
                       )
                     : t("auth.findUsernameSingleFound", "Found the account bound to this Passkey:")}
                 </span>
@@ -247,7 +239,13 @@ export const FindUsernameModal: React.FC<FindUsernameModalProps> = ({
                     <Button
                       minimal
                       small
-                      icon={copiedUserId === acc.userId ? <Check size={14} className="text-green-500" /> : <Copy size={14} />}
+                      icon={
+                        copiedUserId === acc.userId ? (
+                          <Check size={14} className="text-green-500" />
+                        ) : (
+                          <Copy size={14} />
+                        )
+                      }
                       onClick={() => void handleCopyUsername(acc)}
                       title={t("common.copy", "Copy")}
                     />

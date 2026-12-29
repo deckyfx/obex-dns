@@ -61,7 +61,7 @@ export const ForgotPasswordMfaStep: React.FC<ForgotPasswordMfaStepProps> = ({
   loading,
   onBackToStep1,
   onSubmit,
-  onClose
+  onClose,
 }) => {
   const { t } = useTranslation();
   const [hasSwitchedMfaMode, setHasSwitchedMfaMode] = useState<boolean>(false);
@@ -73,15 +73,11 @@ export const ForgotPasswordMfaStep: React.FC<ForgotPasswordMfaStepProps> = ({
         <p className="text-sm font-medium">
           {t(
             "auth.noMfaContactAdmin",
-            "This account has no multi-factor authentication (MFA) or recovery keys configured and cannot be self-reset. Please contact your administrator to reset your password."
+            "This account has no multi-factor authentication (MFA) or recovery keys configured and cannot be self-reset. Please contact your administrator to reset your password.",
           )}
         </p>
         <div className="mt-4 flex justify-end">
-          <Button
-            intent={Intent.NONE}
-            text={t("common.close", "Close")}
-            onClick={onClose}
-          />
+          <Button intent={Intent.NONE} text={t("common.close", "Close")} onClick={onClose} />
         </div>
       </Callout>
     );
@@ -98,16 +94,11 @@ export const ForgotPasswordMfaStep: React.FC<ForgotPasswordMfaStepProps> = ({
           <ArrowLeft size={14} />
           <span>{username}</span>
         </button>
-        <span className="text-xs text-gray-400">
-          {t("auth.verifyIdentity", "Verify Identity")}
-        </span>
+        <span className="text-xs text-gray-400">{t("auth.verifyIdentity", "Verify Identity")}</span>
       </div>
 
       <p className="text-sm text-gray-500">
-        {t(
-          "auth.chooseMfaForReset",
-          "Authenticate using one of your configured MFA methods to verify your identity."
-        )}
+        {t("auth.chooseMfaForReset", "Authenticate using one of your configured MFA methods to verify your identity.")}
       </p>
 
       {/* Passkey option */}
@@ -157,7 +148,7 @@ export const ForgotPasswordMfaStep: React.FC<ForgotPasswordMfaStepProps> = ({
               label={t("account.totp.recoveryKeysTitle", "Recovery Key")}
               helperText={t(
                 "auth.recoveryPromptMnemonic",
-                "请输入 12 词 BIP-39 恢复助记词（或切换为旧版 30 位数字密钥）"
+                "请输入 12 词 BIP-39 恢复助记词（或切换为旧版 30 位数字密钥）",
               )}
             >
               <div className="pt-2">

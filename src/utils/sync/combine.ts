@@ -10,7 +10,7 @@ import { AdGuardPayload } from "../../lib/adguard/types";
 
 /**
  * 汇总并合并所有已启用列表的 Bloom Filter 与 AdGuard 扩展规则，并原子更新为 Profile 的 active 状态。
- * 
+ *
  * 性能优化：依次单独加载每个列表的 Bloom Filter 在内存中进行按位或合并，
  * 并将所有 AdGuard 扩展规则（例外、重写、正则池）汇总存入 profile_adguard_rules。
  */
@@ -24,7 +24,7 @@ export async function combineAndPromote(
   now: number,
   maxDomains: number,
   falsePositiveRate: number,
-  env?: Env
+  env?: Env,
 ): Promise<void> {
   const lists = await listModel.getLists(profileId);
   const activeLists = lists.filter((l) => !!l.enabled);
@@ -44,9 +44,7 @@ export async function combineAndPromote(
 
   if (uniqueActiveLists.length === 0) {
     // 若没有已同步的列表，清空 profile_blooms、profile_exact_blooms 与 profile_adguard_rules
-    const clearOps: Promise<unknown>[] = [
-      profileBloomModel.clearProfileBlooms(profileId),
-    ];
+    const clearOps: Promise<unknown>[] = [profileBloomModel.clearProfileBlooms(profileId)];
     if (adguardRulesModel) {
       clearOps.push(adguardRulesModel.clearProfileRules(profileId));
     }
@@ -60,7 +58,7 @@ export async function combineAndPromote(
     const single = uniqueActiveLists[0];
     const [buf, listRules] = await Promise.all([
       listBloomModel.getListBloom(single.url),
-      adguardRulesModel ? adguardRulesModel.getListRules(single.url) : Promise.resolve(null)
+      adguardRulesModel ? adguardRulesModel.getListRules(single.url) : Promise.resolve(null),
     ]);
 
     const expected = BloomFilter.create(maxDomains, falsePositiveRate);
@@ -70,7 +68,7 @@ export async function combineAndPromote(
         const parsed = BloomFilter.fromUint8Array(new Uint8Array(promotionBuf));
         if (parsed.getSize() !== expected.getSize() || parsed.getHashes() !== expected.getHashes()) {
           console.warn(
-            `[Sync] Dimension mismatch for single list ${single.url} (got m=${parsed.getSize()}, k=${parsed.getHashes()}; expected m=${expected.getSize()}, k=${expected.getHashes()}). Invalidating cache for re-sync.`
+            `[Sync] Dimension mismatch for single list ${single.url} (got m=${parsed.getSize()}, k=${parsed.getHashes()}; expected m=${expected.getSize()}, k=${expected.getHashes()}). Invalidating cache for re-sync.`,
           );
           if (typeof listModel.invalidateGlobalListCache === "function") {
             await listModel.invalidateGlobalListCache(single.url);
@@ -89,7 +87,7 @@ export async function combineAndPromote(
       saveOps.push(
         promotionBuf
           ? profileBloomModel.upsertProfileExactBloom(profileId, promotionBuf, now)
-          : profileBloomModel.clearProfileExactBlooms(profileId)
+          : profileBloomModel.clearProfileExactBlooms(profileId),
       );
     } else {
       if (typeof profileBloomModel.clearProfileExactBlooms === "function") {
@@ -98,7 +96,7 @@ export async function combineAndPromote(
       saveOps.push(
         promotionBuf
           ? profileBloomModel.upsertProfileBloom(profileId, promotionBuf, now)
-          : profileBloomModel.clearProfileBlooms(profileId)
+          : profileBloomModel.clearProfileBlooms(profileId),
       );
     }
     if (adguardRulesModel) {
@@ -123,7 +121,7 @@ export async function combineAndPromote(
       hasSubdomainRules: false,
       exceptions: [],
       rewrites: {},
-      patterns: []
+      patterns: [],
     };
     const maxRegexRules = Number(env?.MAX_REGEX_RULES) || 1000;
     const maxExceptions = Number(env?.MAX_ADGUARD_EXCEPTIONS) || 50000;
@@ -144,7 +142,7 @@ export async function combineAndPromote(
           const target = isExactOnly ? mergedExact : mergedSubdomain;
           if (filter.getSize() !== target.getSize() || filter.getHashes() !== target.getHashes()) {
             console.warn(
-              `[Sync] Dimension mismatch for list ${list.url} (got m=${filter.getSize()}, k=${filter.getHashes()}; expected m=${target.getSize()}, k=${target.getHashes()}). Invalidating cache for re-sync.`
+              `[Sync] Dimension mismatch for list ${list.url} (got m=${filter.getSize()}, k=${filter.getHashes()}; expected m=${target.getSize()}, k=${target.getHashes()}). Invalidating cache for re-sync.`,
             );
             if (typeof listModel.invalidateGlobalListCache === "function") {
               await listModel.invalidateGlobalListCache(list.url);
@@ -199,7 +197,7 @@ export async function combineAndPromote(
     const persistOps: Promise<any>[] = [];
     if (hasMergedSubdomain) {
       persistOps.push(
-        profileBloomModel.upsertProfileBloom(profileId, mergedSubdomain.toUint8Array().buffer as ArrayBuffer, now)
+        profileBloomModel.upsertProfileBloom(profileId, mergedSubdomain.toUint8Array().buffer as ArrayBuffer, now),
       );
     } else {
       persistOps.push(profileBloomModel.clearProfileBlooms(profileId));
@@ -208,7 +206,7 @@ export async function combineAndPromote(
     if (typeof profileBloomModel.upsertProfileExactBloom === "function") {
       if (hasMergedExact) {
         persistOps.push(
-          profileBloomModel.upsertProfileExactBloom(profileId, mergedExact.toUint8Array().buffer as ArrayBuffer, now)
+          profileBloomModel.upsertProfileExactBloom(profileId, mergedExact.toUint8Array().buffer as ArrayBuffer, now),
         );
       } else {
         persistOps.push(profileBloomModel.clearProfileExactBlooms(profileId));

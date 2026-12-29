@@ -77,12 +77,24 @@ export const MapTooltip: React.FC<MapTooltipProps> = ({
       queryParams += `&start=${since}&end=${until}`;
     } else {
       switch (range) {
-        case "10m": since = nowTs - 600; break;
-        case "1h": since = nowTs - 3600; break;
-        case "24h": since = nowTs - 86400; break;
-        case "7d": since = nowTs - 604800; break;
-        case "30d": since = nowTs - 2592000; break;
-        default: since = nowTs - 3600; break;
+        case "10m":
+          since = nowTs - 600;
+          break;
+        case "1h":
+          since = nowTs - 3600;
+          break;
+        case "24h":
+          since = nowTs - 86400;
+          break;
+        case "7d":
+          since = nowTs - 604800;
+          break;
+        case "30d":
+          since = nowTs - 2592000;
+          break;
+        default:
+          since = nowTs - 3600;
+          break;
       }
     }
 
@@ -253,13 +265,13 @@ export const MapTooltip: React.FC<MapTooltipProps> = ({
               {t("analytics.topIsps", "Top ISPs")}
             </div>
             <div
-              className={`flex flex-col gap-0.5 min-w-36 max-w-48 ${
-                isPinned ? "max-h-36 overflow-y-auto pr-1" : ""
-              }`}
+              className={`flex flex-col gap-0.5 min-w-36 max-w-48 ${isPinned ? "max-h-36 overflow-y-auto pr-1" : ""}`}
             >
               {(isPinned ? isps : isps.slice(0, 5)).map((isp) => (
                 <div key={isp.name} className="flex justify-between gap-3 text-[11px] text-gray-600 dark:text-gray-300">
-                  <span className="truncate" title={isp.name}>{isp.name}</span>
+                  <span className="truncate" title={isp.name}>
+                    {isp.name}
+                  </span>
                   <span className="font-mono text-gray-400 dark:text-gray-500">{isp.count.toLocaleString()}</span>
                 </div>
               ))}

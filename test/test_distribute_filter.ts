@@ -43,14 +43,14 @@ async function runDistributeFilterTests() {
     DB: db,
     ASSETS: { fetch: async () => new Response("Not Found", { status: 404 }) },
     MAX_SYNC_DOMAINS: 100000,
-    BLOOM_FALSE_POSITIVE_RATE: 0.001
+    BLOOM_FALSE_POSITIVE_RATE: 0.001,
   };
 
   const ctx = {
     waitUntil(promise: Promise<any>) {
       promise.catch(() => {});
     },
-    passThroughOnException() {}
+    passThroughOnException() {},
   } as unknown as ExecutionContext;
 
   const profileModel = new ProfileModel(db);
@@ -73,30 +73,52 @@ async function runDistributeFilterTests() {
   const daveUser: User = { id: "u_dave", username: "user_dave", role: "user" };
 
   for (const u of [adminUser, aliceUser, bobUser, charlieUser, daveUser]) {
-    rawDb.prepare("INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
-      u.id, u.username, "mock_hash", u.role, now, "UTC", "en-US"
-    );
+    rawDb
+      .prepare(
+        "INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run(u.id, u.username, "mock_hash", u.role, now, "UTC", "en-US");
   }
 
   const defaultSettings = {
     upstream: ["1.1.1.1"],
     ecs: { enabled: false, use_client_ip: false },
     log_retention_days: 7,
-    default_policy: "ALLOW" as const
+    default_policy: "ALLOW" as const,
   };
 
   // Admin profile
-  await profileModel.create({ id: "p_admin", owner_id: adminUser.id, name: "Admin Default", settings: defaultSettings });
+  await profileModel.create({
+    id: "p_admin",
+    owner_id: adminUser.id,
+    name: "Admin Default",
+    settings: defaultSettings,
+  });
   // Alice profile
-  await profileModel.create({ id: "p_alice", owner_id: aliceUser.id, name: "Alice Default", settings: defaultSettings });
+  await profileModel.create({
+    id: "p_alice",
+    owner_id: aliceUser.id,
+    name: "Alice Default",
+    settings: defaultSettings,
+  });
   // Bob profile & Bob pre-adds shared.txt as a user-level list
   await profileModel.create({ id: "p_bob", owner_id: bobUser.id, name: "Bob Default", settings: defaultSettings });
   const sharedUrl = "http://93.184.216.34/adblock_shared.txt";
   await listModel.addUserList(bobUser.id, sharedUrl, false); // Bob manually added it to his user_lists
 
   // Charlie profiles (Home & Work)
-  await profileModel.create({ id: "p_charlie_1", owner_id: charlieUser.id, name: "Charlie Home", settings: defaultSettings });
-  await profileModel.create({ id: "p_charlie_2", owner_id: charlieUser.id, name: "Charlie Work", settings: defaultSettings });
+  await profileModel.create({
+    id: "p_charlie_1",
+    owner_id: charlieUser.id,
+    name: "Charlie Home",
+    settings: defaultSettings,
+  });
+  await profileModel.create({
+    id: "p_charlie_2",
+    owner_id: charlieUser.id,
+    name: "Charlie Work",
+    settings: defaultSettings,
+  });
 
   // Dave has NO profile!
 
@@ -106,10 +128,15 @@ async function runDistributeFilterTests() {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async (input: RequestInfo | URL) => {
     const urlStr = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
-    if (urlStr.includes("adblock_shared.txt") || urlStr.includes("user_custom.txt") || urlStr.includes("all_users_skip.txt") || urlStr.includes("sys_then_user.txt")) {
+    if (
+      urlStr.includes("adblock_shared.txt") ||
+      urlStr.includes("user_custom.txt") ||
+      urlStr.includes("all_users_skip.txt") ||
+      urlStr.includes("sys_then_user.txt")
+    ) {
       return new Response("||ad-tracker.com^\n||telemetry.org^\n", {
         status: 200,
-        headers: { "Content-Type": "text/plain", "ETag": '"v1"' }
+        headers: { "Content-Type": "text/plain", ETag: '"v1"' },
       });
     }
     return new Response("", { status: 404 });
@@ -120,7 +147,7 @@ async function runDistributeFilterTests() {
   const forbiddenReq = new Request("http://localhost/api/admin/distribute-filter", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url: sharedUrl })
+    body: JSON.stringify({ url: sharedUrl }),
   });
   const forbiddenRes = await handleAccountRequest(forbiddenReq, env, aliceUser, ctx);
   assert.strictEqual(forbiddenRes.status, 403, "Non-admin user must receive 403 Forbidden");
@@ -131,7 +158,7 @@ async function runDistributeFilterTests() {
   const ssrfReq = new Request("http://localhost/api/admin/distribute-filter", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url: "http://127.0.0.1/malicious.txt" })
+    body: JSON.stringify({ url: "http://127.0.0.1/malicious.txt" }),
   });
   const ssrfRes = await handleAccountRequest(ssrfReq, env, adminUser, ctx);
   assert.strictEqual(ssrfRes.status, 400, "SSRF attempt must be rejected with 400 Bad Request");
@@ -142,16 +169,20 @@ async function runDistributeFilterTests() {
   const distReq = new Request("http://localhost/api/admin/distribute-filter", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url: sharedUrl })
+    body: JSON.stringify({ url: sharedUrl }),
   });
   const distRes = await handleAccountRequest(distReq, env, adminUser, ctx);
   assert.strictEqual(distRes.status, 200, "Distribute request must succeed with 200 OK");
-  const distData = await distRes.json() as any;
+  const distData = (await distRes.json()) as any;
 
   assert.strictEqual(distData.success, true);
   assert.strictEqual(distData.totalUsers, 5, "Total 5 users in system");
   // Even though Bob already had a user-created copy (is_system = 0), Bob still receives the system copy (is_system = 1)
-  assert.strictEqual(distData.addedCount, 5, "Should distribute system list to all 5 users including Bob who had user-level list");
+  assert.strictEqual(
+    distData.addedCount,
+    5,
+    "Should distribute system list to all 5 users including Bob who had user-level list",
+  );
   assert.strictEqual(distData.skippedCount, 0, "Should skip 0 users on first system distribution");
   assert.strictEqual(distData.failedCount, 0, "Dave has 0 profiles but was successfully added to user_lists!");
   assert.deepStrictEqual(distData.skippedUsernames, []);
@@ -160,13 +191,22 @@ async function runDistributeFilterTests() {
   assert.ok(distData.addedUsernames.includes("user_charlie"));
   assert.ok(distData.addedUsernames.includes("user_dave"));
   assert.ok(distData.addedUsernames.includes("admin_user"));
-  console.log("   ✓ System distribution completed: all 5 users received system copy (even Bob with existing user list).\n");
+  console.log(
+    "   ✓ System distribution completed: all 5 users received system copy (even Bob with existing user list).\n",
+  );
 
   // 6. Verify User Profile Inherits System List with 'system' Scope
   console.log("6. Verifying system list inheritance on GET /api/profiles/:id/lists...");
   const reqAliceLists = new Request(`http://localhost/api/profiles/p_alice/lists`);
-  const resAliceLists = await handleProfileListsRequest(reqAliceLists, env, aliceUser, "p_alice", ["api", "profiles", "p_alice", "lists"], ctx);
-  const aliceLists = await resAliceLists.json() as any[];
+  const resAliceLists = await handleProfileListsRequest(
+    reqAliceLists,
+    env,
+    aliceUser,
+    "p_alice",
+    ["api", "profiles", "p_alice", "lists"],
+    ctx,
+  );
+  const aliceLists = (await resAliceLists.json()) as any[];
   assert.strictEqual(aliceLists.length, 1, "Alice should have 1 list");
   assert.strictEqual(aliceLists[0].url, sharedUrl);
   assert.strictEqual(aliceLists[0].scope, "system", "Should have scope = 'system'");
@@ -180,13 +220,27 @@ async function runDistributeFilterTests() {
   const addProfileListReq = new Request(`http://localhost/api/profiles/p_alice/lists`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url: sharedUrl })
+    body: JSON.stringify({ url: sharedUrl }),
   });
-  const addProfileListRes = await handleProfileListsRequest(addProfileListReq, env, aliceUser, "p_alice", ["api", "profiles", "p_alice", "lists"], ctx);
+  const addProfileListRes = await handleProfileListsRequest(
+    addProfileListReq,
+    env,
+    aliceUser,
+    "p_alice",
+    ["api", "profiles", "p_alice", "lists"],
+    ctx,
+  );
   assert.strictEqual(addProfileListRes.status, 201, "Should allow adding duplicate URL at profile level");
 
-  const resAliceAfterDuplicate = await handleProfileListsRequest(reqAliceLists, env, aliceUser, "p_alice", ["api", "profiles", "p_alice", "lists"], ctx);
-  const aliceListsDup = await resAliceAfterDuplicate.json() as any[];
+  const resAliceAfterDuplicate = await handleProfileListsRequest(
+    reqAliceLists,
+    env,
+    aliceUser,
+    "p_alice",
+    ["api", "profiles", "p_alice", "lists"],
+    ctx,
+  );
+  const aliceListsDup = (await resAliceAfterDuplicate.json()) as any[];
   assert.strictEqual(aliceListsDup.length, 2, "Alice profile now has 2 lists (1 profile-level, 1 system-level)");
   const profileLevelList = aliceListsDup.find((l) => l.scope === "profile");
   const systemLevelList = aliceListsDup.find((l) => l.scope === "system");
@@ -200,13 +254,27 @@ async function runDistributeFilterTests() {
   const toggleReq = new Request(`http://localhost/api/profiles/p_alice/lists/${systemLevelList.id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ enabled: false })
+    body: JSON.stringify({ enabled: false }),
   });
-  const toggleRes = await handleProfileListsRequest(toggleReq, env, aliceUser, "p_alice", ["api", "profiles", "p_alice", "lists", String(systemLevelList.id)], ctx);
+  const toggleRes = await handleProfileListsRequest(
+    toggleReq,
+    env,
+    aliceUser,
+    "p_alice",
+    ["api", "profiles", "p_alice", "lists", String(systemLevelList.id)],
+    ctx,
+  );
   assert.strictEqual(toggleRes.status, 200);
 
-  const resAliceAfterToggle = await handleProfileListsRequest(reqAliceLists, env, aliceUser, "p_alice", ["api", "profiles", "p_alice", "lists"], ctx);
-  const aliceListsToggled = await resAliceAfterToggle.json() as any[];
+  const resAliceAfterToggle = await handleProfileListsRequest(
+    reqAliceLists,
+    env,
+    aliceUser,
+    "p_alice",
+    ["api", "profiles", "p_alice", "lists"],
+    ctx,
+  );
+  const aliceListsToggled = (await resAliceAfterToggle.json()) as any[];
   for (const l of aliceListsToggled) {
     if (l.url === sharedUrl) {
       assert.strictEqual(l.enabled, false, `Both lists with URL ${sharedUrl} must be disabled in this profile`);
@@ -217,11 +285,25 @@ async function runDistributeFilterTests() {
   const toggleBackReq = new Request(`http://localhost/api/profiles/p_alice/lists/${profileLevelList.id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ enabled: true })
+    body: JSON.stringify({ enabled: true }),
   });
-  await handleProfileListsRequest(toggleBackReq, env, aliceUser, "p_alice", ["api", "profiles", "p_alice", "lists", String(profileLevelList.id)], ctx);
-  const resAliceAfterReenable = await handleProfileListsRequest(reqAliceLists, env, aliceUser, "p_alice", ["api", "profiles", "p_alice", "lists"], ctx);
-  const aliceListsReenabled = await resAliceAfterReenable.json() as any[];
+  await handleProfileListsRequest(
+    toggleBackReq,
+    env,
+    aliceUser,
+    "p_alice",
+    ["api", "profiles", "p_alice", "lists", String(profileLevelList.id)],
+    ctx,
+  );
+  const resAliceAfterReenable = await handleProfileListsRequest(
+    reqAliceLists,
+    env,
+    aliceUser,
+    "p_alice",
+    ["api", "profiles", "p_alice", "lists"],
+    ctx,
+  );
+  const aliceListsReenabled = (await resAliceAfterReenable.json()) as any[];
   for (const l of aliceListsReenabled) {
     if (l.url === sharedUrl) {
       assert.strictEqual(l.enabled, true, `Both lists with URL ${sharedUrl} must be enabled in this profile`);
@@ -232,9 +314,16 @@ async function runDistributeFilterTests() {
   // 8. Testing Prohibition of Deleting User/System List from Profile Page
   console.log("8. Testing prohibition of deleting user/system list from profile page...");
   const deleteSystemListReq = new Request(`http://localhost/api/profiles/p_alice/lists/${systemLevelList.id}`, {
-    method: "DELETE"
+    method: "DELETE",
   });
-  const deleteSystemListRes = await handleProfileListsRequest(deleteSystemListReq, env, aliceUser, "p_alice", ["api", "profiles", "p_alice", "lists", String(systemLevelList.id)], ctx);
+  const deleteSystemListRes = await handleProfileListsRequest(
+    deleteSystemListReq,
+    env,
+    aliceUser,
+    "p_alice",
+    ["api", "profiles", "p_alice", "lists", String(systemLevelList.id)],
+    ctx,
+  );
   assert.strictEqual(deleteSystemListRes.status, 400, "Must reject deleting system list from profile view");
   console.log("   ✓ Profile view correctly rejected deleting user/system list with 400 Bad Request.\n");
 
@@ -244,22 +333,29 @@ async function runDistributeFilterTests() {
   const addUserListReq = new Request("http://localhost/api/account/user-lists", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url: customUrl })
+    body: JSON.stringify({ url: customUrl }),
   });
   const addUserListRes = await handleAccountRequest(addUserListReq, env, aliceUser, ctx);
   assert.strictEqual(addUserListRes.status, 201, "User adding user-level list must succeed");
 
   const getUserListsReq = new Request("http://localhost/api/account/user-lists", { method: "GET" });
   const getUserListsRes = await handleAccountRequest(getUserListsReq, env, aliceUser, ctx);
-  const aliceUserLists = await getUserListsRes.json() as any[];
+  const aliceUserLists = (await getUserListsRes.json()) as any[];
   assert.strictEqual(aliceUserLists.length, 2, "Alice should have 2 lists in user_lists (1 system, 1 user-created)");
   const customUserList = aliceUserLists.find((l) => l.url === customUrl);
   assert.ok(customUserList, "Custom user list found");
   assert.strictEqual(customUserList.is_system, 0, "Custom user list has is_system = 0");
 
   // Check that Alice's profile automatically inherits the custom user list!
-  const resAliceListsWithCustom = await handleProfileListsRequest(reqAliceLists, env, aliceUser, "p_alice", ["api", "profiles", "p_alice", "lists"], ctx);
-  const aliceProfileListsWithCustom = await resAliceListsWithCustom.json() as any[];
+  const resAliceListsWithCustom = await handleProfileListsRequest(
+    reqAliceLists,
+    env,
+    aliceUser,
+    "p_alice",
+    ["api", "profiles", "p_alice", "lists"],
+    ctx,
+  );
+  const aliceProfileListsWithCustom = (await resAliceListsWithCustom.json()) as any[];
   const userScopeList = aliceProfileListsWithCustom.find((l) => l.url === customUrl);
   assert.ok(userScopeList, "Profile inherited user-level list");
   assert.strictEqual(userScopeList.scope, "user");
@@ -269,8 +365,15 @@ async function runDistributeFilterTests() {
   console.log("10. Testing Dave (who received list when having 0 profiles) creating first profile...");
   await profileModel.create({ id: "p_dave", owner_id: daveUser.id, name: "Dave Default", settings: defaultSettings });
   const reqDaveLists = new Request(`http://localhost/api/profiles/p_dave/lists`);
-  const resDaveLists = await handleProfileListsRequest(reqDaveLists, env, daveUser, "p_dave", ["api", "profiles", "p_dave", "lists"], ctx);
-  const daveLists = await resDaveLists.json() as any[];
+  const resDaveLists = await handleProfileListsRequest(
+    reqDaveLists,
+    env,
+    daveUser,
+    "p_dave",
+    ["api", "profiles", "p_dave", "lists"],
+    ctx,
+  );
+  const daveLists = (await resDaveLists.json()) as any[];
   assert.strictEqual(daveLists.length, 1, "Dave's new profile automatically inherits system list");
   assert.strictEqual(daveLists[0].url, sharedUrl);
   assert.strictEqual(daveLists[0].scope, "system");
@@ -278,14 +381,17 @@ async function runDistributeFilterTests() {
 
   // 11. Testing Deleting User List from /account and Forbidden on System List
   console.log("11. Testing delete permissions on /api/account/user-lists/:id...");
-  const deleteSystemOnAccountReq = new Request(`http://localhost/api/account/user-lists/${systemLevelList.user_list_id}`, {
-    method: "DELETE"
-  });
+  const deleteSystemOnAccountReq = new Request(
+    `http://localhost/api/account/user-lists/${systemLevelList.user_list_id}`,
+    {
+      method: "DELETE",
+    },
+  );
   const deleteSystemOnAccountRes = await handleAccountRequest(deleteSystemOnAccountReq, env, aliceUser, ctx);
   assert.strictEqual(deleteSystemOnAccountRes.status, 403, "User cannot delete system list from /account");
 
   const deleteCustomOnAccountReq = new Request(`http://localhost/api/account/user-lists/${customUserList.id}`, {
-    method: "DELETE"
+    method: "DELETE",
   });
   const deleteCustomOnAccountRes = await handleAccountRequest(deleteCustomOnAccountReq, env, aliceUser, ctx);
   assert.strictEqual(deleteCustomOnAccountRes.status, 200, "User can delete their own user list from /account");
@@ -296,15 +402,22 @@ async function runDistributeFilterTests() {
   const revokeReq = new Request("http://localhost/api/admin/distribute-filter", {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url: sharedUrl })
+    body: JSON.stringify({ url: sharedUrl }),
   });
   const revokeRes = await handleAccountRequest(revokeReq, env, adminUser, ctx);
   assert.strictEqual(revokeRes.status, 200, "Revoke request must succeed with 200 OK");
 
   // Verify Alice's profile state:
   // System list is gone; Profile-level list is PRESERVED!
-  const resAliceFinal = await handleProfileListsRequest(reqAliceLists, env, aliceUser, "p_alice", ["api", "profiles", "p_alice", "lists"], ctx);
-  const aliceFinalLists = await resAliceFinal.json() as any[];
+  const resAliceFinal = await handleProfileListsRequest(
+    reqAliceLists,
+    env,
+    aliceUser,
+    "p_alice",
+    ["api", "profiles", "p_alice", "lists"],
+    ctx,
+  );
+  const aliceFinalLists = (await resAliceFinal.json()) as any[];
   assert.strictEqual(aliceFinalLists.length, 1, "Alice should only have her profile-level list remaining");
   assert.strictEqual(aliceFinalLists[0].scope, "profile");
   assert.strictEqual(aliceFinalLists[0].url, sharedUrl);
@@ -312,15 +425,26 @@ async function runDistributeFilterTests() {
   // Verify Bob's state:
   // Bob's user list was created as is_system = 0, so it must be PRESERVED!
   const reqBobLists = new Request(`http://localhost/api/profiles/p_bob/lists`);
-  const resBobFinal = await handleProfileListsRequest(reqBobLists, env, bobUser, "p_bob", ["api", "profiles", "p_bob", "lists"], ctx);
-  const bobFinalLists = await resBobFinal.json() as any[];
+  const resBobFinal = await handleProfileListsRequest(
+    reqBobLists,
+    env,
+    bobUser,
+    "p_bob",
+    ["api", "profiles", "p_bob", "lists"],
+    ctx,
+  );
+  const bobFinalLists = (await resBobFinal.json()) as any[];
   assert.strictEqual(bobFinalLists.length, 1, "Bob's user-added list must be untouched");
   assert.strictEqual(bobFinalLists[0].url, sharedUrl);
   assert.strictEqual(bobFinalLists[0].scope, "user");
-  console.log("   ✓ Revocation verified: system lists removed, profile lists and user-created lists safely preserved.\n");
+  console.log(
+    "   ✓ Revocation verified: system lists removed, profile lists and user-created lists safely preserved.\n",
+  );
 
   // 13. Testing System Filter List distributes to all users even when they have user copies, and persists when re-distributed (all skipped)
-  console.log("13. Testing System Filter List distribution with duplicate user copies & idempotent skip persistence...");
+  console.log(
+    "13. Testing System Filter List distribution with duplicate user copies & idempotent skip persistence...",
+  );
   const allSkipUrl = "http://93.184.216.34/all_users_skip.txt";
   for (const u of [adminUser, aliceUser, bobUser, charlieUser, daveUser]) {
     await listModel.addUserList(u.id, allSkipUrl, false);
@@ -328,12 +452,16 @@ async function runDistributeFilterTests() {
   const distAllDupReq = new Request("http://localhost/api/admin/distribute-filter", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url: allSkipUrl })
+    body: JSON.stringify({ url: allSkipUrl }),
   });
   const distAllDupRes = await handleAccountRequest(distAllDupReq, env, adminUser, ctx);
   assert.strictEqual(distAllDupRes.status, 200);
-  const distAllDupData = await distAllDupRes.json() as any;
-  assert.strictEqual(distAllDupData.addedCount, 5, "All 5 users must receive the system copy even with existing user copies");
+  const distAllDupData = (await distAllDupRes.json()) as any;
+  assert.strictEqual(
+    distAllDupData.addedCount,
+    5,
+    "All 5 users must receive the system copy even with existing user copies",
+  );
   assert.strictEqual(distAllDupData.skippedCount, 0);
 
   // Re-distribute same URL when all 5 users already have is_system = 1 -> all skipped, still persisted in system_lists
@@ -341,20 +469,25 @@ async function runDistributeFilterTests() {
     new Request("http://localhost/api/admin/distribute-filter", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: allSkipUrl })
+      body: JSON.stringify({ url: allSkipUrl }),
     }),
     env,
     adminUser,
-    ctx
+    ctx,
   );
   assert.strictEqual(distAllSkipRes.status, 200);
-  const distAllSkipData = await distAllSkipRes.json() as any;
+  const distAllSkipData = (await distAllSkipRes.json()) as any;
   assert.strictEqual(distAllSkipData.addedCount, 0, "All 5 users already have is_system = 1 and should be skipped");
   assert.strictEqual(distAllSkipData.skippedCount, 5, "Skipped count must equal total users");
 
-  const getDistRes = await handleAccountRequest(new Request("http://localhost/api/admin/distribute-filter", { method: "GET" }), env, adminUser, ctx);
+  const getDistRes = await handleAccountRequest(
+    new Request("http://localhost/api/admin/distribute-filter", { method: "GET" }),
+    env,
+    adminUser,
+    ctx,
+  );
   assert.strictEqual(getDistRes.status, 200);
-  const distList = await getDistRes.json() as any[];
+  const distList = (await getDistRes.json()) as any[];
   const recordedSystemEntry = distList.find((item) => item.url === allSkipUrl);
   assert.ok(recordedSystemEntry, "URL must remain persisted in System Filter Lists even when all users are skipped");
 
@@ -363,18 +496,31 @@ async function runDistributeFilterTests() {
     new Request("http://localhost/api/admin/distribute-filter", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: allSkipUrl })
+      body: JSON.stringify({ url: allSkipUrl }),
     }),
     env,
     adminUser,
-    ctx
+    ctx,
   );
   assert.strictEqual(revokeSkipRes.status, 200);
-  const getDistAfterRevoke = await (await handleAccountRequest(new Request("http://localhost/api/admin/distribute-filter", { method: "GET" }), env, adminUser, ctx)).json() as any[];
-  assert.strictEqual(getDistAfterRevoke.some((item) => item.url === allSkipUrl), false, "Revoked entry must be removed from System Filter Lists");
+  const getDistAfterRevoke = (await (
+    await handleAccountRequest(
+      new Request("http://localhost/api/admin/distribute-filter", { method: "GET" }),
+      env,
+      adminUser,
+      ctx,
+    )
+  ).json()) as any[];
+  assert.strictEqual(
+    getDistAfterRevoke.some((item) => item.url === allSkipUrl),
+    false,
+    "Revoked entry must be removed from System Filter Lists",
+  );
   const aliceHasOwnCopy = await listModel.getUserListByUrl(allSkipUrl, aliceUser.id, false);
   assert.ok(aliceHasOwnCopy, "User-level copy must remain intact after system revoke");
-  console.log("   ✓ System Filter List distributed across duplicate user lists, persisted when skipped, and revoked cleanly.\n");
+  console.log(
+    "   ✓ System Filter List distributed across duplicate user lists, persisted when skipped, and revoked cleanly.\n",
+  );
 
   // 14. Testing User-Level Filter List still writes when System Filter List already exists for the user
   console.log("14. Testing User-Level Filter List addition when already present as System Filter List...");
@@ -383,11 +529,11 @@ async function runDistributeFilterTests() {
     new Request("http://localhost/api/admin/distribute-filter", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: sysThenUserUrl })
+      body: JSON.stringify({ url: sysThenUserUrl }),
     }),
     env,
     adminUser,
-    ctx
+    ctx,
   );
   assert.strictEqual(distSysFirstRes.status, 200);
 
@@ -395,15 +541,26 @@ async function runDistributeFilterTests() {
     new Request("http://localhost/api/account/user-lists", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: sysThenUserUrl })
+      body: JSON.stringify({ url: sysThenUserUrl }),
     }),
     env,
     aliceUser,
-    ctx
+    ctx,
   );
-  assert.strictEqual(addUserAfterSysRes.status, 201, "Adding to User-Level Filter Lists must succeed even when system list exists");
+  assert.strictEqual(
+    addUserAfterSysRes.status,
+    201,
+    "Adding to User-Level Filter Lists must succeed even when system list exists",
+  );
 
-  const aliceUserListsAfter = await (await handleAccountRequest(new Request("http://localhost/api/account/user-lists", { method: "GET" }), env, aliceUser, ctx)).json() as any[];
+  const aliceUserListsAfter = (await (
+    await handleAccountRequest(
+      new Request("http://localhost/api/account/user-lists", { method: "GET" }),
+      env,
+      aliceUser,
+      ctx,
+    )
+  ).json()) as any[];
   const sysCopy = aliceUserListsAfter.find((l) => l.url === sysThenUserUrl && l.is_system === 1);
   const userCopy = aliceUserListsAfter.find((l) => l.url === sysThenUserUrl && l.is_system === 0);
   assert.ok(sysCopy, "System copy exists in Alice's user_lists");
@@ -414,15 +571,30 @@ async function runDistributeFilterTests() {
     new Request("http://localhost/api/admin/distribute-filter", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url: sysThenUserUrl })
+      body: JSON.stringify({ url: sysThenUserUrl }),
     }),
     env,
     adminUser,
-    ctx
+    ctx,
   );
-  const aliceUserListsAfterRevoke = await (await handleAccountRequest(new Request("http://localhost/api/account/user-lists", { method: "GET" }), env, aliceUser, ctx)).json() as any[];
-  assert.strictEqual(aliceUserListsAfterRevoke.some((l) => l.url === sysThenUserUrl && l.is_system === 1), false, "System copy revoked");
-  assert.strictEqual(aliceUserListsAfterRevoke.some((l) => l.url === sysThenUserUrl && l.is_system === 0), true, "User copy preserved after system revoke");
+  const aliceUserListsAfterRevoke = (await (
+    await handleAccountRequest(
+      new Request("http://localhost/api/account/user-lists", { method: "GET" }),
+      env,
+      aliceUser,
+      ctx,
+    )
+  ).json()) as any[];
+  assert.strictEqual(
+    aliceUserListsAfterRevoke.some((l) => l.url === sysThenUserUrl && l.is_system === 1),
+    false,
+    "System copy revoked",
+  );
+  assert.strictEqual(
+    aliceUserListsAfterRevoke.some((l) => l.url === sysThenUserUrl && l.is_system === 0),
+    true,
+    "User copy preserved after system revoke",
+  );
   console.log("   ✓ User-Level Filter List written alongside System Filter List and preserved across system revoke.\n");
 
   // Cleanup

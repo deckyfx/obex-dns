@@ -108,7 +108,7 @@ export async function ensureCloudflareIpRangesLoaded(db: D1Database): Promise<vo
         const settingsModel = new SystemSettingsModel(db);
         const [cachedCidrs, cachedEch] = await Promise.all([
           settingsModel.get("cf_proxy_cidrs"),
-          settingsModel.get("cf_active_ech_config")
+          settingsModel.get("cf_active_ech_config"),
         ]);
 
         if (cachedEch) {
@@ -180,7 +180,7 @@ export async function initCloudflareIpRanges(db: D1Database): Promise<void> {
  */
 export async function syncCloudflareIpRanges(
   db: D1Database,
-  force: boolean = false
+  force: boolean = false,
 ): Promise<{ success: boolean; updated: boolean; count: number }> {
   const settingsModel = new SystemSettingsModel(db);
   const now = Math.floor(Date.now() / 1000);
@@ -199,16 +199,16 @@ export async function syncCloudflareIpRanges(
     const [v4Res, v6Res, echRes] = await Promise.all([
       fetch("https://www.cloudflare.com/ips-v4", {
         headers: { "User-Agent": getAppUserAgent() },
-        signal: AbortSignal.timeout(5000)
+        signal: AbortSignal.timeout(5000),
       }),
       fetch("https://www.cloudflare.com/ips-v6", {
         headers: { "User-Agent": getAppUserAgent() },
-        signal: AbortSignal.timeout(5000)
+        signal: AbortSignal.timeout(5000),
       }),
       fetch("https://cloudflare-dns.com/dns-query?name=cloudflare-ech.com&type=HTTPS", {
-        headers: { "Accept": "application/dns-json" },
-        signal: AbortSignal.timeout(5000)
-      }).catch(() => null)
+        headers: { Accept: "application/dns-json" },
+        signal: AbortSignal.timeout(5000),
+      }).catch(() => null),
     ]);
 
     if (!v4Res.ok || !v6Res.ok) {
@@ -245,7 +245,7 @@ export async function syncCloudflareIpRanges(
     if (validCidrs.length >= 10) {
       const updates: Record<string, string> = {
         cf_proxy_cidrs: JSON.stringify(validCidrs),
-        cf_proxy_cidrs_updated_at: String(now)
+        cf_proxy_cidrs_updated_at: String(now),
       };
 
       if (fetchedEch) {

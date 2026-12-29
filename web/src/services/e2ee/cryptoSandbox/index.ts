@@ -32,7 +32,7 @@ export class E2eeCryptoSandbox {
   private readonly fallback = new FallbackCryptoRuntime(this.mirror.idleTtlMs);
   private readonly transport = new WorkerTransport(
     () => this.mirror.idleTtlMs,
-    () => this.mirror.reset(true)
+    () => this.mirror.reset(true),
   );
 
   private expireMirrorIfIdle(): boolean {
@@ -131,14 +131,14 @@ export class E2eeCryptoSandbox {
     const res = await this.transport.send<WorkerWrappedKekResponse>(
       "GENERATE_AND_WRAP_KEK",
       { profileKey, kekBuffer },
-      [kekBuffer]
+      [kekBuffer],
     );
 
     this.mirror.markUnlocked(
       profileKey,
       res.keyAlg !== undefined
         ? this.mirror.normalizeWorkerSummary(res)
-        : { keyAlg: "ML-KEM-1024", hasLegacyV2: false }
+        : { keyAlg: "ML-KEM-1024", hasLegacyV2: false },
     );
     return {
       publicKeyPayload: res.publicKeyPayload,
@@ -154,16 +154,15 @@ export class E2eeCryptoSandbox {
       });
     }
 
-    const res = await this.transport.send<WorkerWrappedRecoveryResponse>(
-      "GENERATE_AND_WRAP_RECOVERY",
-      { plaintextRecoveryKey }
-    );
+    const res = await this.transport.send<WorkerWrappedRecoveryResponse>("GENERATE_AND_WRAP_RECOVERY", {
+      plaintextRecoveryKey,
+    });
 
     this.mirror.markUnlocked(
       "account",
       res.keyAlg !== undefined
         ? this.mirror.normalizeWorkerSummary(res)
-        : { keyAlg: "ML-KEM-1024", hasLegacyV2: false }
+        : { keyAlg: "ML-KEM-1024", hasLegacyV2: false },
     );
     return {
       publicKeyPayload: res.publicKeyPayload,
@@ -179,17 +178,13 @@ export class E2eeCryptoSandbox {
     }
 
     const kekBuffer = toDetachedCopy(kek);
-    const res = await this.transport.send<WorkerWrappedKekResponse>(
-      "ROTATE_AND_WRAP_KEK",
-      { kekBuffer },
-      [kekBuffer]
-    );
+    const res = await this.transport.send<WorkerWrappedKekResponse>("ROTATE_AND_WRAP_KEK", { kekBuffer }, [kekBuffer]);
 
     this.mirror.markUnlocked(
       "account",
       res.keyAlg !== undefined
         ? this.mirror.normalizeWorkerSummary(res)
-        : { keyAlg: "ML-KEM-1024", hasLegacyV2: false }
+        : { keyAlg: "ML-KEM-1024", hasLegacyV2: false },
     );
     return {
       publicKeyPayload: res.publicKeyPayload,
@@ -203,19 +198,12 @@ export class E2eeCryptoSandbox {
     kek: Uint8Array,
     altKek: Uint8Array | undefined,
     ciphertextBuf: Uint8Array,
-    ivBuf: Uint8Array
+    ivBuf: Uint8Array,
   ): Promise<boolean> {
     if (!hasWorkerSupport()) {
-      return await this.fallback.unwrapWithKek(
-        profileKey,
-        kek,
-        altKek,
-        ciphertextBuf,
-        ivBuf,
-        (key, summary) => {
-          this.mirror.markUnlocked(key, summary);
-        }
-      );
+      return await this.fallback.unwrapWithKek(profileKey, kek, altKek, ciphertextBuf, ivBuf, (key, summary) => {
+        this.mirror.markUnlocked(key, summary);
+      });
     }
 
     const kekBuffer = toDetachedCopy(kek);
@@ -228,7 +216,7 @@ export class E2eeCryptoSandbox {
     const res = await this.transport.send<WorkerUnlockResponse>(
       "UNWRAP_WITH_KEK",
       { profileKey, kekBuffer, altKekBuffer, ciphertextBuffer, ivBuffer },
-      transfers
+      transfers,
     );
     if (res.unlocked) {
       this.mirror.markUnlocked(profileKey, this.mirror.normalizeWorkerSummary(res));
@@ -240,24 +228,20 @@ export class E2eeCryptoSandbox {
     encryptedSk: string,
     iv: string,
     salt: string,
-    plaintextRecoveryKey: string
+    plaintextRecoveryKey: string,
   ): Promise<boolean> {
     if (!hasWorkerSupport()) {
-      return await this.fallback.unwrapWithRecoveryKey(
-        encryptedSk,
-        iv,
-        salt,
-        plaintextRecoveryKey,
-        (key, summary) => {
-          this.mirror.markUnlocked(key, summary);
-        }
-      );
+      return await this.fallback.unwrapWithRecoveryKey(encryptedSk, iv, salt, plaintextRecoveryKey, (key, summary) => {
+        this.mirror.markUnlocked(key, summary);
+      });
     }
 
-    const res = await this.transport.send<WorkerUnlockResponse>(
-      "UNWRAP_WITH_RECOVERY",
-      { encryptedSk, iv, salt, plaintextRecoveryKey }
-    );
+    const res = await this.transport.send<WorkerUnlockResponse>("UNWRAP_WITH_RECOVERY", {
+      encryptedSk,
+      iv,
+      salt,
+      plaintextRecoveryKey,
+    });
     if (res.unlocked) {
       this.mirror.markUnlocked("account", this.mirror.normalizeWorkerSummary(res));
     }
@@ -270,11 +254,9 @@ export class E2eeCryptoSandbox {
     }
 
     const kekBuffer = toDetachedCopy(kek);
-    return await this.transport.send<{ encryptedSk: string; iv: string }>(
-      "WRAP_CURRENT_WITH_KEK",
-      { kekBuffer },
-      [kekBuffer]
-    );
+    return await this.transport.send<{ encryptedSk: string; iv: string }>("WRAP_CURRENT_WITH_KEK", { kekBuffer }, [
+      kekBuffer,
+    ]);
   }
 
   async wrapCurrentWithRecoveryKey(plaintextRecoveryKey: string): Promise<WrappedRecoveryKey | null> {
@@ -282,10 +264,7 @@ export class E2eeCryptoSandbox {
       return await this.fallback.wrapCurrentWithRecoveryKey(plaintextRecoveryKey);
     }
 
-    return await this.transport.send<WrappedRecoveryKey | null>(
-      "WRAP_CURRENT_WITH_RECOVERY",
-      { plaintextRecoveryKey }
-    );
+    return await this.transport.send<WrappedRecoveryKey | null>("WRAP_CURRENT_WITH_RECOVERY", { plaintextRecoveryKey });
   }
 
   async decryptLogEntry(profileId: string, log: LogEntry): Promise<LogEntry> {
@@ -296,10 +275,7 @@ export class E2eeCryptoSandbox {
       return maskLockedLogEntry(log);
     }
 
-    const res = await this.transport.send<WorkerDecryptEntryResponse>(
-      "DECRYPT_ENTRY",
-      { profileId, log }
-    );
+    const res = await this.transport.send<WorkerDecryptEntryResponse>("DECRYPT_ENTRY", { profileId, log });
     if (!res.unlocked) {
       this.mirror.reset(true);
     } else {
@@ -321,10 +297,7 @@ export class E2eeCryptoSandbox {
       return logs.map(maskLockedLogEntry);
     }
 
-    const res = await this.transport.send<WorkerDecryptBatchResponse>(
-      "DECRYPT_BATCH",
-      { profileId, logs }
-    );
+    const res = await this.transport.send<WorkerDecryptBatchResponse>("DECRYPT_BATCH", { profileId, logs });
     if (!res.unlocked) {
       this.mirror.reset(true);
     } else {

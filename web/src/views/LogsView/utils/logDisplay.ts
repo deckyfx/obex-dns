@@ -20,10 +20,9 @@ export interface ParsedDestGeoInfo {
  * @returns True if the log payload is still encrypted/locked.
  */
 export function isEncryptedLogLocked(
-  log: Pick<LogEntry, "encrypt_version" | "kem_key_id" | "encrypted_payload" | "domain">
+  log: Pick<LogEntry, "encrypt_version" | "kem_key_id" | "encrypted_payload" | "domain">,
 ): boolean {
-  const isEncrypted =
-    (log.encrypt_version ?? 0) > 0 || Boolean(log.kem_key_id || log.encrypted_payload);
+  const isEncrypted = (log.encrypt_version ?? 0) > 0 || Boolean(log.kem_key_id || log.encrypted_payload);
   return isEncrypted && (!log.domain || log.domain === "[Encrypted]");
 }
 
@@ -35,7 +34,7 @@ export function isEncryptedLogLocked(
  * @returns Uppercase country/network code or `null` if unavailable.
  */
 export function resolveDestCountryCode(
-  log: Pick<LogEntry, "dest_country_code" | "dest_geoip"> | null | undefined
+  log: Pick<LogEntry, "dest_country_code" | "dest_geoip"> | null | undefined,
 ): string | null {
   if (!log) return null;
 
@@ -76,7 +75,7 @@ export function formatCountryTitle(
   countryCode: string | null | undefined,
   fallbackName: string | null | undefined,
   language: string,
-  t?: TFunction
+  t?: TFunction,
 ): string {
   if (!countryCode) {
     return fallbackName || (t ? t("common.unknown", "Unknown") : "Unknown");
@@ -98,12 +97,8 @@ export function formatCountryTitle(
  * @param fallback - List-level selected log record.
  * @returns Normalized destination GeoIP fields and country code.
  */
-export function extractDestGeoDetails(
-  primary: LogEntry | null | undefined,
-  fallback: LogEntry
-): ParsedDestGeoInfo {
-  let destCountryCode =
-    resolveDestCountryCode(primary) || resolveDestCountryCode(fallback);
+export function extractDestGeoDetails(primary: LogEntry | null | undefined, fallback: LogEntry): ParsedDestGeoInfo {
+  let destCountryCode = resolveDestCountryCode(primary) || resolveDestCountryCode(fallback);
   const destCountry = primary?.dest_country || fallback.dest_country;
   const destIsp = primary?.dest_isp || fallback.dest_isp;
   const rawGeoJson = primary?.dest_geoip || fallback.dest_geoip;

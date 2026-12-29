@@ -7,16 +7,14 @@ import {
   computeDnsCacheKeySync,
   getCachedDnsEntry,
   pipelineCache,
-  syncDnsCacheSize
+  syncDnsCacheSize,
 } from "./cache";
 import { pipelineConfig } from "./config";
 import { pipelineResolver } from "./resolver";
 import { pipelineFilter } from "./filter";
 
 function nowHighResMs(): number {
-  return typeof performance !== "undefined" && typeof performance.now === "function"
-    ? performance.now()
-    : Date.now();
+  return typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
 }
 
 /**
@@ -25,7 +23,7 @@ function nowHighResMs(): number {
  */
 function buildReconciledTimings(
   rawStages: Record<string, number>,
-  totalElapsedMs: number
+  totalElapsedMs: number,
 ): { latency: number; timings: Record<string, number> } {
   const entries = Object.entries(rawStages);
   const clampedTotal = Math.max(0, totalElapsedMs);
@@ -68,7 +66,7 @@ function buildReconciledTimings(
 
   return {
     latency: finalCenti / 100,
-    timings
+    timings,
   };
 }
 
@@ -79,10 +77,7 @@ function buildReconciledTimings(
  * @param nowSec - Current Unix timestamp in seconds.
  * @returns Whether filtering rules and default block policy should be bypassed.
  */
-export function isFilteringPaused(
-  settings: ProfileSettings,
-  nowSec: number = Math.floor(Date.now() / 1000)
-): boolean {
+export function isFilteringPaused(settings: ProfileSettings, nowSec: number = Math.floor(Date.now() / 1000)): boolean {
   const pause = settings.pause_filtering;
   if (!pause?.enabled) return false;
   if (pause.expires_at > 0 && nowSec >= pause.expires_at) {
@@ -117,7 +112,7 @@ export const pipeline = {
       return {
         ...result,
         latency: reconciled.latency,
-        timings: reconciled.timings
+        timings: reconciled.timings,
       };
     };
 
@@ -125,9 +120,9 @@ export const pipeline = {
     syncDnsCacheSize(context.env);
 
     // 特殊域名 & 缓存检查 (L1)
-    if (query.name.toLowerCase() === 'dns_worker' && query.type === 'TXT') {
-      const answer = buildResponse(query.raw, 'TXT', context.profileId || 'dns_worker');
-      track('internal_verify');
+    if (query.name.toLowerCase() === "dns_worker" && query.type === "TXT") {
+      const answer = buildResponse(query.raw, "TXT", context.profileId || "dns_worker");
+      track("internal_verify");
       return finalize({ answer, ttl: 60, action: "PASS", reason: "Internal Verification" });
     }
 
@@ -145,35 +140,53 @@ export const pipeline = {
         response[1] = query.raw[1];
       }
 
-      track('dns_cache_mem');
+      track("dns_cache_mem");
       return finalize({
         answer: response,
         ttl: Math.ceil((cached.expiresAt - Date.now()) / 1000),
         action: cached.action,
-        reason: cached.reason
+        reason: cached.reason,
       });
     }
-    track('dns_cache_check');
+    track("dns_cache_check");
 
     // 加载配置
     const config = await pipelineConfig.load(context, track);
     if (!config) {
       const failOpenUpstream = context.env.FAIL_OPEN_UPSTREAM || DEFAULT_FAIL_OPEN_UPSTREAM;
-      console.warn(`[Pipeline] Config unavailable for profile ${context.profileId}. Failing open to ${failOpenUpstream}`);
+      console.warn(
+        `[Pipeline] Config unavailable for profile ${context.profileId}. Failing open to ${failOpenUpstream}`,
+      );
       const fallbackSettings: ProfileSettings = {
         upstream: [failOpenUpstream],
         default_policy: "ALLOW",
         log_retention_days: 0,
-        ecs: { enabled: true, use_client_ip: true }
+        ecs: { enabled: true, use_client_ip: true },
       };
-      const final = await pipelineResolver.resolve(request, query, context, fallbackSettings, "PASS", "Fail-Open Fallback", track);
+      const final = await pipelineResolver.resolve(
+        request,
+        query,
+        context,
+        fallbackSettings,
+        "PASS",
+        "Fail-Open Fallback",
+        track,
+      );
       return finalize(final);
     }
 
     // 停用过滤检查：若开启且未过期，跳过所有过滤规则与默认拦截策略，直接流向上游服务器
     if (isFilteringPaused(config.settings)) {
-      track('pause_check');
-      const bypassed = await pipelineResolver.resolve(request, query, context, config.settings, "PASS", "Filtering Paused", track);
+      track("pause_check");
+      const bypassed = await pipelineResolver.resolve(
+        request,
+        query,
+        context,
+        config.settings,
+        "PASS",
+        "Filtering Paused",
+        track,
+      );
       return finalize(bypassed);
     }
 
@@ -191,18 +204,28 @@ export const pipeline = {
         exactBloom: config.exactBloom,
         exactListUrls: config.exactListUrls,
         subdomainListUrls: config.subdomainListUrls,
-        ensemble: config.ensemble
-      }
+        ensemble: config.ensemble,
+      },
     );
     if (matchResult) return finalize(matchResult);
 
     // 默认策略 & 最终解析
-    if (config.settings.default_policy === 'BLOCK') {
-      const block = await pipelineResolver.block(request, query, context, config.settings, "BLOCK", "Default Policy", undefined, undefined, track);
+    if (config.settings.default_policy === "BLOCK") {
+      const block = await pipelineResolver.block(
+        request,
+        query,
+        context,
+        config.settings,
+        "BLOCK",
+        "Default Policy",
+        undefined,
+        undefined,
+        track,
+      );
       return finalize(block);
     }
 
     const final = await pipelineResolver.resolve(request, query, context, config.settings, "PASS", undefined, track);
     return finalize(final);
-  }
+  },
 };

@@ -49,7 +49,7 @@ export async function fetchServerLogs(params: ServerStrategyParams): Promise<Ser
     searchQuery,
     lastTimestamp,
     signal,
-    skipStats = false
+    skipStats = false,
   } = params;
 
   const urlParams = new URLSearchParams({ range: currentRange, limit: String(limit) });
@@ -105,6 +105,6 @@ export async function fetchServerLogs(params: ServerStrategyParams): Promise<Ser
 
   return {
     logs,
-    stats
+    stats,
   };
 }

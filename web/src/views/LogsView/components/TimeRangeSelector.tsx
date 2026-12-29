@@ -2,10 +2,7 @@ import React from "react";
 import { ButtonGroup, Button } from "@blueprintjs/core";
 import type { PresetTimeRange, TimeRange } from "../types";
 import { getRangeDurationSeconds } from "../hooks/logData/timeBoundaries";
-import {
-  CustomRangePopover,
-  type DateTimeRangeValue,
-} from "../../../components/CustomRangePopover";
+import { CustomRangePopover, type DateTimeRangeValue } from "../../../components/CustomRangePopover";
 
 /**
  * Properties for the TimeRangeSelector component.
@@ -54,15 +51,11 @@ export const TimeRangeSelector: React.FC<TimeRangeSelectorProps> = ({
   isMobile,
   logRetentionDays,
 }) => {
-  const visibleRanges = RANGE_PRESETS
-    .filter((r) => r.days <= logRetentionDays)
-    .map((r) => r.key);
+  const visibleRanges = RANGE_PRESETS.filter((r) => r.days <= logRetentionDays).map((r) => r.key);
 
   const handleApply = (nextRange: DateTimeRangeValue): void => {
     const isUnchanged =
-      range === "custom" &&
-      customRange.start === nextRange.start &&
-      customRange.end === nextRange.end;
+      range === "custom" && customRange.start === nextRange.start && customRange.end === nextRange.end;
 
     setCustomRange(nextRange);
     setRange("custom");

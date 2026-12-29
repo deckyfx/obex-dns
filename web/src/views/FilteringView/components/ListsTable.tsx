@@ -21,13 +21,7 @@ interface ColumnConfig {
   render: (list: FilterList) => React.ReactNode;
 }
 
-export const ListsTable: React.FC<ListsTableProps> = ({
-  lists,
-  onSelect,
-  loading = false,
-  emptyTitle,
-  emptyDesc,
-}) => {
+export const ListsTable: React.FC<ListsTableProps> = ({ lists, onSelect, loading = false, emptyTitle, emptyDesc }) => {
   const { t } = useTranslation();
 
   const columns: ColumnConfig[] = [
@@ -59,9 +53,7 @@ export const ListsTable: React.FC<ListsTableProps> = ({
       header: t("filtering.tableLastSync"),
       cellClassName: "text-xs opacity-60",
       render: (list: FilterList): React.ReactNode =>
-        list.last_synced_at
-          ? formatDateTime(new Date(list.last_synced_at * 1000))
-          : t("filtering.neverSynced"),
+        list.last_synced_at ? formatDateTime(new Date(list.last_synced_at * 1000)) : t("filtering.neverSynced"),
     },
     {
       key: "nextSync",
@@ -92,10 +84,10 @@ export const ListsTable: React.FC<ListsTableProps> = ({
 
         const hasError = !!list.sync_error;
         const hasSynced = !!list.last_synced_at;
-        
+
         let statusText = t("filtering.statusNormal", "Active");
         let intent: Intent = Intent.SUCCESS;
-        
+
         if (hasError) {
           if (hasSynced) {
             statusText = t("filtering.statusOutdated", "Outdated");
@@ -105,7 +97,7 @@ export const ListsTable: React.FC<ListsTableProps> = ({
             intent = Intent.DANGER;
           }
         }
-        
+
         return (
           <Tag intent={intent} minimal>
             {statusText}
@@ -137,8 +129,8 @@ export const ListsTable: React.FC<ListsTableProps> = ({
               ))}
             </tr>
           ))}
-          {lists.length === 0 && (
-            loading ? (
+          {lists.length === 0 &&
+            (loading ? (
               <SkeletonTableRows
                 columns={columns.length}
                 rows={5}
@@ -158,8 +150,7 @@ export const ListsTable: React.FC<ListsTableProps> = ({
                   </div>
                 </td>
               </tr>
-            )
-          )}
+            ))}
         </tbody>
       </HTMLTable>
     </div>

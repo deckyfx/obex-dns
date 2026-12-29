@@ -1,13 +1,16 @@
-import fs from 'node:fs';
-import path from 'node:path';
+import fs from "node:fs";
+import path from "node:path";
 
-const migrationsDir = path.join(process.cwd(), 'migrations');
+const migrationsDir = path.join(process.cwd(), "migrations");
 if (!fs.existsSync(migrationsDir)) {
   console.warn(`[Migrations Codegen] Migrations directory not found at ${migrationsDir}`);
   process.exit(0);
 }
 
-const files = fs.readdirSync(migrationsDir).filter((f) => f.endsWith('.sql')).sort();
+const files = fs
+  .readdirSync(migrationsDir)
+  .filter((f) => f.endsWith(".sql"))
+  .sort();
 
 let content = `/**
  * @file embeddedMigrations.ts
@@ -27,12 +30,14 @@ export const EMBEDDED_MIGRATIONS: Record<string, string> = {
 
 for (const file of files) {
   const filePath = path.join(migrationsDir, file);
-  const sql = fs.readFileSync(filePath, 'utf-8');
+  const sql = fs.readFileSync(filePath, "utf-8");
   content += `  ${JSON.stringify(file)}: ${JSON.stringify(sql)},\n`;
 }
 
 content += `};\n`;
 
-const outPath = path.join(process.cwd(), 'src/lib/turso/embeddedMigrations.ts');
-fs.writeFileSync(outPath, content, 'utf-8');
-console.log(`[Migrations Codegen] Successfully synchronized ${files.length} migrations from migrations/ to ${outPath} (${(content.length / 1024).toFixed(1)} KB)`);
+const outPath = path.join(process.cwd(), "src/lib/turso/embeddedMigrations.ts");
+fs.writeFileSync(outPath, content, "utf-8");
+console.log(
+  `[Migrations Codegen] Successfully synchronized ${files.length} migrations from migrations/ to ${outPath} (${(content.length / 1024).toFixed(1)} KB)`,
+);

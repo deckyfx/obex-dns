@@ -14,12 +14,7 @@ import {
   validateUpstreamListInput,
 } from "../validation";
 import { parseProfileSettingsSafe, projectSafeSettings } from "./settingsHelpers";
-import {
-  BLOCK_MODES,
-  DEFAULT_POLICIES,
-  type ProfilesToolDeps,
-  type UpdateProfileSettingsInput,
-} from "./types";
+import { BLOCK_MODES, DEFAULT_POLICIES, type ProfilesToolDeps, type UpdateProfileSettingsInput } from "./types";
 
 const PATCH_KEYS = [
   "name",
@@ -46,7 +41,7 @@ const BOOLEAN_PATCH_KEYS = [
 ] as const;
 
 function validateUpdateProfileSettingsInput(
-  raw: Record<string, unknown>
+  raw: Record<string, unknown>,
 ): { ok: true; value: UpdateProfileSettingsInput } | { ok: false; error: string } {
   let profileId: string | undefined;
   if (raw.profileId !== undefined && raw.profileId !== "") {
@@ -119,10 +114,7 @@ function validateUpdateProfileSettingsInput(
     parsed.upstream = upRes.value;
   }
 
-  const echRes = validateOptionalRuleTarget(
-    raw.best_effort_ech_fronting_domain,
-    "best_effort_ech_fronting_domain"
-  );
+  const echRes = validateOptionalRuleTarget(raw.best_effort_ech_fronting_domain, "best_effort_ech_fronting_domain");
   if (!echRes.ok) return echRes;
   if (echRes.value !== undefined) parsed.best_effort_ech_fronting_domain = echRes.value;
 
@@ -216,13 +208,13 @@ export function createUpdateProfileSettingsTool(deps: ProfilesToolDeps): AppTool
           ...(input.best_effort_ech_fronting_domain !== undefined
             ? { fronting_domain: input.best_effort_ech_fronting_domain }
             : currentSettings.best_effort_ech?.fronting_domain !== undefined
-            ? { fronting_domain: currentSettings.best_effort_ech.fronting_domain }
-            : {}),
+              ? { fronting_domain: currentSettings.best_effort_ech.fronting_domain }
+              : {}),
           ...(input.best_effort_ech_skip_existing !== undefined
             ? { skip_existing: input.best_effort_ech_skip_existing }
             : currentSettings.best_effort_ech?.skip_existing !== undefined
-            ? { skip_existing: currentSettings.best_effort_ech.skip_existing }
-            : {}),
+              ? { skip_existing: currentSettings.best_effort_ech.skip_existing }
+              : {}),
         },
       };
 

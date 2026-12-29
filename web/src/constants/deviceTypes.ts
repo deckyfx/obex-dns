@@ -43,10 +43,7 @@ export interface DeviceTypeMeta {
   defaultLabel: string;
 }
 
-export const DEVICE_CATEGORY_META: Record<
-  DeviceTypeCategory,
-  { labelKey: string; defaultLabel: string }
-> = {
+export const DEVICE_CATEGORY_META: Record<DeviceTypeCategory, { labelKey: string; defaultLabel: string }> = {
   browser: { labelKey: "setup.deviceCategoryBrowser", defaultLabel: "Browsers" },
   os: { labelKey: "setup.deviceCategoryOs", defaultLabel: "Operating Systems" },
   router: { labelKey: "setup.deviceCategoryRouter", defaultLabel: "Routers" },
@@ -60,12 +57,22 @@ export const DEVICE_TYPE_LIST: readonly DeviceTypeMeta[] = [
   { value: "safari", category: "browser", labelKey: "setup.deviceTypeSafari", defaultLabel: "Safari" },
   { value: "firefox", category: "browser", labelKey: "setup.deviceTypeFirefox", defaultLabel: "Firefox" },
   { value: "brave", category: "browser", labelKey: "setup.deviceTypeBrave", defaultLabel: "Brave" },
-  { value: "other_browser", category: "browser", labelKey: "setup.deviceTypeOtherBrowser", defaultLabel: "Other Browser" },
+  {
+    value: "other_browser",
+    category: "browser",
+    labelKey: "setup.deviceTypeOtherBrowser",
+    defaultLabel: "Other Browser",
+  },
   // Operating Systems
   { value: "macos", category: "os", labelKey: "setup.deviceTypeMacos", defaultLabel: "macOS" },
   { value: "ios", category: "os", labelKey: "setup.deviceTypeIos", defaultLabel: "iOS / iPadOS" },
   { value: "windows", category: "os", labelKey: "setup.deviceTypeWindows", defaultLabel: "Windows" },
-  { value: "windows_server", category: "os", labelKey: "setup.deviceTypeWindowsServer", defaultLabel: "Windows Server" },
+  {
+    value: "windows_server",
+    category: "os",
+    labelKey: "setup.deviceTypeWindowsServer",
+    defaultLabel: "Windows Server",
+  },
   { value: "linux", category: "os", labelKey: "setup.deviceTypeLinux", defaultLabel: "Linux" },
   { value: "android", category: "os", labelKey: "setup.deviceTypeAndroid", defaultLabel: "Android" },
   { value: "other_os", category: "os", labelKey: "setup.deviceTypeOtherOs", defaultLabel: "Other OS" },
@@ -85,9 +92,7 @@ export const DEVICE_TYPE_LIST: readonly DeviceTypeMeta[] = [
   { value: "other_device", category: "other", labelKey: "setup.deviceTypeOtherDevice", defaultLabel: "Other Device" },
 ];
 
-const DEVICE_TYPE_MAP = new Map<string, DeviceTypeMeta>(
-  DEVICE_TYPE_LIST.map((item) => [item.value, item])
-);
+const DEVICE_TYPE_MAP = new Map<string, DeviceTypeMeta>(DEVICE_TYPE_LIST.map((item) => [item.value, item]));
 
 /**
  * Resolves metadata for a stored device_type string, falling back cleanly to `other_device`.

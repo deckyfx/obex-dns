@@ -20,39 +20,34 @@ export const AnalyticsMetricCards: React.FC<AnalyticsMetricCardsProps> = ({ data
     {
       title: t("analytics.totalQueries"),
       value: total.toLocaleString(),
-      icon: <Zap className="text-blue-500" size={20} />
+      icon: <Zap className="text-blue-500" size={20} />,
     },
     {
       title: t("analytics.blocked"),
       value: blocked.toLocaleString(),
-      icon: <ShieldAlert className="text-red-500" size={20} />
+      icon: <ShieldAlert className="text-red-500" size={20} />,
     },
     {
       title: t("analytics.redirected"),
       value: redirected.toLocaleString(),
-      icon: <RotateCcw className="text-amber-500" size={20} />
+      icon: <RotateCcw className="text-amber-500" size={20} />,
     },
     {
       title: t("analytics.blockRate"),
       value: `${blockRate}%`,
-      icon: <Shield className="text-green-500" size={20} />
+      icon: <Shield className="text-green-500" size={20} />,
     },
     {
       title: t("analytics.activeIPs"),
       value: data?.clients.length.toString() || "0",
-      icon: <Globe className="text-purple-500" size={20} />
-    }
+      icon: <Globe className="text-purple-500" size={20} />,
+    },
   ];
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2 lg:gap-4">
       {cards.map((config, index) => (
-        <MetricCard
-          key={index}
-          title={config.title}
-          value={config.value}
-          icon={config.icon}
-        />
+        <MetricCard key={index} title={config.title} value={config.value} icon={config.icon} />
       ))}
     </div>
   );

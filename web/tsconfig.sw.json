@@ -13,7 +13,5 @@
     "strict": true,
     "skipLibCheck": true
   },
-  "include": [
-    "src/service-worker/**/*.ts"
-  ]
+  "include": ["src/service-worker/**/*.ts"]
 }

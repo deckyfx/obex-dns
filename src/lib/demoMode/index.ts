@@ -4,20 +4,9 @@ import { ListModel } from "../../models/list";
 import { LogModel } from "../../models/log";
 import { ProfileModel } from "../../models/profile";
 import { RuleModel } from "../../models/rule";
-import {
-  DEFAULT_DEMO_DOMAIN,
-  DEMO_KIDS_RULES,
-  DEMO_PRIMARY_RULES,
-  getDemoDomain,
-  isDemoMode,
-} from "../demoConfig";
+import { DEFAULT_DEMO_DOMAIN, DEMO_KIDS_RULES, DEMO_PRIMARY_RULES, getDemoDomain, isDemoMode } from "../demoConfig";
 import { ensureDemoPasskeysAndE2ee } from "../demoSecuritySeed";
-import {
-  ensureDemoAccessPoints,
-  ensureDemoLists,
-  ensureDemoProfiles,
-  ensureDemoRules,
-} from "./resources";
+import { ensureDemoAccessPoints, ensureDemoLists, ensureDemoProfiles, ensureDemoRules } from "./resources";
 import { ensureDemoLogs, ensureDemoLogsForWindow } from "./logs";
 
 export { DEFAULT_DEMO_DOMAIN, isDemoMode, getDemoDomain, ensureDemoLogsForWindow };
@@ -56,7 +45,7 @@ export async function ensureDemoDataSeeded(env: Env, userId: string): Promise<vo
       const demoDomain = getDemoDomain(env);
 
       const uniqueProfiles = [profiles.primary, profiles.office, profiles.kids].filter(
-        (p, idx, arr) => arr.findIndex((x) => x.id === p.id) === idx
+        (p, idx, arr) => arr.findIndex((x) => x.id === p.id) === idx,
       );
 
       await Promise.all([
@@ -73,7 +62,7 @@ export async function ensureDemoDataSeeded(env: Env, userId: string): Promise<vo
     } catch (err) {
       console.warn(
         `[DemoMode] Failed seeding demo data for user ${userId}:`,
-        err instanceof Error ? err.message : String(err)
+        err instanceof Error ? err.message : String(err),
       );
     } finally {
       pendingSeedsInIsolate.delete(userId);

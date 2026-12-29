@@ -35,7 +35,7 @@ function subscribeTokenRefresh(cb: (token: string) => void) {
 }
 
 function onRefreshed(token: string) {
-  refreshSubscribers.forEach(cb => cb(token));
+  refreshSubscribers.forEach((cb) => cb(token));
   refreshSubscribers = [];
 }
 
@@ -76,7 +76,7 @@ window.fetch = async function (input, init) {
 
     init.headers = headers;
   }
-  
+
   let response = await originalFetch(input, init);
 
   if (isApi && response.status === 403 && !url.includes("/api/auth/")) {
@@ -91,11 +91,10 @@ window.fetch = async function (input, init) {
     }
   }
 
-  const shouldRefresh = isApi && response.status === 401 && (
-    !url.includes("/api/auth/") || 
-    url.includes("/api/auth/unlock-session") || 
-    url.includes("/api/auth/lock-session")
-  );
+  const shouldRefresh =
+    isApi &&
+    response.status === 401 &&
+    (!url.includes("/api/auth/") || url.includes("/api/auth/unlock-session") || url.includes("/api/auth/lock-session"));
 
   if (shouldRefresh) {
     if (!isRefreshing) {
@@ -138,7 +137,7 @@ window.fetch = async function (input, init) {
       response = await originalFetch(input, { ...init, headers });
     } else {
       // Refresh failed, dispatch a custom event to logout with details
-      window.dispatchEvent(new CustomEvent('auth_unauthorized', { detail: { reason: lastRefreshReason } }));
+      window.dispatchEvent(new CustomEvent("auth_unauthorized", { detail: { reason: lastRefreshReason } }));
     }
   }
 
@@ -190,6 +189,5 @@ createRoot(document.getElementById("root")!).render(
         <App />
       </BrowserRouter>
     </HelmetProvider>
-  </OverlaysProvider>
+  </OverlaysProvider>,
 );
-

@@ -43,7 +43,11 @@ async function runTests() {
   const resWithTags = mockCache.store.get(cacheUtils.generateCacheUrl("test_with_tags"));
   assert(resWithTags, "Cache entry should exist");
   assert.strictEqual(resWithTags.headers.get("Cache-Control"), "public, max-age=7200");
-  assert.strictEqual(resWithTags.headers.get("Cache-Tag"), "tag1,profile-p1", "Cache-Tag header should be joined by comma");
+  assert.strictEqual(
+    resWithTags.headers.get("Cache-Tag"),
+    "tag1,profile-p1",
+    "Cache-Tag header should be joined by comma",
+  );
 
   // 2. Setup mock global caches and fetch
   const originalCaches = (globalThis as any).caches;
@@ -58,9 +62,13 @@ async function runTests() {
     const headersObj: Record<string, string> = {};
     if (init?.headers) {
       if (init.headers instanceof Headers) {
-        init.headers.forEach((v, k) => { headersObj[k] = v; });
+        init.headers.forEach((v, k) => {
+          headersObj[k] = v;
+        });
       } else if (Array.isArray(init.headers)) {
-        for (const [k, v] of init.headers) { headersObj[k] = v; }
+        for (const [k, v] of init.headers) {
+          headersObj[k] = v;
+        }
       } else {
         Object.assign(headersObj, init.headers);
       }
@@ -69,7 +77,7 @@ async function runTests() {
       url: urlStr,
       method: init?.method,
       headers: headersObj,
-      body: init?.body ? JSON.parse(init.body as string) : undefined
+      body: init?.body ? JSON.parse(init.body as string) : undefined,
     });
     return new Response(JSON.stringify({ success: true }), { status: 200 });
   }) as any;
@@ -80,7 +88,7 @@ async function runTests() {
       DB: {} as any,
       ASSETS: {},
       CF_ZONE_ID: "zone_abc_123",
-      CF_PURGE_TOKEN: "token_secret_456"
+      CF_PURGE_TOKEN: "token_secret_456",
     };
 
     // 2.1 Test pipelineCache.clear with no env (local clear only)
@@ -89,8 +97,14 @@ async function runTests() {
     defaultMockCache.deleted.length = 0;
     await pipelineCache.clear(profileId);
     assert.strictEqual(purgeCalls.length, 0, "No global purge fetch should be made when env is omitted");
-    assert(defaultMockCache.deleted.some(u => u.includes(encodeURIComponent(`${PROFILE_CACHE_KEY_PREFIX}:${profileId}`))), "Local cache should delete active profile versioned key");
-    assert(defaultMockCache.deleted.some(u => u.includes(encodeURIComponent(`bloom-bin:${profileId}`))), "Local cache should delete bloom-bin key");
+    assert(
+      defaultMockCache.deleted.some((u) => u.includes(encodeURIComponent(`${PROFILE_CACHE_KEY_PREFIX}:${profileId}`))),
+      "Local cache should delete active profile versioned key",
+    );
+    assert(
+      defaultMockCache.deleted.some((u) => u.includes(encodeURIComponent(`bloom-bin:${profileId}`))),
+      "Local cache should delete bloom-bin key",
+    );
 
     // 2.2 Test pipelineCache.clear with env and clearBloom = true
     console.log("3. Testing pipelineCache.clear(profileId, true, env)...");
@@ -101,7 +115,7 @@ async function runTests() {
     assert.strictEqual(purgeCalls[0].method, "POST");
     assert.strictEqual(purgeCalls[0].headers?.["Authorization"], "Bearer token_secret_456");
     assert.deepStrictEqual(purgeCalls[0].body, {
-      tags: [`profile-${profileId}`, `bloom-${profileId}`]
+      tags: [`profile-${profileId}`, `bloom-${profileId}`],
     });
 
     // 2.3 Test pipelineCache.clear with env and clearBloom = false
@@ -110,7 +124,7 @@ async function runTests() {
     await pipelineCache.clear(profileId, false, testEnv);
     assert.strictEqual(purgeCalls.length, 1, "One purge request should be made");
     assert.deepStrictEqual(purgeCalls[0].body, {
-      tags: [`profile-${profileId}`]
+      tags: [`profile-${profileId}`],
     });
 
     // 2.4 Test overloaded signature pipelineCache.clear(profileId, env)
@@ -119,7 +133,7 @@ async function runTests() {
     await pipelineCache.clear(profileId, testEnv);
     assert.strictEqual(purgeCalls.length, 1, "One purge request should be made");
     assert.deepStrictEqual(purgeCalls[0].body, {
-      tags: [`profile-${profileId}`, `bloom-${profileId}`]
+      tags: [`profile-${profileId}`, `bloom-${profileId}`],
     });
 
     // 2.5 Test overloaded signature pipelineCache.clear(profileId, env, false)
@@ -128,7 +142,7 @@ async function runTests() {
     await pipelineCache.clear(profileId, testEnv, false);
     assert.strictEqual(purgeCalls.length, 1, "One purge request should be made");
     assert.deepStrictEqual(purgeCalls[0].body, {
-      tags: [`profile-${profileId}`]
+      tags: [`profile-${profileId}`],
     });
 
     // 2.6 Test missing CF_ZONE_ID or CF_PURGE_TOKEN
@@ -148,7 +162,6 @@ async function runTests() {
     // Should not throw
     await pipelineCache.clear(profileId, true, testEnv);
     console.log("  Handled API network error gracefully without throwing.");
-
   } finally {
     (globalThis as any).caches = originalCaches;
     globalThis.fetch = originalFetch;

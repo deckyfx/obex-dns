@@ -24,13 +24,13 @@ export interface AnalyticsLogsToolDeps {
     profileId: string,
     type: string,
     queryParams: string,
-    options?: ProfileFetchOptions
+    options?: ProfileFetchOptions,
   ) => Promise<AnalyticsData>;
   getProfileLogDetails: (
     profileId: string,
     logId: number,
     timestamp?: number,
-    options?: ProfileFetchOptions
+    options?: ProfileFetchOptions,
   ) => Promise<LogEntry>;
   localDb: {
     getWatermark: (profileId: string) => Promise<SyncWatermark | null>;

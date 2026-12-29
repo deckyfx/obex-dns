@@ -83,18 +83,14 @@ export const MinimalSelect: React.FC<MinimalSelectProps> = ({
                 active={isCurrent}
                 icon={
                   opt.icon ? (
-                    <span className="inline-flex items-center justify-center w-4 shrink-0">
-                      {opt.icon}
-                    </span>
+                    <span className="inline-flex items-center justify-center w-4 shrink-0">{opt.icon}</span>
                   ) : isCurrent ? (
                     <Check size={14} />
                   ) : (
                     <span className="inline-block w-3.5" />
                   )
                 }
-                labelElement={
-                  opt.icon && isCurrent ? <Check size={14} className="text-blue-500" /> : undefined
-                }
+                labelElement={opt.icon && isCurrent ? <Check size={14} className="text-blue-500" /> : undefined}
                 onClick={() => onChange(opt.value)}
               />
             );
@@ -123,7 +119,7 @@ export const MinimalSelect: React.FC<MinimalSelectProps> = ({
         className={clsx(
           "font-medium! px-2! py-1! rounded-md! border border-gray-200/80 dark:border-slate-700/80 bg-gray-50/70! dark:bg-slate-800/70! hover:bg-gray-100! dark:hover:bg-slate-800! transition-colors",
           fill && "justify-between!",
-          buttonClassName
+          buttonClassName,
         )}
         endIcon={<ChevronDown size={14} className="opacity-65 shrink-0" />}
       >

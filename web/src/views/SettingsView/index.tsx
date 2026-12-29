@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from "react";
 import { Intent } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 
-import type {  Profile, ProfileSettings, SettingsViewProps, TestResponse  } from "./types";
+import type { Profile, ProfileSettings, SettingsViewProps, TestResponse } from "./types";
 import { SettingsHeader } from "./components/SettingsHeader";
 import { UpstreamCard } from "./components/UpstreamCard";
 import { DefaultPolicyCard } from "./components/DefaultPolicyCard";
@@ -22,7 +22,7 @@ import {
   updateProfileSettings,
   testResolution,
   getProfileRules,
-  getProfileLists
+  getProfileLists,
 } from "../../services";
 import { executeWithTimeout } from "../../utils/async";
 import { subscribeWebMcpDataChanged } from "../../webmcp";
@@ -157,45 +157,48 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ profileId, toasterRe
     }
   };
 
-  const saveSettings = useCallback(async (settingsToSave: ProfileSettings) => {
-    if (!settingsToSave) return;
-    const currentSeq = ++saveSeqRef.current;
-    setSaving(true);
-    try {
-      await executeWithTimeout(updateProfileSettings(profileId, settingsToSave as any), 10000);
-      if (currentSeq === saveSeqRef.current) {
-        lastConfirmedSettingsRef.current = cloneSettings(settingsToSave);
-        toasterRef?.current?.show({
-          message: t("common.saveSuccess", "保存成功"),
-          intent: Intent.SUCCESS,
-          icon: "tick",
-        });
-      }
-    } catch (e) {
-      console.error(e);
-      if (currentSeq === saveSeqRef.current) {
-        // 1. 取消正在等待的防抖定时器，防止覆盖回滚
-        if (debounceTimer.current) {
-          clearTimeout(debounceTimer.current);
-          debounceTimer.current = null;
+  const saveSettings = useCallback(
+    async (settingsToSave: ProfileSettings) => {
+      if (!settingsToSave) return;
+      const currentSeq = ++saveSeqRef.current;
+      setSaving(true);
+      try {
+        await executeWithTimeout(updateProfileSettings(profileId, settingsToSave as any), 10000);
+        if (currentSeq === saveSeqRef.current) {
+          lastConfirmedSettingsRef.current = cloneSettings(settingsToSave);
+          toasterRef?.current?.show({
+            message: t("common.saveSuccess", "保存成功"),
+            intent: Intent.SUCCESS,
+            icon: "tick",
+          });
         }
-        // 2. 将视图显示的值恢复为上一次保存成功的原值
-        if (lastConfirmedSettingsRef.current) {
-          setSettings(cloneSettings(lastConfirmedSettingsRef.current));
+      } catch (e) {
+        console.error(e);
+        if (currentSeq === saveSeqRef.current) {
+          // 1. 取消正在等待的防抖定时器，防止覆盖回滚
+          if (debounceTimer.current) {
+            clearTimeout(debounceTimer.current);
+            debounceTimer.current = null;
+          }
+          // 2. 将视图显示的值恢复为上一次保存成功的原值
+          if (lastConfirmedSettingsRef.current) {
+            setSettings(cloneSettings(lastConfirmedSettingsRef.current));
+          }
+          // 3. Toast 提示保存失败
+          toasterRef?.current?.show({
+            message: t("common.saveFailed", "保存失败"),
+            intent: Intent.DANGER,
+            icon: "error",
+          });
         }
-        // 3. Toast 提示保存失败
-        toasterRef?.current?.show({
-          message: t("common.saveFailed", "保存失败"),
-          intent: Intent.DANGER,
-          icon: "error",
-        });
+      } finally {
+        if (currentSeq === saveSeqRef.current) {
+          setSaving(false);
+        }
       }
-    } finally {
-      if (currentSeq === saveSeqRef.current) {
-        setSaving(false);
-      }
-    }
-  }, [profileId, toasterRef, t]);
+    },
+    [profileId, toasterRef, t],
+  );
 
   const debouncedSave = useCallback(
     (newSettings: ProfileSettings) => {
@@ -236,7 +239,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ profileId, toasterRe
     try {
       const [rawRules, rawLists] = await Promise.all([
         getProfileRules(profileId).catch(() => []),
-        getProfileLists(profileId).catch(() => [])
+        getProfileLists(profileId).catch(() => []),
       ]);
 
       const seenPatterns = new Set<string>();
@@ -257,7 +260,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ profileId, toasterRe
         })
         .map((l) => ({
           url: l.url,
-          enabled: Boolean(l.enabled)
+          enabled: Boolean(l.enabled),
         }));
 
       // Profile export schema version: v1 = legacy (rules only), v2 = added external filter lists (filters)
@@ -316,7 +319,12 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ profileId, toasterRe
       <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
         <UpstreamCard settings={settings} setSettings={handleSettingsChange} />
         <DefaultPolicyCard settings={settings} setSettings={handleSettingsChange} />
-        <LogRetentionCard settings={settings} setSettings={handleSettingsChange} isAdmin={currentUser?.role === "admin"} maxRetentionDays={currentUser?.max_log_retention_days ?? (currentUser?.role === "admin" ? 30 : 7)} />
+        <LogRetentionCard
+          settings={settings}
+          setSettings={handleSettingsChange}
+          isAdmin={currentUser?.role === "admin"}
+          maxRetentionDays={currentUser?.max_log_retention_days ?? (currentUser?.role === "admin" ? 30 : 7)}
+        />
         <LocalRetentionCard profileId={profileId} toasterRef={toasterRef} />
         <AdvancedEcsCard settings={settings} setSettings={handleSettingsChange} />
         <BestEffortEchCard settings={settings} setSettings={handleSettingsChange} />
@@ -332,10 +340,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ profileId, toasterRe
         testResult={testResult}
       />
 
-      <ProfileDangerZone
-        profileId={profileId}
-        toasterRef={toasterRef}
-      />
+      <ProfileDangerZone profileId={profileId} toasterRef={toasterRef} />
     </div>
   );
 };

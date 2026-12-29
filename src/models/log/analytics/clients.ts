@@ -11,7 +11,7 @@ import { computeRollupWindow, buildRollupUnionParts, hasActiveE2eeKey } from "./
 export class LogClientAnalytics {
   constructor(
     private readonly db: D1Database,
-    private readonly aggregation?: LogAggregationModel
+    private readonly aggregation?: LogAggregationModel,
   ) {}
 
   /**
@@ -27,7 +27,7 @@ export class LogClientAnalytics {
     profileId: string,
     since: number,
     until: number,
-    accessPointId?: string
+    accessPointId?: string,
   ): Promise<ClientCountResult[]> {
     const queryRawClients = async (fromTs: number, toTs: number): Promise<ClientCountResult[]> => {
       let queryStr =
@@ -52,7 +52,7 @@ export class LogClientAnalytics {
 
     const [latestRollupHour, isE2eeActive] = await Promise.all([
       this.aggregation.getLatestClientRollupHour(profileId),
-      hasActiveE2eeKey(this.db, profileId)
+      hasActiveE2eeKey(this.db, profileId),
     ]);
     const window = computeRollupWindow(since, until, latestRollupHour);
 
@@ -66,7 +66,8 @@ export class LogClientAnalytics {
       until,
       window,
       (startHour, endHour) => {
-        let where = "profile_id = ? AND metric_type = 'client' AND key NOT LIKE 'enc:%' AND hour_timestamp >= ? AND hour_timestamp < ?";
+        let where =
+          "profile_id = ? AND metric_type = 'client' AND key NOT LIKE 'enc:%' AND hour_timestamp >= ? AND hour_timestamp < ?";
         const params: (string | number)[] = [profileId, startHour, endHour];
         if (accessPointId) {
           where += " AND access_point_id = ?";
@@ -74,11 +75,12 @@ export class LogClientAnalytics {
         }
         return {
           sql: `SELECT key as client_ip, sub_key as geo_country, count FROM hourly_rollups WHERE ${where}`,
-          params
+          params,
         };
       },
       (fromTs, toTs) => {
-        let where = "profile_id = ? AND timestamp >= ? AND timestamp <= ? AND client_ip IS NOT NULL AND client_ip != '' AND client_ip != '[Encrypted]'";
+        let where =
+          "profile_id = ? AND timestamp >= ? AND timestamp <= ? AND client_ip IS NOT NULL AND client_ip != '' AND client_ip != '[Encrypted]'";
         const params: (string | number)[] = [profileId, fromTs, toTs];
         if (accessPointId) {
           where += " AND access_point_id = ?";
@@ -86,14 +88,16 @@ export class LogClientAnalytics {
         }
         return {
           sql: `SELECT client_ip, COALESCE(geo_country, '') as geo_country, COUNT(*) as count FROM logs WHERE ${where} GROUP BY client_ip, COALESCE(geo_country, '')`,
-          params
+          params,
         };
       },
-      { skipTailLogs: isE2eeActive }
+      { skipTailLogs: isE2eeActive },
     );
 
     const { results } = await this.db
-      .prepare(`SELECT client_ip, NULLIF(geo_country, '') as geo_country, SUM(count) as count FROM (${union.sql}) GROUP BY client_ip, geo_country ORDER BY count DESC LIMIT 20`)
+      .prepare(
+        `SELECT client_ip, NULLIF(geo_country, '') as geo_country, SUM(count) as count FROM (${union.sql}) GROUP BY client_ip, geo_country ORDER BY count DESC LIMIT 20`,
+      )
       .bind(...union.params)
       .all<ClientCountResult>();
 

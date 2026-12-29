@@ -14,7 +14,7 @@ import { VerifyAuthenticationOptions } from "./types";
  * @returns Object containing the verified new signature count.
  */
 export async function verifyAuthenticationResponse(
-  options: VerifyAuthenticationOptions
+  options: VerifyAuthenticationOptions,
 ): Promise<{ signCount: number }> {
   const {
     clientDataJSON,
@@ -26,7 +26,7 @@ export async function verifyAuthenticationResponse(
     expectedOrigin,
     expectedRpId,
     previousSignCount = 0,
-    requireUserVerification = false
+    requireUserVerification = false,
   } = options;
 
   // 1. Verify clientDataJSON
@@ -48,7 +48,7 @@ export async function verifyAuthenticationResponse(
 
   if (clientOriginUrl.origin.toLowerCase() !== expectedOriginUrl.origin.toLowerCase()) {
     throw new Error(
-      `WebAuthn origin mismatch: expected ${expectedOriginUrl.origin}, received ${clientOriginUrl.origin}`
+      `WebAuthn origin mismatch: expected ${expectedOriginUrl.origin}, received ${clientOriginUrl.origin}`,
     );
   }
 
@@ -66,13 +66,10 @@ export async function verifyAuthenticationResponse(
   const rpIdHash = authDataBytes.subarray(0, 32);
   const flags = authDataBytes[32];
   const signCount =
-    ((authDataBytes[33] << 24) >>> 0) +
-    (authDataBytes[34] << 16) +
-    (authDataBytes[35] << 8) +
-    authDataBytes[36];
+    ((authDataBytes[33] << 24) >>> 0) + (authDataBytes[34] << 16) + (authDataBytes[35] << 8) + authDataBytes[36];
 
   const expectedRpIdHash = new Uint8Array(
-    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(expectedRpId))
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(expectedRpId)),
   );
   for (let i = 0; i < 32; i++) {
     if (rpIdHash[i] !== expectedRpIdHash[i]) {
@@ -92,16 +89,12 @@ export async function verifyAuthenticationResponse(
 
   // Monotonic sign count check (detect cloned authenticators, including zeroed counters when previousSignCount > 0)
   if (previousSignCount > 0 && signCount <= previousSignCount) {
-    throw new Error(
-      "Authenticator sign count is not strictly monotonic. Possible cloned authenticator detected."
-    );
+    throw new Error("Authenticator sign count is not strictly monotonic. Possible cloned authenticator detected.");
   }
 
   // 3. Cryptographic Signature Verification
   // Signed data = authenticatorData || SHA-256(clientDataJSON)
-  const clientDataHash = new Uint8Array(
-    await crypto.subtle.digest("SHA-256", clientDataBytes)
-  );
+  const clientDataHash = new Uint8Array(await crypto.subtle.digest("SHA-256", clientDataBytes));
   const signedData = new Uint8Array(authDataBytes.length + clientDataHash.length);
   signedData.set(authDataBytes, 0);
   signedData.set(clientDataHash, authDataBytes.length);
@@ -111,21 +104,12 @@ export async function verifyAuthenticationResponse(
 
   if (algorithm === -7) {
     // ES256 (ECDSA P-256)
-    const cryptoKey = await crypto.subtle.importKey(
-      "spki",
-      spkiBytes,
-      { name: "ECDSA", namedCurve: "P-256" },
-      false,
-      ["verify"]
-    );
+    const cryptoKey = await crypto.subtle.importKey("spki", spkiBytes, { name: "ECDSA", namedCurve: "P-256" }, false, [
+      "verify",
+    ]);
 
     const rawSig = derToP1363(sigBytes);
-    const valid = await crypto.subtle.verify(
-      { name: "ECDSA", hash: "SHA-256" },
-      cryptoKey,
-      rawSig,
-      signedData
-    );
+    const valid = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, cryptoKey, rawSig, signedData);
 
     if (!valid) {
       throw new Error("WebAuthn signature verification failed");
@@ -137,15 +121,10 @@ export async function verifyAuthenticationResponse(
       spkiBytes,
       { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
       false,
-      ["verify"]
+      ["verify"],
     );
 
-    const valid = await crypto.subtle.verify(
-      { name: "RSASSA-PKCS1-v1_5" },
-      cryptoKey,
-      sigBytes,
-      signedData
-    );
+    const valid = await crypto.subtle.verify({ name: "RSASSA-PKCS1-v1_5" }, cryptoKey, sigBytes, signedData);
 
     if (!valid) {
       throw new Error("WebAuthn signature verification failed");

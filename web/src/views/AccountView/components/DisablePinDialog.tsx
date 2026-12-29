@@ -1,15 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Button,
-  ButtonGroup,
-  FormGroup,
-  InputGroup,
-  Dialog,
-  Callout,
-  Intent,
-  Classes
-} from "@blueprintjs/core";
+import { Button, ButtonGroup, FormGroup, InputGroup, Dialog, Callout, Intent, Classes } from "@blueprintjs/core";
 import { ShieldAlert, Lock, Key, ShieldCheck } from "lucide-react";
 import { hashPasswordClient, formatApiErrorMessage } from "../../../utils/auth";
 import { clearPin, getPasskeyAuthOptions, type VerifyIdentityPayload } from "../../../services/account";
@@ -25,12 +16,7 @@ interface DisablePinDialogProps {
   onSuccess: () => void;
 }
 
-export const DisablePinDialog: React.FC<DisablePinDialogProps> = ({
-  isOpen,
-  onClose,
-  user,
-  onSuccess
-}) => {
+export const DisablePinDialog: React.FC<DisablePinDialogProps> = ({ isOpen, onClose, user, onSuccess }) => {
   const { t } = useTranslation();
 
   const hasPasskey = !!(user?.passkeys_count && user.passkeys_count > 0);
@@ -126,14 +112,22 @@ export const DisablePinDialog: React.FC<DisablePinDialogProps> = ({
           <Callout intent={Intent.WARNING} className="mb-4" icon={null}>
             <div className="flex items-start gap-2.5 text-sm">
               <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5" />
-              <span>{t("auth.disablePinWarning", "Disabling the PIN will disable the inactivity session locking feature completely.")}</span>
+              <span>
+                {t(
+                  "auth.disablePinWarning",
+                  "Disabling the PIN will disable the inactivity session locking feature completely.",
+                )}
+              </span>
             </div>
           </Callout>
 
           <div className="mb-3 space-y-2">
             <span className="font-semibold text-sm block">{t("auth.verifyIdentity", "Verify Identity")}</span>
             {(hasPasskey || hasTotp) && (
-              <div className="w-full bg-gray-100/70 dark:bg-gray-800/70 p-1 rounded-lg isolate" style={{ isolation: "isolate" }}>
+              <div
+                className="w-full bg-gray-100/70 dark:bg-gray-800/70 p-1 rounded-lg isolate"
+                style={{ isolation: "isolate" }}
+              >
                 <ButtonGroup fill variant="minimal" style={{ isolation: "isolate" }}>
                   <Button
                     small
@@ -191,7 +185,11 @@ export const DisablePinDialog: React.FC<DisablePinDialogProps> = ({
                     minimal={true}
                     icon={showVerifyPassword ? "eye-open" : "eye-off"}
                     onClick={() => setShowVerifyPassword(!showVerifyPassword)}
-                    title={showVerifyPassword ? t("auth.hidePassword", "Hide password") : t("auth.showPassword", "Show password")}
+                    title={
+                      showVerifyPassword
+                        ? t("auth.hidePassword", "Hide password")
+                        : t("auth.showPassword", "Show password")
+                    }
                   />
                 }
                 required
@@ -219,7 +217,10 @@ export const DisablePinDialog: React.FC<DisablePinDialogProps> = ({
                 <span>
                   {t(
                     "account.passkey.submitNotice",
-                    t("account.passkey.changePwNotice", "You will be prompted to verify via biometric authentication or your security key when submitting.")
+                    t(
+                      "account.passkey.changePwNotice",
+                      "You will be prompted to verify via biometric authentication or your security key when submitting.",
+                    ),
                   )}
                 </span>
               </div>

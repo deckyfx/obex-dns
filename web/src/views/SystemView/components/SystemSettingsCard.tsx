@@ -31,11 +31,7 @@ export interface SystemSettingsCardProps {
   toasterRef?: React.RefObject<OverlayToaster | null>;
 }
 
-const PRESET_KEYS = [
-  "preset_upstreams",
-  "preset_external_filters",
-  "preset_ech_fronting_domains",
-] as const;
+const PRESET_KEYS = ["preset_upstreams", "preset_external_filters", "preset_ech_fronting_domains"] as const;
 
 /**
  * Validates preset JSON overrides and ensures no empty label/url/domain entries are saved.
@@ -57,7 +53,7 @@ function validatePresetPayload(key: (typeof PRESET_KEYS)[number], raw: string): 
         typeof (item as Record<string, unknown>).label === "string" &&
         String((item as Record<string, unknown>).label).trim().length > 0 &&
         typeof (item as Record<string, unknown>).url === "string" &&
-        String((item as Record<string, unknown>).url).trim().length > 0
+        String((item as Record<string, unknown>).url).trim().length > 0,
     );
     return valid ? null : "All items must have non-empty label and url fields.";
   } catch {
@@ -172,9 +168,7 @@ export const SystemSettingsCard: React.FC<SystemSettingsCardProps> = ({
     }
   };
 
-  const visibleSections = SYSTEM_SETTING_SECTIONS.filter(
-    (section) => !section.serverfullOnly || isServerfull
-  );
+  const visibleSections = SYSTEM_SETTING_SECTIONS.filter((section) => !section.serverfullOnly || isServerfull);
 
   return (
     <Card elevation={Elevation.ONE} className="p-0!">
@@ -223,143 +217,136 @@ export const SystemSettingsCard: React.FC<SystemSettingsCardProps> = ({
           <p className="text-xs text-gray-500 m-0">
             {t(
               "system.settings.envFallbackHint",
-              "Environment variables remain active as defaults ([as default]). Overrides saved here take precedence immediately without restarting."
+              "Environment variables remain active as defaults ([as default]). Overrides saved here take precedence immediately without restarting.",
             )}
           </p>
 
           {/* Section 1: Verification & User Quota */}
-        <section className="space-y-4">
-          <H5 className="text-sm font-bold opacity-85 text-blue-500 m-0">
-            {t("system.settings.sections.access", "Verification & User Quota")}
-          </H5>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-6 gap-y-4 items-start">
-            <FormGroup label="Turnstile Site Key" className="mb-0!">
-              <InputGroup
-                value={sysSettings.turnstile_site_key || ""}
-                onChange={(e) =>
-                  setSysSettings({ ...sysSettings, turnstile_site_key: e.target.value })
-                }
-                placeholder="0x000..."
-                className="font-mono text-xs"
-              />
-            </FormGroup>
-            <FormGroup label="Turnstile Secret Key" className="mb-0!">
-              <InputGroup
-                type={showTurnstileSecretKey ? "text" : "password"}
-                value={sysSettings.turnstile_secret_key || ""}
-                onChange={(e) =>
-                  setSysSettings({ ...sysSettings, turnstile_secret_key: e.target.value })
-                }
-                placeholder="0x000..."
-                className="font-mono text-xs"
-                rightElement={
-                  <Button
-                    type="button"
-                    minimal
-                    icon={showTurnstileSecretKey ? "eye-open" : "eye-off"}
-                    onClick={() => setShowTurnstileSecretKey(!showTurnstileSecretKey)}
-                    title={
-                      showTurnstileSecretKey
-                        ? t("auth.hidePassword", "Hide password")
-                        : t("auth.showPassword", "Show password")
-                    }
-                  />
-                }
-              />
-            </FormGroup>
-            <FormGroup
-              label={t("account.maxUsers", "Max Users")}
-              helperText={t(
-                "account.maxUsersHelper",
-                "Maximum number of users allowed in the system (0 for unlimited)."
-              )}
-              className="mb-0!"
-            >
-              <InputGroup
-                type="number"
-                min={0}
-                value={sysSettings.max_users || ""}
-                onChange={(e) => setSysSettings({ ...sysSettings, max_users: e.target.value })}
-                placeholder="0"
-                className="font-mono tabular-nums"
-              />
-            </FormGroup>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 lg:col-span-3 pt-1">
-              <Switch
-                label={t("account.enableTurnstileSignup", "Enable verification on Signup")}
-                checked={sysSettings.turnstile_enabled_signup === "true"}
-                onChange={(e) =>
-                  setSysSettings({
-                    ...sysSettings,
-                    turnstile_enabled_signup: String(e.currentTarget.checked),
-                  })
-                }
-                className="mb-0!"
-              />
-              <Switch
-                label={t("account.enableTurnstileLogin", "Enable verification on Login")}
-                checked={sysSettings.turnstile_enabled_login === "true"}
-                onChange={(e) =>
-                  setSysSettings({
-                    ...sysSettings,
-                    turnstile_enabled_login: String(e.currentTarget.checked),
-                  })
-                }
-                className="mb-0!"
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* Sections 2..N */}
-        {visibleSections.map((section) => (
-          <React.Fragment key={section.id}>
-            <Divider />
-            <section className="space-y-4">
-              <div>
-                <H5 className={`text-sm font-bold opacity-85 m-0 ${section.accentClass}`}>
-                  {t(section.titleKey, section.titleFallback)}
-                </H5>
-                <p className="text-xs text-gray-500 mt-1 mb-0">
-                  {t(section.descriptionKey, section.descriptionFallback)}
-                </p>
-              </div>
-              {section.id === "dns" && (
-                <Callout intent={Intent.PRIMARY} icon={null} className="text-xs py-2!">
-                  <div className="flex items-center gap-2">
-                    <Info size={14} className="shrink-0 opacity-85" />
-                    <span>
-                      {t(
-                        "system.settings.failOpenNotice",
-                        "FAIL_OPEN_UPSTREAM intentionally stays in environment variables only so emergency DNS resolution still works when the database is offline."
-                      )}
-                    </span>
-                  </div>
-                </Callout>
-              )}
-              <div className={`grid gap-x-5 gap-y-4 ${section.gridColsClass}`}>
-                {section.fields.map((field) => {
-                  const isOverridden = Object.prototype.hasOwnProperty.call(
-                    sysSettings,
-                    field.key
-                  );
-                  return (
-                    <SettingFieldItem
-                      key={field.key}
-                      field={field}
-                      value={sysSettings[field.key] ?? ""}
-                      defaultValue={defaultSettings[field.key] ?? ""}
-                      isOverridden={isOverridden}
-                      onChange={handleFieldChange}
-                      onReset={handleFieldReset}
-                      t={t}
+          <section className="space-y-4">
+            <H5 className="text-sm font-bold opacity-85 text-blue-500 m-0">
+              {t("system.settings.sections.access", "Verification & User Quota")}
+            </H5>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-x-6 gap-y-4 items-start">
+              <FormGroup label="Turnstile Site Key" className="mb-0!">
+                <InputGroup
+                  value={sysSettings.turnstile_site_key || ""}
+                  onChange={(e) => setSysSettings({ ...sysSettings, turnstile_site_key: e.target.value })}
+                  placeholder="0x000..."
+                  className="font-mono text-xs"
+                />
+              </FormGroup>
+              <FormGroup label="Turnstile Secret Key" className="mb-0!">
+                <InputGroup
+                  type={showTurnstileSecretKey ? "text" : "password"}
+                  value={sysSettings.turnstile_secret_key || ""}
+                  onChange={(e) => setSysSettings({ ...sysSettings, turnstile_secret_key: e.target.value })}
+                  placeholder="0x000..."
+                  className="font-mono text-xs"
+                  rightElement={
+                    <Button
+                      type="button"
+                      minimal
+                      icon={showTurnstileSecretKey ? "eye-open" : "eye-off"}
+                      onClick={() => setShowTurnstileSecretKey(!showTurnstileSecretKey)}
+                      title={
+                        showTurnstileSecretKey
+                          ? t("auth.hidePassword", "Hide password")
+                          : t("auth.showPassword", "Show password")
+                      }
                     />
-                  );
-                })}
+                  }
+                />
+              </FormGroup>
+              <FormGroup
+                label={t("account.maxUsers", "Max Users")}
+                helperText={t(
+                  "account.maxUsersHelper",
+                  "Maximum number of users allowed in the system (0 for unlimited).",
+                )}
+                className="mb-0!"
+              >
+                <InputGroup
+                  type="number"
+                  min={0}
+                  value={sysSettings.max_users || ""}
+                  onChange={(e) => setSysSettings({ ...sysSettings, max_users: e.target.value })}
+                  placeholder="0"
+                  className="font-mono tabular-nums"
+                />
+              </FormGroup>
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-2 lg:col-span-3 pt-1">
+                <Switch
+                  label={t("account.enableTurnstileSignup", "Enable verification on Signup")}
+                  checked={sysSettings.turnstile_enabled_signup === "true"}
+                  onChange={(e) =>
+                    setSysSettings({
+                      ...sysSettings,
+                      turnstile_enabled_signup: String(e.currentTarget.checked),
+                    })
+                  }
+                  className="mb-0!"
+                />
+                <Switch
+                  label={t("account.enableTurnstileLogin", "Enable verification on Login")}
+                  checked={sysSettings.turnstile_enabled_login === "true"}
+                  onChange={(e) =>
+                    setSysSettings({
+                      ...sysSettings,
+                      turnstile_enabled_login: String(e.currentTarget.checked),
+                    })
+                  }
+                  className="mb-0!"
+                />
               </div>
-            </section>
-          </React.Fragment>
-        ))}
+            </div>
+          </section>
+
+          {/* Sections 2..N */}
+          {visibleSections.map((section) => (
+            <React.Fragment key={section.id}>
+              <Divider />
+              <section className="space-y-4">
+                <div>
+                  <H5 className={`text-sm font-bold opacity-85 m-0 ${section.accentClass}`}>
+                    {t(section.titleKey, section.titleFallback)}
+                  </H5>
+                  <p className="text-xs text-gray-500 mt-1 mb-0">
+                    {t(section.descriptionKey, section.descriptionFallback)}
+                  </p>
+                </div>
+                {section.id === "dns" && (
+                  <Callout intent={Intent.PRIMARY} icon={null} className="text-xs py-2!">
+                    <div className="flex items-center gap-2">
+                      <Info size={14} className="shrink-0 opacity-85" />
+                      <span>
+                        {t(
+                          "system.settings.failOpenNotice",
+                          "FAIL_OPEN_UPSTREAM intentionally stays in environment variables only so emergency DNS resolution still works when the database is offline.",
+                        )}
+                      </span>
+                    </div>
+                  </Callout>
+                )}
+                <div className={`grid gap-x-5 gap-y-4 ${section.gridColsClass}`}>
+                  {section.fields.map((field) => {
+                    const isOverridden = Object.prototype.hasOwnProperty.call(sysSettings, field.key);
+                    return (
+                      <SettingFieldItem
+                        key={field.key}
+                        field={field}
+                        value={sysSettings[field.key] ?? ""}
+                        defaultValue={defaultSettings[field.key] ?? ""}
+                        isOverridden={isOverridden}
+                        onChange={handleFieldChange}
+                        onReset={handleFieldReset}
+                        t={t}
+                      />
+                    );
+                  })}
+                </div>
+              </section>
+            </React.Fragment>
+          ))}
         </div>
       </form>
     </Card>

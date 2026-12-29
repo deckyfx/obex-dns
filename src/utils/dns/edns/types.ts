@@ -81,9 +81,4 @@ export interface ParsedWirePacket {
   questionEnd: number;
 }
 
-export type DnssecValidationStatus =
-  | "SECURE"
-  | "INSECURE"
-  | "BOGUS"
-  | "INDETERMINATE"
-  | "LOCAL";
+export type DnssecValidationStatus = "SECURE" | "INSECURE" | "BOGUS" | "INDETERMINATE" | "LOCAL";

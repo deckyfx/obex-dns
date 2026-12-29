@@ -51,9 +51,7 @@ export const DatabaseStorageAndSnapshots: React.FC<DatabaseStorageAndSnapshotsPr
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
               <Archive size={16} className="text-violet-500 shrink-0" />
-              <span className="text-sm font-semibold">
-                {t("account.snapshotsTitle", "数据库快照 (.sqlite.zst)")}
-              </span>
+              <span className="text-sm font-semibold">{t("account.snapshotsTitle", "数据库快照 (.sqlite.zst)")}</span>
               <Tag minimal intent={Intent.NONE} className="font-mono text-xs">
                 {overview.snapshots.length} / {overview.config.maxCount}
               </Tag>
@@ -110,7 +108,7 @@ export const DatabaseStorageAndSnapshots: React.FC<DatabaseStorageAndSnapshotsPr
               <div
                 className={clsx(
                   "h-full rounded-full transition-all duration-300",
-                  activeCapture.stage === "cancelling" ? "bg-amber-500" : "bg-blue-500"
+                  activeCapture.stage === "cancelling" ? "bg-amber-500" : "bg-blue-500",
                 )}
                 style={{ width: `${capturePct}%` }}
               />

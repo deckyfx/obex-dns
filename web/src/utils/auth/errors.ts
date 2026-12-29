@@ -16,29 +16,32 @@ export function parseCloudflareError(bodyText?: string | null): CloudflareErrorI
 
   const trimmed = bodyText.trim();
   const isHtml = trimmed.startsWith("<!DOCTYPE") || trimmed.startsWith("<html") || /<[a-z][\s\S]*>/i.test(trimmed);
-  const isCf = trimmed.includes("cf-error-details") || 
-               trimmed.includes("cf-wrapper") || 
-               trimmed.includes("cf.errors.css") || 
-               trimmed.includes("Cloudflare Ray ID") || 
-               /Worker threw exception/i.test(trimmed);
+  const isCf =
+    trimmed.includes("cf-error-details") ||
+    trimmed.includes("cf-wrapper") ||
+    trimmed.includes("cf.errors.css") ||
+    trimmed.includes("Cloudflare Ray ID") ||
+    /Worker threw exception/i.test(trimmed);
 
   if (!isHtml && !isCf) return null;
 
   // Extract Code (e.g. 1101, 1020, 520, etc.)
-  const codeMatch = trimmed.match(/class=["']cf-error-code["'][^>]*>([^<]+)</i) || 
-                    trimmed.match(/Error\s+([0-9]{3,4})/i);
+  const codeMatch =
+    trimmed.match(/class=["']cf-error-code["'][^>]*>([^<]+)</i) || trimmed.match(/Error\s+([0-9]{3,4})/i);
   const errorCode = codeMatch ? codeMatch[1].trim() : null;
 
   // Extract Description / Headline
-  const descMatch = trimmed.match(/data-translate=["']error_desc["'][^>]*>([^<]+)</i) ||
-                    trimmed.match(/class=["']cf-subheadline["'][^>]*>([^<]+)</i) ||
-                    trimmed.match(/<title>([^<|]+)/i);
+  const descMatch =
+    trimmed.match(/data-translate=["']error_desc["'][^>]*>([^<]+)</i) ||
+    trimmed.match(/class=["']cf-subheadline["'][^>]*>([^<]+)</i) ||
+    trimmed.match(/<title>([^<|]+)/i);
   const errorDesc = descMatch ? descMatch[1].trim() : null;
 
   // Extract Ray ID
-  const rayMatch = trimmed.match(/Ray ID:\s*<strong[^>]*>([a-f0-9]+)<\/strong>/i) ||
-                   trimmed.match(/Ray ID:\s*([a-f0-9]+)/i) ||
-                   trimmed.match(/Cloudflare Ray ID:\s*<strong[^>]*>([a-f0-9]+)<\/strong>/i);
+  const rayMatch =
+    trimmed.match(/Ray ID:\s*<strong[^>]*>([a-f0-9]+)<\/strong>/i) ||
+    trimmed.match(/Ray ID:\s*([a-f0-9]+)/i) ||
+    trimmed.match(/Cloudflare Ray ID:\s*<strong[^>]*>([a-f0-9]+)<\/strong>/i);
   const rayId = rayMatch ? rayMatch[1].trim() : null;
 
   return {
@@ -46,7 +49,7 @@ export function parseCloudflareError(bodyText?: string | null): CloudflareErrorI
     isHtml,
     errorCode,
     errorDesc,
-    rayId
+    rayId,
   };
 }
 
@@ -69,55 +72,48 @@ export function formatApiErrorMessage(err: any, t: TranslationFunction): string 
         defaultValue: `Cloudflare 边缘节点异常 (错误代码 ${cfError.errorCode}: ${cfError.errorDesc})。服务暂时不可用，请稍后重试。${rayIdSuffix}`,
         code: cfError.errorCode,
         desc: cfError.errorDesc,
-        rayId: rayIdSuffix
+        rayId: rayIdSuffix,
       });
     }
     if (cfError.errorCode) {
       return t("auth.cfErrorCodeOnly", {
         defaultValue: `Cloudflare 边缘服务异常 (错误代码 ${cfError.errorCode})。服务暂时不可用，请稍后重试。${rayIdSuffix}`,
         code: cfError.errorCode,
-        rayId: rayIdSuffix
+        rayId: rayIdSuffix,
       });
     }
     if (cfError.isCf) {
       return t("auth.cfErrorGeneric", {
         defaultValue: `Cloudflare 边缘服务异常，服务暂时不可用，请稍后重试。${rayIdSuffix}`,
-        rayId: rayIdSuffix
+        rayId: rayIdSuffix,
       });
     }
     return t("auth.htmlErrorGeneric", {
       defaultValue: `服务器返回异常网页响应 (HTTP ${err.status || 500})，请稍后重试。`,
-      status: err.status || 500
+      status: err.status || 500,
     });
   }
 
   // Handle specific backend error strings
-  if (
-    err?.status === 429 ||
-    bodyText.toLowerCase().includes("too many") ||
-    bodyText === "rate_limited"
-  ) {
+  if (err?.status === 429 || bodyText.toLowerCase().includes("too many") || bodyText === "rate_limited") {
     return t("auth.tooManyAttempts", {
-      defaultValue: "请求过于频繁或尝试次数过多，已被临时限制，请稍后再试。"
+      defaultValue: "请求过于频繁或尝试次数过多，已被临时限制，请稍后再试。",
     });
   }
 
   if (bodyText.includes("row read limit") || bodyText.includes("exceeded D1") || bodyText === "database_unavailable") {
     return t("auth.dbQuotaExceeded", {
-      defaultValue: "数据库每日免费读取配额已用尽，请等待次日自动重置或升级配额。"
+      defaultValue: "数据库每日免费读取配额已用尽，请等待次日自动重置或升级配额。",
     });
   }
 
-  if (
-    bodyText === "no_users_registered" ||
-    bodyText.includes("no_users_registered")
-  ) {
+  if (bodyText === "no_users_registered" || bodyText.includes("no_users_registered")) {
     return t("auth.noUsersRegistered", "系统尚无账号，请注册成为管理员。");
   }
 
   if (bodyText.includes("no such table") || bodyText.includes("SQLITE_ERROR")) {
     return t("auth.dbNotInitialized", {
-      defaultValue: "数据库未初始化或缺少数据表，请在终端执行 'npm run db:migrate:prod' 应用数据库迁移。"
+      defaultValue: "数据库未初始化或缺少数据表，请在终端执行 'npm run db:migrate:prod' 应用数据库迁移。",
     });
   }
 
@@ -173,7 +169,10 @@ export function formatApiErrorMessage(err: any, t: TranslationFunction): string 
     return t("account.mfa.passwordlessLockedHint", "当前为无密码账号，不可停用无密码登录；如需停用请先增加密码。");
   }
   if (bodyText === "cannot_remove_last_mfa_without_password") {
-    return t("account.mfa.cannotRemoveLastWithoutPassword", "无密码账号至少需要保留一种多因素认证方式（通行密钥或 TOTP），请先增加密码后再操作。");
+    return t(
+      "account.mfa.cannotRemoveLastWithoutPassword",
+      "无密码账号至少需要保留一种多因素认证方式（通行密钥或 TOTP），请先增加密码后再操作。",
+    );
   }
   if (bodyText === "password_leaked") {
     return t("auth.passwordLeaked", "Your password has been leaked.");
@@ -183,7 +182,10 @@ export function formatApiErrorMessage(err: any, t: TranslationFunction): string 
     bodyText.includes("jwt_secret_preset") ||
     bodyText.includes("is a documentation placeholder")
   ) {
-    return t("auth.jwtSecretPreset", "检测到正在使用预设的 JWT_SECRET，请在环境变量中修改并替换为自定义安全密钥后重新部署。");
+    return t(
+      "auth.jwtSecretPreset",
+      "检测到正在使用预设的 JWT_SECRET，请在环境变量中修改并替换为自定义安全密钥后重新部署。",
+    );
   }
   if (bodyText.trimStart().startsWith("{")) {
     try {

@@ -8,7 +8,7 @@ import {
   generateWebAuthnChallenge,
   base64UrlEncode,
   verifyRegistrationResponse,
-  verifyAuthenticationResponse
+  verifyAuthenticationResponse,
 } from "../../../lib/webauthn";
 import { cacheUtils } from "../../../utils/cache";
 import { verifyUserReauth, ReauthPayload } from "./reauth";
@@ -35,7 +35,7 @@ export async function handlePasskeysRequest(
   env: Env,
   user: User,
   pathParts: string[],
-  _ctx: ExecutionContext
+  _ctx: ExecutionContext,
 ): Promise<Response> {
   const userModel = new UserModel(env.DB, env);
   const passkeyModel = new PasskeyModel(env.DB);
@@ -50,7 +50,7 @@ export async function handlePasskeysRequest(
     await ensureDemoDataSeeded(env, user.id);
     const passkeys = await passkeyModel.listByUser(user.id);
     return new Response(JSON.stringify(passkeys), {
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json" },
     });
   }
 
@@ -84,12 +84,17 @@ export async function handlePasskeysRequest(
     const rpId = requestUrl.hostname;
     const purpose = targetPasskeyId ? "test" : "reauth";
     const cache = (caches as any).default;
-    await cacheUtils.set(cache, `webauthn_auth_challenge:${user.id}`, {
-      challenge,
-      rpId,
-      sessionId: user.sessionId,
-      purpose
-    }, 300);
+    await cacheUtils.set(
+      cache,
+      `webauthn_auth_challenge:${user.id}`,
+      {
+        challenge,
+        rpId,
+        sessionId: user.sessionId,
+        purpose,
+      },
+      300,
+    );
 
     const options = {
       challenge,
@@ -100,12 +105,12 @@ export async function handlePasskeysRequest(
         id: p.credential_id,
         passkey_id: p.id,
         type: "public-key",
-        transports: p.transports ? JSON.parse(p.transports) : undefined
-      }))
+        transports: p.transports ? JSON.parse(p.transports) : undefined,
+      })),
     };
 
     return new Response(JSON.stringify(options), {
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json" },
     });
   }
 
@@ -122,7 +127,10 @@ export async function handlePasskeysRequest(
     if (!cachedState) {
       return new Response("Test session expired, please try again", { status: 400 });
     }
-    if (cachedState.purpose === "reauth" || (cachedState.sessionId && user.sessionId && cachedState.sessionId !== user.sessionId)) {
+    if (
+      cachedState.purpose === "reauth" ||
+      (cachedState.sessionId && user.sessionId && cachedState.sessionId !== user.sessionId)
+    ) {
       return new Response("Test session mismatch, please try again", { status: 400 });
     }
 
@@ -155,7 +163,7 @@ export async function handlePasskeysRequest(
         expectedChallenge: cachedState.challenge,
         expectedOrigin: `${requestUrl.protocol}//${requestUrl.host}`,
         expectedRpId: cachedState.rpId,
-        previousSignCount: passkey.sign_count
+        previousSignCount: passkey.sign_count,
       });
 
       await passkeyModel.updateUsage(passkey.id, signCount);
@@ -166,7 +174,7 @@ export async function handlePasskeysRequest(
         clientIp,
         userAgent,
         { flow: "mfa_test", name: passkey.name, id: passkey.id },
-        sessionHash
+        sessionHash,
       );
 
       return new Response(
@@ -174,12 +182,12 @@ export async function handlePasskeysRequest(
           success: true,
           passkey: {
             id: passkey.id,
-            name: passkey.name
-          }
+            name: passkey.name,
+          },
         }),
         {
-          headers: { "Content-Type": "application/json" }
-        }
+          headers: { "Content-Type": "application/json" },
+        },
       );
     } catch (err: any) {
       await cacheUtils.delete(cache, challengeKey);
@@ -189,7 +197,7 @@ export async function handlePasskeysRequest(
         clientIp,
         userAgent,
         { flow: "mfa_test", name: passkey.name, id: passkey.id, error: err.message || "failed" },
-        sessionHash
+        sessionHash,
       );
       console.warn("[Passkey Test] Verification failed:", err.message || err);
       return new Response("Passkey verification failed", { status: 400 });
@@ -213,37 +221,40 @@ export async function handlePasskeysRequest(
       challenge,
       rp: {
         name: rpId,
-        id: rpId
+        id: rpId,
       },
       user: {
         id: base64UrlEncode(new TextEncoder().encode(user.id)),
         name: username || rpId,
-        displayName: userDisplayName
+        displayName: userDisplayName,
       },
       pubKeyCredParams: [
-        { type: "public-key", alg: -7 } // ES256 (legacy -257 RS256 retained read-only during assertion verification)
+        { type: "public-key", alg: -7 }, // ES256 (legacy -257 RS256 retained read-only during assertion verification)
       ],
       authenticatorSelection: {
         userVerification: "preferred",
-        residentKey: "preferred"
+        residentKey: "preferred",
       },
       timeout: 60000,
       excludeCredentials: existingPasskeys.map((p) => ({
         id: p.credential_id,
         type: "public-key",
-        transports: p.transports ? JSON.parse(p.transports) : undefined
-      }))
+        transports: p.transports ? JSON.parse(p.transports) : undefined,
+      })),
     };
 
     return new Response(JSON.stringify(options), {
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json" },
     });
   }
 
   // POST /api/account/passkeys/register/verify — 验证注册响应并保存通行密钥
   if (subAction === "register" && pathParts[4] === "verify" && request.method === "POST") {
     const cache = (caches as any).default;
-    const cachedState = await cacheUtils.get<{ challenge: string; rpId: string }>(cache, `webauthn_reg_challenge:${user.id}`);
+    const cachedState = await cacheUtils.get<{ challenge: string; rpId: string }>(
+      cache,
+      `webauthn_reg_challenge:${user.id}`,
+    );
     if (!cachedState) {
       return new Response("Registration session expired, please try again", { status: 400 });
     }
@@ -274,7 +285,7 @@ export async function handlePasskeysRequest(
         attestationObject: credential.response.attestationObject,
         expectedChallenge: cachedState.challenge,
         expectedOrigin,
-        expectedRpId: cachedState.rpId
+        expectedRpId: cachedState.rpId,
       });
 
       // Prevent the same user from registering the same credential ID twice,
@@ -298,23 +309,19 @@ export async function handlePasskeysRequest(
         algorithm: parsed.algorithm,
         signCount: parsed.signCount,
         transports,
-        aaguid: parsed.aaguid
+        aaguid: parsed.aaguid,
       });
 
       // Only force passwordless mode when the account has no password;
       // preserve explicit user preference on password-enabled accounts.
-      const enablePasswordless =
-        dbUserBefore.has_password === 0 || !!dbUserBefore.totp_skip_password;
+      const enablePasswordless = dbUserBefore.has_password === 0 || !!dbUserBefore.totp_skip_password;
       await userModel.updateTOTPSettings(user.id, enablePasswordless);
 
       await activityLog.record(user.id, "passkey_registered", clientIp, userAgent, { name: passkeyName }, sessionHash);
-      return new Response(
-        JSON.stringify(created),
-        {
-          status: 201,
-          headers: { "Content-Type": "application/json" }
-        }
-      );
+      return new Response(JSON.stringify(created), {
+        status: 201,
+        headers: { "Content-Type": "application/json" },
+      });
     } catch (err: any) {
       console.warn("[Passkey Registration] Verification failed:", err.message || err);
       return new Response("Passkey registration failed", { status: 400 });
@@ -335,7 +342,7 @@ export async function handlePasskeysRequest(
 
     const success = await passkeyModel.updateName(passkeyId, user.id, trimmedName);
     return new Response(JSON.stringify({ success }), {
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json" },
     });
   }
 
@@ -357,7 +364,14 @@ export async function handlePasskeysRequest(
 
     const authResult = await verifyUserReauth(dbUser, body, env, request, { sessionId: user.sessionId });
     if (!authResult.success) {
-      await activityLog.record(user.id, "passkey_verify_fail", clientIp, userAgent, { reason: authResult.reason }, sessionHash);
+      await activityLog.record(
+        user.id,
+        "passkey_verify_fail",
+        clientIp,
+        userAgent,
+        { reason: authResult.reason },
+        sessionHash,
+      );
       return new Response(authResult.error || "Authentication failed", { status: 400 });
     }
 
@@ -372,7 +386,14 @@ export async function handlePasskeysRequest(
     } catch {
       // Ignore if E2EE wrapped key table is unavailable or already cascaded
     }
-    await activityLog.record(user.id, "passkey_deleted", clientIp, userAgent, { name: passkey.name, method: authResult.method }, sessionHash);
+    await activityLog.record(
+      user.id,
+      "passkey_deleted",
+      clientIp,
+      userAgent,
+      { name: passkey.name, method: authResult.method },
+      sessionHash,
+    );
 
     // Re-read fresh user record after deletion to prevent stale totp_enabled race
     const freshUser = await userModel.getById(user.id);
@@ -382,7 +403,7 @@ export async function handlePasskeysRequest(
     }
 
     return new Response(JSON.stringify({ success: true }), {
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json" },
     });
   }
 

@@ -16,11 +16,7 @@ export interface BasicInfoSectionProps {
   loading: boolean;
 }
 
-export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
-  selectedLog,
-  detailedLog,
-  loading,
-}) => {
+export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({ selectedLog, detailedLog, loading }) => {
   const { t } = useTranslation();
   const effectiveEncryptVersion =
     detailedLog?.encrypt_version ??
@@ -28,10 +24,13 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
     (detailedLog?.kem_key_id || selectedLog.kem_key_id ? 2 : 0);
   const isEncrypted =
     effectiveEncryptVersion > 0 ||
-    Boolean(selectedLog.kem_key_id || selectedLog.encrypted_payload || detailedLog?.kem_key_id || detailedLog?.encrypted_payload);
-  const isPqc =
-    effectiveEncryptVersion >= 2 ||
-    Boolean(selectedLog.kem_key_id || detailedLog?.kem_key_id);
+    Boolean(
+      selectedLog.kem_key_id ||
+      selectedLog.encrypted_payload ||
+      detailedLog?.kem_key_id ||
+      detailedLog?.encrypted_payload,
+    );
+  const isPqc = effectiveEncryptVersion >= 2 || Boolean(selectedLog.kem_key_id || detailedLog?.kem_key_id);
   const isEncryptedLocked = isEncrypted && (!selectedLog.domain || selectedLog.domain === "[Encrypted]");
 
   return (
@@ -59,10 +58,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             label={t("logs.detailProtocol", "请求类型")}
             value={detailedLog?.protocol || selectedLog.protocol || "-"}
           />
-          <DetailItem
-            label={t("logs.detailLatency")}
-            value={selectedLog.latency ? `${selectedLog.latency} ms` : "-"}
-          />
+          <DetailItem label={t("logs.detailLatency")} value={selectedLog.latency ? `${selectedLog.latency} ms` : "-"} />
           <DetailItem
             label={t("logs.detailTtl", "TTL")}
             value={(() => {
@@ -75,40 +71,38 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
           />
           <DetailItem
             label={t("logs.detailAccessPoint")}
-            value={
-              (() => {
-                const apName = detailedLog?.access_point_name || selectedLog.access_point_name;
-                const apId = detailedLog?.access_point_id || selectedLog.access_point_id;
+            value={(() => {
+              const apName = detailedLog?.access_point_name || selectedLog.access_point_name;
+              const apId = detailedLog?.access_point_id || selectedLog.access_point_id;
 
-                if (apName) {
-                  return apId && apId !== apName ? (
-                    <span title={apId} className="cursor-help">
-                      {apName}
-                    </span>
-                  ) : (
-                    apName
-                  );
-                }
-                if (apId) {
-                  return <span className="font-mono text-xs">{apId}</span>;
-                }
-                if (loading) {
-                  return <Skeleton className="h-3.5 w-20 inline-block" />;
-                }
-                return "-";
-              })()
-            }
+              if (apName) {
+                return apId && apId !== apName ? (
+                  <span title={apId} className="cursor-help">
+                    {apName}
+                  </span>
+                ) : (
+                  apName
+                );
+              }
+              if (apId) {
+                return <span className="font-mono text-xs">{apId}</span>;
+              }
+              if (loading) {
+                return <Skeleton className="h-3.5 w-20 inline-block" />;
+              }
+              return "-";
+            })()}
           />
           <DetailItem
             label={t("logs.detailProfile")}
             value={
-              detailedLog?.profile_name || detailedLog?.client_ip || selectedLog.client_ip || (loading ? <Skeleton className="h-3.5 w-20 inline-block" /> : "-")
+              detailedLog?.profile_name ||
+              detailedLog?.client_ip ||
+              selectedLog.client_ip ||
+              (loading ? <Skeleton className="h-3.5 w-20 inline-block" /> : "-")
             }
           />
-          <DetailItem
-            label={t("logs.detailTime")}
-            value={formatDateTime(new Date(selectedLog.timestamp * 1000))}
-          />
+          <DetailItem label={t("logs.detailTime")} value={formatDateTime(new Date(selectedLog.timestamp * 1000))} />
           <DetailItem
             label={t("logs.detailStatus")}
             value={
@@ -118,8 +112,8 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   selectedLog.action === "PASS"
                     ? Intent.SUCCESS
                     : selectedLog.action === "BLOCK"
-                    ? Intent.DANGER
-                    : Intent.WARNING
+                      ? Intent.DANGER
+                      : Intent.WARNING
                 }
               >
                 {selectedLog.action}
@@ -130,8 +124,7 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
             label={t("logs.detailUpstream")}
             value={(() => {
               const upstreamVal = detailedLog?.upstream || selectedLog.upstream;
-              const upstreamProtoVal =
-                detailedLog?.upstream_protocol || selectedLog.upstream_protocol;
+              const upstreamProtoVal = detailedLog?.upstream_protocol || selectedLog.upstream_protocol;
               if (!upstreamVal) {
                 return loading ? <Skeleton className="h-3.5 w-28 inline-block" /> : "-";
               }
@@ -144,14 +137,12 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
               );
             })()}
           />
-          <DetailItem
-            label={t("logs.detailReason")}
-            value={selectedLog.reason || t("logs.detailNoReason")}
-            italic
-          />
+          <DetailItem label={t("logs.detailReason")} value={selectedLog.reason || t("logs.detailNoReason")} italic />
           <DetailItem
             label={t("logs.detailECS")}
-            value={detailedLog?.ecs || selectedLog.ecs || (loading ? <Skeleton className="h-3.5 w-24 inline-block" /> : "-")}
+            value={
+              detailedLog?.ecs || selectedLog.ecs || (loading ? <Skeleton className="h-3.5 w-24 inline-block" /> : "-")
+            }
             italic
           />
           <DetailItem
@@ -163,19 +154,17 @@ export const BasicInfoSection: React.FC<BasicInfoSectionProps> = ({
                   <span
                     className={clsx(
                       "text-xs font-medium",
-                      isEncryptedLocked ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
+                      isEncryptedLocked
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-emerald-600 dark:text-emerald-400",
                     )}
                   >
-                    {isEncryptedLocked
-                      ? t("logs.encryptedLocked", "是 (未解锁)")
-                      : t("logs.encryptedYes", "是")}
+                    {isEncryptedLocked ? t("logs.encryptedLocked", "是 (未解锁)") : t("logs.encryptedYes", "是")}
                     {isPqc ? " (PQC)" : ""}
                   </span>
                 </div>
               ) : (
-                <span className="text-xs text-gray-400 dark:text-gray-500">
-                  {t("logs.notEncrypted", "否")}
-                </span>
+                <span className="text-xs text-gray-400 dark:text-gray-500">{t("logs.notEncrypted", "否")}</span>
               )
             }
           />

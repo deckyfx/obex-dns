@@ -37,7 +37,9 @@ async function computeTotpAtStep(secret: string, counter: number): Promise<strin
   const view = new DataView(counterBytes.buffer);
   view.setUint32(4, counter >>> 0, false);
   view.setUint32(0, Math.floor(counter / 0x100000000) >>> 0, false);
-  const key = await crypto.subtle.importKey("raw", new Uint8Array(bytes), { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
+  const key = await crypto.subtle.importKey("raw", new Uint8Array(bytes), { name: "HMAC", hash: "SHA-1" }, false, [
+    "sign",
+  ]);
   const hmac = new Uint8Array(await crypto.subtle.sign("HMAC", key, counterBytes));
   const offset = hmac[hmac.length - 1] & 0x0f;
   const code =
@@ -127,7 +129,9 @@ async function run(): Promise<void> {
 
     // Check DB row: has_password = 0, totp_skip_password = 1, v3 passwordless sentinel (0 PBKDF2 iterations)
     const dbRow = await d1
-      .prepare("SELECT id, username, hashed_password, has_password, totp_skip_password, password_version, totp_recovery_keys FROM users WHERE username = ?")
+      .prepare(
+        "SELECT id, username, hashed_password, has_password, totp_skip_password, password_version, totp_recovery_keys FROM users WHERE username = ?",
+      )
       .bind("pwlessuser")
       .first<{
         id: string;
@@ -163,7 +167,7 @@ async function run(): Promise<void> {
       env,
       user,
       ["api", "account", "totp", "confirm"],
-      ctx
+      ctx,
     );
     assert.equal(confirmTotpRes.status, 200);
     const confirmTotpJson = (await confirmTotpRes.json()) as { success: boolean; recovery_keys?: string[] };
@@ -173,7 +177,11 @@ async function run(): Promise<void> {
       .prepare("SELECT totp_recovery_keys FROM users WHERE id = ?")
       .bind(user.id)
       .first<{ totp_recovery_keys: string | null }>();
-    assert.equal(dbRowAfterTotp?.totp_recovery_keys, dbRow.totp_recovery_keys, "TOTP confirm must preserve registration recovery key");
+    assert.equal(
+      dbRowAfterTotp?.totp_recovery_keys,
+      dbRow.totp_recovery_keys,
+      "TOTP confirm must preserve registration recovery key",
+    );
 
     // 3. GET /api/account/me reports has_password: false and totp_skip_password: true
     const meRes = await handleMeRequest(
@@ -181,7 +189,7 @@ async function run(): Promise<void> {
       env,
       user,
       ["api", "account", "me"],
-      ctx
+      ctx,
     );
     assert.equal(meRes.status, 200);
     const meJson = (await meRes.json()) as {
@@ -205,7 +213,7 @@ async function run(): Promise<void> {
       env,
       user,
       ["api", "account", "mfa", "settings"],
-      ctx
+      ctx,
     );
     assert.equal(disablePwlessRes.status, 400);
     assert.equal(await disablePwlessRes.text(), "passwordless_cannot_disable");
@@ -223,7 +231,7 @@ async function run(): Promise<void> {
       env,
       user,
       ["api", "account", "totp"],
-      ctx
+      ctx,
     );
     assert.equal(deleteTotpRes.status, 400);
     assert.equal(await deleteTotpRes.text(), "cannot_remove_last_mfa_without_password");
@@ -235,7 +243,7 @@ async function run(): Promise<void> {
         headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.10" },
         body: JSON.stringify({ username: "pwlessuser", turnstileToken: null }),
       }),
-      env
+      env,
     );
     assert.equal(preloginRes.status, 200);
     const preloginJson = (await preloginRes.json()) as {
@@ -263,13 +271,13 @@ async function run(): Promise<void> {
       env,
       user,
       ["api", "account", "password"],
-      ctx
+      ctx,
     );
     assert.equal(addPwRes.status, 200);
 
-    const meAfterAdd = await (
+    const meAfterAdd = (await (
       await handleMeRequest(new Request("https://example.com/api/account/me"), env, user, ["api", "account", "me"], ctx)
-    ).json() as { has_password: boolean };
+    ).json()) as { has_password: boolean };
     assert.equal(meAfterAdd.has_password, true);
 
     // Now disabling passwordless login succeeds
@@ -282,7 +290,7 @@ async function run(): Promise<void> {
       env,
       user,
       ["api", "account", "mfa", "settings"],
-      ctx
+      ctx,
     );
     assert.equal(disableAfterAddRes.status, 200);
 
@@ -304,12 +312,11 @@ async function run(): Promise<void> {
           turnstileToken: null,
         }),
       }),
-      env
+      env,
     );
     assert.equal(pwUserSignupRes.status, 200);
     const pwSignupJson = (await pwUserSignupRes.json()) as { recoveryKey: string };
-    const pwRow = await env.DB
-      .prepare("SELECT id, username FROM users WHERE username = ?")
+    const pwRow = await env.DB.prepare("SELECT id, username FROM users WHERE username = ?")
       .bind("pwuser")
       .first<{ id: string; username: string }>();
     assert.ok(pwRow);
@@ -330,7 +337,7 @@ async function run(): Promise<void> {
       env,
       pwUser,
       ["api", "account", "totp", "confirm"],
-      ctx
+      ctx,
     );
     assert.equal(noReauthRes.status, 403);
     assert.notEqual(await noReauthRes.text(), "TOTP is not enabled");
@@ -351,7 +358,7 @@ async function run(): Promise<void> {
       env,
       pwUser,
       ["api", "account", "totp", "confirm"],
-      ctx
+      ctx,
     );
     assert.equal(badCodeRes.status, 400);
     assert.equal(await badCodeRes.text(), "Invalid TOTP code");
@@ -371,12 +378,16 @@ async function run(): Promise<void> {
       env,
       pwUser,
       ["api", "account", "totp", "confirm"],
-      ctx
+      ctx,
     );
     assert.equal(recConfirmRes.status, 200);
 
     // Disable TOTP using step-up TOTP verification -> 200 (must preserve account recovery key)
-    const keysBeforeDisable = (await env.DB.prepare("SELECT totp_recovery_keys FROM users WHERE id = ?").bind(pwUser.id).first<{ totp_recovery_keys: string | null }>())?.totp_recovery_keys;
+    const keysBeforeDisable = (
+      await env.DB.prepare("SELECT totp_recovery_keys FROM users WHERE id = ?")
+        .bind(pwUser.id)
+        .first<{ totp_recovery_keys: string | null }>()
+    )?.totp_recovery_keys;
     const disablePwTotpCode = await computeTotpAtStep(pwSecret1, step + 1);
     const disableSalt = crypto.randomUUID();
     const disableHash = await sha256Hex(disablePwTotpCode + disableSalt);
@@ -389,10 +400,14 @@ async function run(): Promise<void> {
       env,
       pwUser,
       ["api", "account", "totp"],
-      ctx
+      ctx,
     );
     assert.equal(disablePwTotpRes.status, 200);
-    const keysAfterDisable = (await env.DB.prepare("SELECT totp_recovery_keys FROM users WHERE id = ?").bind(pwUser.id).first<{ totp_recovery_keys: string | null }>())?.totp_recovery_keys;
+    const keysAfterDisable = (
+      await env.DB.prepare("SELECT totp_recovery_keys FROM users WHERE id = ?")
+        .bind(pwUser.id)
+        .first<{ totp_recovery_keys: string | null }>()
+    )?.totp_recovery_keys;
     assert.equal(keysAfterDisable, keysBeforeDisable, "Disabling TOTP must preserve account recovery key");
 
     // Re-enroll with valid password + valid 6-digit setup code -> 200
@@ -414,7 +429,7 @@ async function run(): Promise<void> {
       env,
       pwUser,
       ["api", "account", "totp", "confirm"],
-      ctx
+      ctx,
     );
     assert.equal(goodPwConfirmRes.status, 200);
 

@@ -1,11 +1,6 @@
 import { parseAdGuardLine, AdGuardRuleKind } from "../../lib/adguard";
 import { parseHttpDateToUnix } from "./http";
-import {
-  MAX_SINGLE_LINE_CHARS,
-  type DomainConsumer,
-  type FetchListResult,
-  type ParseLoopState,
-} from "./types";
+import { MAX_SINGLE_LINE_CHARS, type DomainConsumer, type FetchListResult, type ParseLoopState } from "./types";
 
 /**
  * 以指针遍历方式扫描单个缓冲行集合并分发解析后的规则。
@@ -13,7 +8,7 @@ import {
 export async function dispatchSingleLine(
   rawLine: string,
   onDomain: DomainConsumer,
-  state: ParseLoopState
+  state: ParseLoopState,
 ): Promise<boolean> {
   const line = rawLine.endsWith("\r") ? rawLine.slice(0, -1) : rawLine;
   const rule = parseAdGuardLine(line);
@@ -59,7 +54,7 @@ export async function consumeFullStreamResponse(
   maxBytes: number,
   maxBytesPerRun: number,
   onDomain: DomainConsumer,
-  state: ParseLoopState
+  state: ParseLoopState,
 ): Promise<FetchListResult> {
   const reader = response.body?.getReader();
   if (!reader) {
@@ -156,7 +151,7 @@ export async function consumeFullStreamResponse(
  */
 export async function readBoundedSegmentBytes(
   response: Response,
-  remainingGlobalBytes: number
+  remainingGlobalBytes: number,
 ): Promise<{ bytes: Uint8Array; hitByteLimit: boolean; streamError: string | null }> {
   const reader = response.body?.getReader();
   if (!reader) {

@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  Button,
-  Menu,
-  MenuItem,
-  PopoverNext,
-  Intent,
-  type OverlayToaster,
-} from "@blueprintjs/core";
+import { Button, Menu, MenuItem, PopoverNext, Intent, type OverlayToaster } from "@blueprintjs/core";
 import {
   Edit3,
   BarChart3,
@@ -40,12 +33,7 @@ function getUserDocsUrl(language?: string): string {
   if (normalized === "zh-cn" || normalized === "zh-sg" || normalized.startsWith("zh-hans")) {
     return `${USER_DOCS_BASE_URL}zh-cn/`;
   }
-  if (
-    normalized === "zh-tw" ||
-    normalized === "zh-hk" ||
-    normalized === "zh-mo" ||
-    normalized.startsWith("zh-hant")
-  ) {
+  if (normalized === "zh-tw" || normalized === "zh-hk" || normalized === "zh-mo" || normalized.startsWith("zh-hant")) {
     return `${USER_DOCS_BASE_URL}zh-tw/`;
   }
   return USER_DOCS_BASE_URL;
@@ -147,7 +135,7 @@ export const SidebarNavMenu: React.FC<SidebarNavMenuProps> = ({
       <li
         className={clsx(
           "px-3 pb-1 text-[10px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 select-none flex items-center justify-between gap-2",
-          isFirst ? "pt-1" : "pt-4"
+          isFirst ? "pt-1" : "pt-4",
         )}
       >
         <span className="shrink-0">{label}</span>
@@ -188,7 +176,7 @@ export const SidebarNavMenu: React.FC<SidebarNavMenuProps> = ({
         {renderGroupHeader(
           t("nav.groupProfiles", "Profiles"),
           false,
-          (activeId ? profiles.find((p) => p.id === activeId) : undefined)?.name
+          (activeId ? profiles.find((p) => p.id === activeId) : undefined)?.name,
         )}
         <MenuItem
           href="/dash"
@@ -209,7 +197,7 @@ export const SidebarNavMenu: React.FC<SidebarNavMenuProps> = ({
               className={clsx(
                 !isProfileActive &&
                   profiles.length !== 1 &&
-                  "opacity-60 hover:opacity-90 transition-opacity cursor-pointer"
+                  "opacity-60 hover:opacity-90 transition-opacity cursor-pointer",
               )}
               title={
                 !isProfileActive && profiles.length !== 1
@@ -270,13 +258,7 @@ export const SidebarNavMenu: React.FC<SidebarNavMenuProps> = ({
         <div className="mt-2.5 px-3 flex flex-col items-center justify-center gap-1.5">
           <span
             className="text-xs text-gray-500 dark:text-gray-400 font-mono leading-tight truncate inline-flex items-center"
-            title={
-              hasUpdate
-                ? latestTag
-                  ? `New version available: ${latestTag}`
-                  : "Update available"
-                : appVersion
-            }
+            title={hasUpdate ? (latestTag ? `New version available: ${latestTag}` : "Update available") : appVersion}
           >
             {hasUpdate ? (
               <a

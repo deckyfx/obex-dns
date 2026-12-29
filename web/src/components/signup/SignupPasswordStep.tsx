@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  Button,
-  FormGroup,
-  InputGroup,
-  Tooltip,
-  Position,
-  Intent
-} from "@blueprintjs/core";
+import { Button, FormGroup, InputGroup, Tooltip, Position, Intent } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 
 /**
@@ -52,7 +45,7 @@ export const SignupPasswordStep: React.FC<SignupPasswordStepProps> = ({
   onSkipPassword,
   isTurnstileEnabled,
   turnstileRef,
-  turnstileStatus
+  turnstileStatus,
 }) => {
   const [showPassword, setShowPassword] = React.useState(false);
   const { t } = useTranslation();
@@ -65,13 +58,7 @@ export const SignupPasswordStep: React.FC<SignupPasswordStepProps> = ({
   const renderPasswordRightElement = (): React.JSX.Element => {
     return (
       <div className="flex items-center">
-        {password && (
-          <Button
-            minimal={true}
-            icon="cross"
-            onClick={() => setPassword("")}
-          />
-        )}
+        {password && <Button minimal={true} icon="cross" onClick={() => setPassword("")} />}
         <Button
           minimal={true}
           icon={showPassword ? "eye-open" : "eye-off"}
@@ -101,9 +88,7 @@ export const SignupPasswordStep: React.FC<SignupPasswordStepProps> = ({
               size="large"
               className="rounded-xl w-full"
               value={password}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                setPassword(e.target.value)
-              }
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
               onFocus={() => setPasswordFocused(true)}
               onBlur={() => setPasswordFocused(false)}
               rightElement={renderPasswordRightElement()}
@@ -126,14 +111,10 @@ export const SignupPasswordStep: React.FC<SignupPasswordStepProps> = ({
         intent={Intent.PRIMARY}
         type="submit"
         loading={loading || turnstileStatus === "verifying"}
-        disabled={
-          !!isTurnstileEnabled && turnstileStatus !== "success"
-        }
+        disabled={!!isTurnstileEnabled && turnstileStatus !== "success"}
         className="mt-6 font-bold py-6 rounded-xl shadow-lg shadow-blue-500/20"
       >
-        {turnstileStatus === "verifying"
-          ? t("auth.verifying")
-          : t("auth.signupBtn")}
+        {turnstileStatus === "verifying" ? t("auth.verifying") : t("auth.signupBtn")}
       </Button>
 
       {onSkipPassword && (
@@ -142,7 +123,9 @@ export const SignupPasswordStep: React.FC<SignupPasswordStepProps> = ({
             type="button"
             minimal
             fill
-            disabled={loading || turnstileStatus === "verifying" || (!!isTurnstileEnabled && turnstileStatus !== "success")}
+            disabled={
+              loading || turnstileStatus === "verifying" || (!!isTurnstileEnabled && turnstileStatus !== "success")
+            }
             onClick={onSkipPassword}
             text={t("auth.skipPasswordSignup", "跳过密码设置，注册无密码账号")}
             className="text-xs text-gray-500 hover:text-blue-600 dark:text-gray-400 dark:hover:text-blue-400"

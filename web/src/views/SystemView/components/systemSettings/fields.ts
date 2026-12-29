@@ -413,8 +413,8 @@ export const SYSTEM_SETTING_SECTIONS: readonly SettingSectionDef[] = [
   },
 ];
 
-export const ALL_MANAGED_SETTING_KEYS: readonly string[] = SYSTEM_SETTING_SECTIONS.flatMap(
-  (section) => section.fields.map((field) => field.key)
+export const ALL_MANAGED_SETTING_KEYS: readonly string[] = SYSTEM_SETTING_SECTIONS.flatMap((section) =>
+  section.fields.map((field) => field.key),
 );
 
 /**

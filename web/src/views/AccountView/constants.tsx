@@ -1,20 +1,8 @@
 import React from "react";
 import { Intent } from "@blueprintjs/core";
-import {
-  LogIn,
-  AlertTriangle,
-  LogOut,
-  ShieldCheck,
-  Shield,
-  ShieldOff,
-  UserPlus,
-  Key
-} from "lucide-react";
+import { LogIn, AlertTriangle, LogOut, ShieldCheck, Shield, ShieldOff, UserPlus, Key } from "lucide-react";
 
-export const ACTION_META: Record<
-  string,
-  { label: string; icon: React.ReactNode; intent: Intent }
-> = {
+export const ACTION_META: Record<string, { label: string; icon: React.ReactNode; intent: Intent }> = {
   signup: {
     label: "account.activity.signup",
     icon: <UserPlus size={14} />,

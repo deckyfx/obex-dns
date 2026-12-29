@@ -14,7 +14,7 @@ export const InitKeyCallout: React.FC<InitKeyCalloutProps> = ({
   hasPasskey,
   processing,
   onGenerateKeyWithPasskey,
-  onOpenInitRecoveryDialog
+  onOpenInitRecoveryDialog,
 }) => {
   const { t } = useTranslation();
 
@@ -25,9 +25,7 @@ export const InitKeyCallout: React.FC<InitKeyCalloutProps> = ({
           <h5 className="font-semibold text-sm mb-1 text-blue-900 dark:text-blue-100">
             {t("account.e2ee.noKeypairTitle")}
           </h5>
-          <p className="text-xs text-blue-800 dark:text-blue-200 m-0">
-            {t("account.e2ee.noKeypairDesc")}
-          </p>
+          <p className="text-xs text-blue-800 dark:text-blue-200 m-0">{t("account.e2ee.noKeypairDesc")}</p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap pt-1">
@@ -47,9 +45,7 @@ export const InitKeyCallout: React.FC<InitKeyCalloutProps> = ({
               icon={<Key size={14} />}
               text={t("account.e2ee.addPasskeyBtn")}
               onClick={() => {
-                document
-                  .getElementById("passkeys-section")
-                  ?.scrollIntoView({ behavior: "smooth" });
+                document.getElementById("passkeys-section")?.scrollIntoView({ behavior: "smooth" });
               }}
             />
           )}

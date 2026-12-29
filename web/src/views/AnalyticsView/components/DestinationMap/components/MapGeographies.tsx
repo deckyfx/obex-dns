@@ -60,7 +60,7 @@ export const MapGeographies: React.FC<MapGeographiesProps> = ({
             const containerRect = containerRef.current?.getBoundingClientRect();
             const x = event.clientX - (containerRect?.left || 0);
             const y = event.clientY - (containerRect?.top || 0) - 15;
-            
+
             setHoveredCountry((prev) => {
               // Toggle pin if clicked same country
               if (prev?.code === countryCode && prev?.isPinned) {
@@ -73,7 +73,7 @@ export const MapGeographies: React.FC<MapGeographiesProps> = ({
                 flag,
                 x,
                 y,
-                isPinned: true
+                isPinned: true,
               };
             });
           };

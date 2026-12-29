@@ -140,13 +140,14 @@ export default {
     format: "esm",
     platform: "neutral",
     mainFields: ["module", "main"],
-    external: ["node:*", "cloudflare:*"]
+    external: ["node:*", "cloudflare:*"],
   });
 
   // 2. Test HTTP Range boundary alignment & If-Range reset directly via fetchListContent + local mock fetch
   console.log("1. Testing Range boundary line-realignment and If-Range ETag reset...");
   {
-    const sampleDomains = Array.from({ length: 6000 }, (_, i) => `nrd-domain-${String(i).padStart(4, "0")}.example`).join("\n") + "\n";
+    const sampleDomains =
+      Array.from({ length: 6000 }, (_, i) => `nrd-domain-${String(i).padStart(4, "0")}.example`).join("\n") + "\n";
     const sampleBytes = new TextEncoder().encode(sampleDomains);
     const originalFetch = globalThis.fetch;
     let rangeHeaderCount = 0;
@@ -161,8 +162,8 @@ export default {
             "Accept-Ranges": "bytes",
             "Content-Length": String(sampleBytes.byteLength),
             ETag: '"range-v1"',
-            "Content-Type": "text/plain"
-          }
+            "Content-Type": "text/plain",
+          },
         });
       }
       rangeHeaderCount++;
@@ -177,8 +178,8 @@ export default {
           "Content-Range": `bytes ${start}-${end}/${sampleBytes.byteLength}`,
           "Content-Length": String(slice.byteLength),
           ETag: '"range-v1"',
-          "Content-Type": "text/plain"
-        }
+          "Content-Type": "text/plain",
+        },
       });
     }) as any;
 
@@ -193,8 +194,8 @@ export default {
         },
         {
           // Exercise 64 KB segments (~168 KB total -> 3 HTTP Range slices with unaligned line boundaries)
-          segmentBytes: 64 * 1024
-        }
+          segmentBytes: 64 * 1024,
+        },
       );
       assert.strictEqual(res.error, null);
       assert.strictEqual(res.count, 6000);
@@ -210,7 +211,7 @@ export default {
       globalThis.fetch = (async () =>
         new Response(updatedBody, {
           status: 200,
-          headers: { ETag: '"range-v2"', "Content-Type": "text/plain" }
+          headers: { ETag: '"range-v2"', "Content-Type": "text/plain" },
         })) as any;
 
       const resumed: string[] = [];
@@ -227,8 +228,8 @@ export default {
           etag: '"range-v1"',
           onReset: () => {
             resetCalled = true;
-          }
-        }
+          },
+        },
       );
       assert.strictEqual(resetCalled, true, "onReset must fire when upstream responds HTTP 200 during Range resume");
       assert.strictEqual(resReset.count, 2);
@@ -243,10 +244,12 @@ export default {
   //    Wait: use 93.184.216.34? No, validator.ts blocks 127.0.0.1! Wait — check SSRF in workerd:
   //    Let's verify whether validator allows public IPs and if local tests should use Miniflare fetch interception or mock server!
   console.log("2. Booting Miniflare (workerd + D1) and verifying multi-pass Cron checkpointing...");
-  const payload3000 = Array.from({ length: 3000 }, (_, i) => `segdom-${String(i).padStart(4, "0")}.test`).join("\n") + "\n";
+  const payload3000 =
+    Array.from({ length: 3000 }, (_, i) => `segdom-${String(i).padStart(4, "0")}.test`).join("\n") + "\n";
 
   // Inject fetch interceptor directly inside worker test harness so workerd stays 100% deterministic & SSRF-compliant
-  const wrappedWorkerScript = `
+  const wrappedWorkerScript =
+    `
 const ORIGINAL_FETCH = globalThis.fetch;
 const PAYLOAD_BYTES = new TextEncoder().encode(${JSON.stringify(payload3000)});
 globalThis.fetch = async (input, init) => {
@@ -306,15 +309,18 @@ globalThis.fetch = async (input, init) => {
         MAX_LIST_DOMAINS: "100000",
         MAX_LIST_BYTES: "67108864",
         SYNC_SEGMENT_BYTES: "4194304",
-        BLOOM_FALSE_POSITIVE_RATE: "0.001"
-      }
-    } as any)
+        BLOOM_FALSE_POSITIVE_RATE: "0.001",
+      },
+    } as any),
   );
 
   try {
     const db = await mf.getD1Database("DB");
     const migDir = path.join(repoRoot, "migrations");
-    const files = fs.readdirSync(migDir).filter((f) => f.endsWith(".sql")).sort();
+    const files = fs
+      .readdirSync(migDir)
+      .filter((f) => f.endsWith(".sql"))
+      .sort();
     for (const f of files) {
       const sql = fs.readFileSync(path.join(migDir, f), "utf8").replace(/\r\n/g, "\n");
       for (const stmt of unstable_splitSqlQuery(sql)) {
@@ -326,7 +332,9 @@ globalThis.fetch = async (input, init) => {
     // Seed user, profile, and Range-capable list subscription
     const nowSec = Math.floor(Date.now() / 1000);
     await db
-      .prepare("INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .prepare(
+        "INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      )
       .bind("u_seg", "seguser", "hash", "user", nowSec, "UTC", "en-US")
       .run();
     await db
@@ -343,7 +351,7 @@ globalThis.fetch = async (input, init) => {
     // Pass 1 & Pass 2: 1200 rules per Cron pass (3 passes total for 3000 rules)
     const p1 = (await (
       await mf.dispatchFetch(
-        `http://localhost/cron-pass?url=${encodeURIComponent(rangeUrl)}&profileId=p_seg&maxPerRun=1200&probes=segdom-0000.test,segdom-1500.test,segdom-2999.test`
+        `http://localhost/cron-pass?url=${encodeURIComponent(rangeUrl)}&profileId=p_seg&maxPerRun=1200&probes=segdom-0000.test,segdom-1500.test,segdom-2999.test`,
       )
     ).json()) as any;
     assert.strictEqual(p1.didWork, true);
@@ -356,7 +364,7 @@ globalThis.fetch = async (input, init) => {
 
     const p2 = (await (
       await mf.dispatchFetch(
-        `http://localhost/cron-pass?url=${encodeURIComponent(rangeUrl)}&profileId=p_seg&maxPerRun=1200`
+        `http://localhost/cron-pass?url=${encodeURIComponent(rangeUrl)}&profileId=p_seg&maxPerRun=1200`,
       )
     ).json()) as any;
     assert.strictEqual(p2.didWork, true);
@@ -367,7 +375,7 @@ globalThis.fetch = async (input, init) => {
 
     const p3 = (await (
       await mf.dispatchFetch(
-        `http://localhost/cron-pass?url=${encodeURIComponent(rangeUrl)}&profileId=p_seg&maxPerRun=1200&probes=segdom-0000.test,segdom-1500.test,segdom-2999.test,clean-safe.example`
+        `http://localhost/cron-pass?url=${encodeURIComponent(rangeUrl)}&profileId=p_seg&maxPerRun=1200&probes=segdom-0000.test,segdom-1500.test,segdom-2999.test,clean-safe.example`,
       )
     ).json()) as any;
     assert.strictEqual(p3.didWork, true);
@@ -384,9 +392,7 @@ globalThis.fetch = async (input, init) => {
     // Verify Non-Range stream multi-pass checkpoint continuation inside Miniflare
     const streamUrl = "http://93.184.216.34/stream-nrd.txt";
     const s1 = (await (
-      await mf.dispatchFetch(
-        `http://localhost/sync-url?url=${encodeURIComponent(streamUrl)}&partial=1&maxPerRun=1600`
-      )
+      await mf.dispatchFetch(`http://localhost/sync-url?url=${encodeURIComponent(streamUrl)}&partial=1&maxPerRun=1600`)
     ).json()) as any;
     assert.strictEqual(s1.res.partial, true);
     assert.strictEqual(s1.checkpoint?.supports_range, false);
@@ -394,7 +400,7 @@ globalThis.fetch = async (input, init) => {
 
     const s2 = (await (
       await mf.dispatchFetch(
-        `http://localhost/sync-url?url=${encodeURIComponent(streamUrl)}&partial=1&maxPerRun=1600&probes=segdom-0000.test,segdom-2999.test`
+        `http://localhost/sync-url?url=${encodeURIComponent(streamUrl)}&partial=1&maxPerRun=1600&probes=segdom-0000.test,segdom-2999.test`,
       )
     ).json()) as any;
     assert.strictEqual(s2.res.partial, false);

@@ -13,12 +13,7 @@ export interface TotpVerifyFormProps {
 /**
  * Form for verifying identity using a 6-digit TOTP authenticator code.
  */
-export const TotpVerifyForm: React.FC<TotpVerifyFormProps> = ({
-  totpCode,
-  setTotpCode,
-  loading,
-  onVerify
-}) => {
+export const TotpVerifyForm: React.FC<TotpVerifyFormProps> = ({ totpCode, setTotpCode, loading, onVerify }) => {
   const { t } = useTranslation();
 
   return (

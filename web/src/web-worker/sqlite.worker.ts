@@ -20,7 +20,7 @@ import type {
   InitDbPayload,
   SetCiphertextModePayload,
   InitResult,
-} from './sqlite/types';
+} from "./sqlite/types";
 
 import {
   clearEphemeralPlaintext,
@@ -28,25 +28,20 @@ import {
   isCiphertextAtRestMode,
   setCiphertextAtRestMode,
   switchToMemoryOnly,
-} from './sqlite/database';
+} from "./sqlite/database";
 import {
   handleSyncBatch,
   handleUpdateWatermarkBounds,
   handleUpdateLogsBatch,
   handleGetEncryptedLogs,
   handleGetWatermark,
-} from './sqlite/sync';
-import { handleQueryLogs } from './sqlite/query';
-import { handleQueryAnalytics, handleQueryISPs } from './sqlite/analytics';
-import {
-  handleCleanup,
-  handleGetStorageInfo,
-  handleClearProfile,
-  handleClearAll,
-} from './sqlite/maintenance';
+} from "./sqlite/sync";
+import { handleQueryLogs } from "./sqlite/query";
+import { handleQueryAnalytics, handleQueryISPs } from "./sqlite/analytics";
+import { handleCleanup, handleGetStorageInfo, handleClearProfile, handleClearAll } from "./sqlite/maintenance";
 
 // Re-export types for backward compatibility
-export type * from './sqlite/types';
+export type * from "./sqlite/types";
 
 /**
  * Main Web Worker message router.
@@ -58,12 +53,9 @@ self.onmessage = async (e: MessageEvent<WorkerMessageRequest>): Promise<void> =>
     let result: unknown = null;
 
     switch (type) {
-      case 'INIT': {
+      case "INIT": {
         const initPayload = (payload ?? {}) as InitDbPayload;
-        const opfsReady = await initDatabase(
-          Boolean(initPayload.memoryOnly),
-          Boolean(initPayload.ciphertextAtRest)
-        );
+        const opfsReady = await initDatabase(Boolean(initPayload.memoryOnly), Boolean(initPayload.ciphertextAtRest));
         result = {
           ready: true,
           isOpfs: opfsReady,
@@ -71,7 +63,7 @@ self.onmessage = async (e: MessageEvent<WorkerMessageRequest>): Promise<void> =>
         } satisfies InitResult;
         break;
       }
-      case 'SWITCH_TO_MEMORY': {
+      case "SWITCH_TO_MEMORY": {
         const opfsReady = await switchToMemoryOnly();
         result = {
           ready: true,
@@ -80,48 +72,48 @@ self.onmessage = async (e: MessageEvent<WorkerMessageRequest>): Promise<void> =>
         } satisfies InitResult;
         break;
       }
-      case 'SET_CIPHERTEXT_MODE': {
+      case "SET_CIPHERTEXT_MODE": {
         const modePayload = (payload ?? {}) as SetCiphertextModePayload;
         result = setCiphertextAtRestMode(Boolean(modePayload.enabled)) satisfies InitResult;
         break;
       }
-      case 'CLEAR_EPHEMERAL_PLAINTEXT':
+      case "CLEAR_EPHEMERAL_PLAINTEXT":
         result = clearEphemeralPlaintext();
         break;
-      case 'SYNC_BATCH':
+      case "SYNC_BATCH":
         result = handleSyncBatch(payload as SyncBatchPayload);
         break;
-      case 'UPDATE_WATERMARK_BOUNDS':
+      case "UPDATE_WATERMARK_BOUNDS":
         result = handleUpdateWatermarkBounds(payload as UpdateWatermarkBoundsPayload);
         break;
-      case 'UPDATE_LOGS_BATCH':
+      case "UPDATE_LOGS_BATCH":
         result = handleUpdateLogsBatch(payload as UpdateLogsBatchPayload);
         break;
-      case 'GET_ENCRYPTED_LOGS':
+      case "GET_ENCRYPTED_LOGS":
         result = handleGetEncryptedLogs(payload as GetEncryptedLogsPayload);
         break;
-      case 'GET_WATERMARK':
+      case "GET_WATERMARK":
         result = handleGetWatermark(payload as GetWatermarkPayload);
         break;
-      case 'QUERY_LOGS':
+      case "QUERY_LOGS":
         result = handleQueryLogs(payload as WorkerQueryLogsParams);
         break;
-      case 'QUERY_ANALYTICS':
+      case "QUERY_ANALYTICS":
         result = handleQueryAnalytics(payload as WorkerAnalyticsParams);
         break;
-      case 'QUERY_ISPS':
+      case "QUERY_ISPS":
         result = handleQueryISPs(payload as WorkerQueryParamsISPs);
         break;
-      case 'CLEANUP':
+      case "CLEANUP":
         result = handleCleanup(payload as CleanupPayload);
         break;
-      case 'GET_STORAGE_INFO':
+      case "GET_STORAGE_INFO":
         result = handleGetStorageInfo();
         break;
-      case 'CLEAR_PROFILE':
+      case "CLEAR_PROFILE":
         result = handleClearProfile(payload as ClearProfilePayload);
         break;
-      case 'CLEAR_ALL':
+      case "CLEAR_ALL":
         result = handleClearAll();
         break;
       default:
@@ -131,19 +123,19 @@ self.onmessage = async (e: MessageEvent<WorkerMessageRequest>): Promise<void> =>
     self.postMessage({ id, success: true, data: result } satisfies WorkerMessageResponse);
   } catch (err: unknown) {
     const errorMessage = err instanceof Error ? err.message : String(err);
-    console.error('[SQLite Worker] Error executing %s:', type, err);
+    console.error("[SQLite Worker] Error executing %s:", type, err);
     self.postMessage({
       id,
       success: false,
-      error: errorMessage
+      error: errorMessage,
     } satisfies WorkerMessageResponse);
   }
 };
 
 self.onerror = (event: Event | string): void => {
-  console.error('[SQLite Worker] Uncaught worker runtime error:', event);
+  console.error("[SQLite Worker] Uncaught worker runtime error:", event);
 };
 
 self.onunhandledrejection = (e: PromiseRejectionEvent): void => {
-  console.error('[SQLite Worker] Unhandled promise rejection in worker:', e.reason);
+  console.error("[SQLite Worker] Unhandled promise rejection in worker:", e.reason);
 };

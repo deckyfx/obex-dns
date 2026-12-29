@@ -2,17 +2,8 @@ import { D1Database, D1PreparedStatement } from "@cloudflare/workers-types";
 import { Env, ExecutionContext, ProfileSettings, ResolutionLog } from "../types";
 import { LogModel, generateLogId } from "../models/log";
 import { cacheUtils } from "../utils/cache";
-import {
-  encryptSensitiveLogData,
-  encryptSensitiveLogDataWithDek,
-  PqcProfilePublicKey,
-} from "../lib/crypto/e2ee";
-import {
-  ensureActiveDek,
-  invalidateActiveDek,
-  resolveDekLifetimeMs,
-  ActiveDek,
-} from "../lib/crypto/dekManager";
+import { encryptSensitiveLogData, encryptSensitiveLogDataWithDek, PqcProfilePublicKey } from "../lib/crypto/e2ee";
+import { ensureActiveDek, invalidateActiveDek, resolveDekLifetimeMs, ActiveDek } from "../lib/crypto/dekManager";
 
 export type ProfileLogPublicKey = JsonWebKey | PqcProfilePublicKey;
 
@@ -22,10 +13,7 @@ const profileKeyCache = new Map<string, { key: ProfileLogPublicKey | null; expir
 /**
  * Retrieves the E2EE public key for a profile, using an in-memory cache to avoid repeated D1 reads.
  */
-export async function getProfileLogPublicKey(
-  db: D1Database,
-  profileId: string
-): Promise<ProfileLogPublicKey | null> {
+export async function getProfileLogPublicKey(db: D1Database, profileId: string): Promise<ProfileLogPublicKey | null> {
   const now = Date.now();
   const cached = profileKeyCache.get(profileId);
   if (cached && cached.expiresAt > now) {
@@ -70,10 +58,7 @@ export async function getProfileLogPublicKey(
  * @param profileId - Profile identifier.
  * @returns True when E2EE log encryption is enabled for the profile.
  */
-export async function hasProfileE2eeConfigured(
-  db: D1Database,
-  profileId: string
-): Promise<boolean> {
+export async function hasProfileE2eeConfigured(db: D1Database, profileId: string): Promise<boolean> {
   try {
     return (await getProfileLogPublicKey(db, profileId)) !== null;
   } catch {
@@ -122,7 +107,7 @@ const redactSensitiveLogFields = (target: ResolutionLog, redactedDomain: string)
 async function sealSingleLogEntry(
   log: ResolutionLog,
   pubKey: ProfileLogPublicKey | null,
-  activeDek: ActiveDek | null
+  activeDek: ActiveDek | null,
 ): Promise<void> {
   if (!pubKey) {
     log.encrypt_version = 0;
@@ -240,9 +225,7 @@ export async function tripWriteCircuitBreaker(cache?: any): Promise<void> {
   logBatchQueue.length = 0;
   isFlushScheduled = false;
 
-  console.warn(
-    `[LogBatcher] D1 write quota limit reached! Silencing log writes for ${CIRCUIT_BREAKER_COOLDOWN_SEC}s.`
-  );
+  console.warn(`[LogBatcher] D1 write quota limit reached! Silencing log writes for ${CIRCUIT_BREAKER_COOLDOWN_SEC}s.`);
 
   if (cache) {
     try {
@@ -294,9 +277,7 @@ export async function flushLogBatch(env: Env, ctx?: ExecutionContext): Promise<v
   const statements: D1PreparedStatement[] = [];
 
   // Only resolve E2EE keys for logs that were not already sealed at enqueue time
-  const unsealedLogs = logsToFlush.filter(
-    (l) => !((l.encrypt_version ?? 0) > 0 || l.domain === "[Encrypted]")
-  );
+  const unsealedLogs = logsToFlush.filter((l) => !((l.encrypt_version ?? 0) > 0 || l.domain === "[Encrypted]"));
   const profileIds = Array.from(new Set(unsealedLogs.map((l) => l.profile_id)));
   const keyMap = new Map<string, ProfileLogPublicKey | null>();
   const dekMap = new Map<string, ActiveDek | null>();
@@ -321,7 +302,7 @@ export async function flushLogBatch(env: Env, ctx?: ExecutionContext): Promise<v
           console.error(`[LogBatcher] E2EE key/DEK resolution failed for profile ${pid}; failing closed:`, keyErr);
           failedKeyProfiles.add(pid);
         }
-      })
+      }),
     );
   }
 
@@ -408,7 +389,7 @@ export function enqueueLog(
   log: ResolutionLog,
   settings: ProfileSettings | undefined,
   env: Env,
-  ctx: ExecutionContext
+  ctx: ExecutionContext,
 ): void {
   // 1. Zero-retention policy check: if log_retention_days is 0, completely skip logging
   if (settings && Number(settings.log_retention_days) === 0) {
@@ -464,10 +445,7 @@ export function enqueueLog(
     })
     .then(async () => {
       const now = Date.now();
-      if (
-        logBatchQueue.length >= MAX_BATCH_SIZE ||
-        now - lastFlushTime >= FLUSH_INTERVAL_MS
-      ) {
+      if (logBatchQueue.length >= MAX_BATCH_SIZE || now - lastFlushTime >= FLUSH_INTERVAL_MS) {
         await flushLogBatch(env, ctx);
       } else {
         scheduleDeferredFlush(env, ctx);

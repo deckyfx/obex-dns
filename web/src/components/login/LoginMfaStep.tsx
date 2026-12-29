@@ -64,7 +64,7 @@ export const LoginMfaStep: React.FC<LoginMfaStepProps> = ({
   onSubmit,
   keepLoggedIn,
   setKeepLoggedIn,
-  optionalSessionExpirationDays
+  optionalSessionExpirationDays,
 }) => {
   const { t } = useTranslation();
   const [isRecoveryValid, setIsRecoveryValid] = React.useState<boolean>(false);
@@ -105,7 +105,7 @@ export const LoginMfaStep: React.FC<LoginMfaStepProps> = ({
             checked={keepLoggedIn}
             onChange={(e) => setKeepLoggedIn(e.currentTarget.checked)}
             label={t("auth.keepLoggedIn", "Keep me logged in for {{days}} days", {
-              days: optionalSessionExpirationDays
+              days: optionalSessionExpirationDays,
             })}
             className="text-left inline-block mt-2"
           />
@@ -161,13 +161,7 @@ export const LoginMfaStep: React.FC<LoginMfaStepProps> = ({
             helperText={t("auth.totpPrompt", "Please enter the 6-digit code from your authentication app")}
           >
             <div className="pt-2">
-              <DigitInput
-                length={6}
-                value={totpToken}
-                onChange={setTotpToken}
-                disabled={loading}
-                autoFocus
-              />
+              <DigitInput length={6} value={totpToken} onChange={setTotpToken} disabled={loading} autoFocus />
             </div>
           </FormGroup>
 
@@ -175,7 +169,7 @@ export const LoginMfaStep: React.FC<LoginMfaStepProps> = ({
             checked={keepLoggedIn}
             onChange={(e) => setKeepLoggedIn(e.currentTarget.checked)}
             label={t("auth.keepLoggedIn", "Keep me logged in for {{days}} days", {
-              days: optionalSessionExpirationDays
+              days: optionalSessionExpirationDays,
             })}
             className="mt-4 text-left"
           />
@@ -226,7 +220,10 @@ export const LoginMfaStep: React.FC<LoginMfaStepProps> = ({
         <div className="space-y-4">
           <FormGroup
             label={t("account.totp.recoveryKeysTitle", "Recovery Key")}
-            helperText={t("auth.recoveryPromptMnemonic", "请输入 12 词 BIP-39 恢复助记词（或切换为旧版 30 位数字密钥）")}
+            helperText={t(
+              "auth.recoveryPromptMnemonic",
+              "请输入 12 词 BIP-39 恢复助记词（或切换为旧版 30 位数字密钥）",
+            )}
           >
             <div className="pt-2">
               <RecoveryKeyInput
@@ -243,7 +240,7 @@ export const LoginMfaStep: React.FC<LoginMfaStepProps> = ({
             checked={keepLoggedIn}
             onChange={(e) => setKeepLoggedIn(e.currentTarget.checked)}
             label={t("auth.keepLoggedIn", "Keep me logged in for {{days}} days", {
-              days: optionalSessionExpirationDays
+              days: optionalSessionExpirationDays,
             })}
             className="mt-4 text-left"
           />

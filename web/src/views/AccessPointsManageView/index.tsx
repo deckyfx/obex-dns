@@ -36,7 +36,7 @@ export const AccessPointsManageView: React.FC<AccessPointsManageViewProps> = ({
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const headerTitleRef = useStickyHeaderTitle<HTMLHeadingElement>(
-    t("setup.manageAccessPoints", "Manage Access Points")
+    t("setup.manageAccessPoints", "Manage Access Points"),
   );
   const navigate = useNavigate();
   const [accessPoints, setAccessPoints] = useState<AccessPoint[]>([]);
@@ -122,12 +122,11 @@ export const AccessPointsManageView: React.FC<AccessPointsManageViewProps> = ({
     <div className={clsx("md:px-8 w-full min-w-0 mx-auto pb-24", PAGE_CONTAINER_WIDE, isMobile ? "p-1" : "px-8")}>
       <div className="mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 ref={headerTitleRef} className="bp6-heading m-0">{t("setup.manageAccessPoints", "Manage Access Points")}</h1>
+          <h1 ref={headerTitleRef} className="bp6-heading m-0">
+            {t("setup.manageAccessPoints", "Manage Access Points")}
+          </h1>
           <p className="bp6-text-muted mt-2!">
-            {t(
-              "setup.manageAccessPointsSubtitle",
-              "Manage your endpoint tokens and switch their bound DNS Profiles."
-            )}
+            {t("setup.manageAccessPointsSubtitle", "Manage your endpoint tokens and switch their bound DNS Profiles.")}
           </p>
         </div>
         <div className="flex items-center gap-3 self-start sm:self-auto">
@@ -149,9 +148,7 @@ export const AccessPointsManageView: React.FC<AccessPointsManageViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               rightElement={
-                searchQuery ? (
-                  <Button icon="cross" variant="minimal" onClick={() => setSearchQuery("")} />
-                ) : undefined
+                searchQuery ? <Button icon="cross" variant="minimal" onClick={() => setSearchQuery("")} /> : undefined
               }
             />
           </div>

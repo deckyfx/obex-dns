@@ -39,7 +39,7 @@ export async function runBackendSuite(): Promise<void> {
     DB: db,
     ASSETS: { fetch: async () => new Response("Not Found", { status: 404 }) },
     JWT_SECRET: "test_jwt_secret_must_be_at_least_32_characters_long_for_security",
-    PREAUTH_TTL_SECONDS: "300"
+    PREAUTH_TTL_SECONDS: "300",
   };
 
   const settingsModel = new SystemSettingsModel(db);
@@ -52,7 +52,7 @@ export async function runBackendSuite(): Promise<void> {
     username: "alice",
     passwordHash,
     role: "admin",
-    passwordVersion: 2
+    passwordVersion: 2,
   });
   const testUser = await userModel.getByUsername("alice");
   assert(testUser, "Test user alice must be seeded in database");
@@ -78,17 +78,19 @@ export async function runBackendSuite(): Promise<void> {
       if (secret === CF_TURNSTILE_TEST_SECRETS.ALWAYS_PASSES.secretKey && token === "valid_token") {
         return new Response(JSON.stringify({ success: true }));
       }
-      return new Response(JSON.stringify({
-        success: false,
-        "error-codes": ["invalid-input-response"]
-      }));
+      return new Response(
+        JSON.stringify({
+          success: false,
+          "error-codes": ["invalid-input-response"],
+        }),
+      );
     }) as any;
 
     // Case 1: Missing turnstileToken -> Expect 400
     const reqMissingToken = new Request("https://dns-worker.internal/api/auth/prelogin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: "alice" })
+      body: JSON.stringify({ username: "alice" }),
     });
     const resMissing = await handleLoginRequest(reqMissingToken, env);
     assert.strictEqual(resMissing.status, 400, "Missing Turnstile token must return HTTP 400");
@@ -98,7 +100,7 @@ export async function runBackendSuite(): Promise<void> {
     const reqInvalidToken = new Request("https://dns-worker.internal/api/auth/prelogin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: "alice", turnstileToken: "bad_token" })
+      body: JSON.stringify({ username: "alice", turnstileToken: "bad_token" }),
     });
     const resInvalid = await handleLoginRequest(reqInvalidToken, env);
     assert.strictEqual(resInvalid.status, 400, "Invalid Turnstile token must return HTTP 400");
@@ -108,14 +110,17 @@ export async function runBackendSuite(): Promise<void> {
     const reqValidToken = new Request("https://dns-worker.internal/api/auth/prelogin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: "alice", turnstileToken: "valid_token" })
+      body: JSON.stringify({ username: "alice", turnstileToken: "valid_token" }),
     });
     const resValid = await handleLoginRequest(reqValidToken, env);
     assert.strictEqual(resValid.status, 200, "Valid Turnstile token must succeed with HTTP 200");
     const validJson = (await resValid.json()) as any;
     assert.strictEqual(typeof validJson.nonce, "string", "Response must contain challenge nonce");
     assert.strictEqual(validJson.requires_password, true, "Response must specify requires_password");
-    assert(resValid.headers.get("Set-Cookie")?.includes("preauth_session"), "Response must issue preauth_session cookie");
+    assert(
+      resValid.headers.get("Set-Cookie")?.includes("preauth_session"),
+      "Response must issue preauth_session cookie",
+    );
 
     // Case 4: Turnstile disabled -> Missing token should succeed
     await settingsModel.set("turnstile_enabled_login", "false");
@@ -124,7 +129,7 @@ export async function runBackendSuite(): Promise<void> {
     const reqDisabled = new Request("https://dns-worker.internal/api/auth/prelogin", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: "alice" })
+      body: JSON.stringify({ username: "alice" }),
     });
     const resDisabled = await handleLoginRequest(reqDisabled, env);
     assert.strictEqual(resDisabled.status, 200, "When Turnstile login is disabled, prelogin succeeds without token");
@@ -144,14 +149,14 @@ export async function runBackendSuite(): Promise<void> {
     const cfGeoHeaders = {
       "Content-Type": "application/json",
       "CF-IPLatitude": "37.7749",
-      "CF-IPLongitude": "-122.4194"
+      "CF-IPLongitude": "-122.4194",
     };
 
     // Case 1: Missing turnstileToken -> Expect 400
     const reqRegMissing = new Request("https://dns-worker.internal/api/auth/register", {
       method: "POST",
       headers: cfGeoHeaders,
-      body: JSON.stringify({ username: "bob_test_123", password: "Password123!@#" })
+      body: JSON.stringify({ username: "bob_test_123", password: "Password123!@#" }),
     });
     const resRegMissing = await handleAuthRegisterRequest(reqRegMissing, env);
     assert.strictEqual(resRegMissing.status, 400, "Registration without Turnstile token must return HTTP 400");
@@ -161,7 +166,7 @@ export async function runBackendSuite(): Promise<void> {
     const reqRegInvalid = new Request("https://dns-worker.internal/api/auth/register", {
       method: "POST",
       headers: cfGeoHeaders,
-      body: JSON.stringify({ username: "bob_test_123", password: "Password123!@#", turnstileToken: "fake_token" })
+      body: JSON.stringify({ username: "bob_test_123", password: "Password123!@#", turnstileToken: "fake_token" }),
     });
     const resRegInvalid = await handleAuthRegisterRequest(reqRegInvalid, env);
     assert.strictEqual(resRegInvalid.status, 400, "Registration with invalid Turnstile token must return HTTP 400");
@@ -170,7 +175,7 @@ export async function runBackendSuite(): Promise<void> {
     const reqRegValid = new Request("https://dns-worker.internal/api/auth/register", {
       method: "POST",
       headers: cfGeoHeaders,
-      body: JSON.stringify({ username: "bob_test_123", password: "Password123!@#", turnstileToken: "valid_token" })
+      body: JSON.stringify({ username: "bob_test_123", password: "Password123!@#", turnstileToken: "valid_token" }),
     });
     const resRegValid = await handleAuthRegisterRequest(reqRegValid, env);
     assert.strictEqual(resRegValid.status, 200, "Registration with valid Turnstile token must succeed");
@@ -184,7 +189,7 @@ export async function runBackendSuite(): Promise<void> {
     const reqRegDisabled = new Request("https://dns-worker.internal/api/auth/register", {
       method: "POST",
       headers: cfGeoHeaders,
-      body: JSON.stringify({ username: "charlie_test_123", password: "Password123!@#" })
+      body: JSON.stringify({ username: "charlie_test_123", password: "Password123!@#" }),
     });
     const resRegDisabled = await handleAuthRegisterRequest(reqRegDisabled, env);
     assert.strictEqual(resRegDisabled.status, 200, "Registration succeeds without token when Turnstile is disabled");
@@ -204,7 +209,7 @@ export async function runBackendSuite(): Promise<void> {
     const reqFpMissing = new Request("https://dns-worker.internal/api/auth/forgot-password/init", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: "alice" })
+      body: JSON.stringify({ username: "alice" }),
     });
     const resFpMissing = await handleForgotPasswordRequest(reqFpMissing, env);
     assert.strictEqual(resFpMissing.status, 400, "Forgot password init without token must return HTTP 400");
@@ -214,7 +219,7 @@ export async function runBackendSuite(): Promise<void> {
     const reqFpInvalid = new Request("https://dns-worker.internal/api/auth/forgot-password/init", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: "alice", turnstileToken: "wrong_token" })
+      body: JSON.stringify({ username: "alice", turnstileToken: "wrong_token" }),
     });
     const resFpInvalid = await handleForgotPasswordRequest(reqFpInvalid, env);
     assert.strictEqual(resFpInvalid.status, 400, "Forgot password init with invalid token must return HTTP 400");
@@ -223,7 +228,7 @@ export async function runBackendSuite(): Promise<void> {
     const reqFpValid = new Request("https://dns-worker.internal/api/auth/forgot-password/init", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: "alice", turnstileToken: "valid_token" })
+      body: JSON.stringify({ username: "alice", turnstileToken: "valid_token" }),
     });
     const resFpValid = await handleForgotPasswordRequest(reqFpValid, env);
     assert.strictEqual(resFpValid.status, 200, "Forgot password init with valid token must return HTTP 200");
@@ -235,10 +240,14 @@ export async function runBackendSuite(): Promise<void> {
     const reqFpDisabled = new Request("https://dns-worker.internal/api/auth/forgot-password/init", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username: "alice" })
+      body: JSON.stringify({ username: "alice" }),
     });
     const resFpDisabled = await handleForgotPasswordRequest(reqFpDisabled, env);
-    assert.strictEqual(resFpDisabled.status, 200, "Forgot password init succeeds without token when Turnstile is disabled");
+    assert.strictEqual(
+      resFpDisabled.status,
+      200,
+      "Forgot password init succeeds without token when Turnstile is disabled",
+    );
 
     console.log("  PASS: /api/auth/forgot-password/init Turnstile gating verified.");
 
@@ -261,7 +270,6 @@ export async function runBackendSuite(): Promise<void> {
     assert.strictEqual(configData.turnstile_enabled_signup, true);
     assert.strictEqual(configData.turnstile_enabled_login, true);
     console.log("  PASS: /api/auth/config accurately returns configured sitekey and gating flags.");
-
   } finally {
     (globalThis as any).caches = originalCaches;
     globalThis.fetch = originalFetch;

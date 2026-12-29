@@ -1,11 +1,12 @@
 import { Env } from "../../types";
 import {
   generateId,
-  createSession, createRefreshTokenCookie,
+  createSession,
+  createRefreshTokenCookie,
   getRequestCoordinates,
   createCsrfCookie,
   getJwtSecretStatus,
-  generateSessionHash
+  generateSessionHash,
 } from "../../lib/auth";
 import { importJwtSecret, signJWT } from "../../lib/jwt";
 import { hashPassword } from "../../utils/crypto";
@@ -36,7 +37,10 @@ export async function handleAuthRegisterRequest(request: Request, env: Env): Pro
   const clientIp = request.headers.get("CF-Connecting-IP") || "127.0.0.1";
   const userAgent = request.headers.get("User-Agent");
 
-  if (request.headers.get("X-Password-Leaked") === "true" || request.headers.get("Exposed-Credential-Check") === "true") {
+  if (
+    request.headers.get("X-Password-Leaked") === "true" ||
+    request.headers.get("Exposed-Credential-Check") === "true"
+  ) {
     return new Response("password_leaked", { status: 400 });
   }
 
@@ -44,37 +48,38 @@ export async function handleAuthRegisterRequest(request: Request, env: Env): Pro
     return new Response("Too many attempts", { status: 429 });
   }
 
-  const { username, password, skipPassword, turnstileToken, inviteCode } = await request.json() as any;
+  const { username, password, skipPassword, turnstileToken, inviteCode } = (await request.json()) as any;
   const isPasswordless = skipPassword === true;
   const settingsModel = new SystemSettingsModel(env.DB);
   const [secretKey, enabled, registrationEnabled, inviteCodeEnabled, maxUsersSetting, isDbEmpty] = await Promise.all([
-    settingsModel.get('turnstile_secret_key'),
-    settingsModel.get('turnstile_enabled_signup'),
-    settingsModel.get('registration_enabled'),
-    settingsModel.get('invite_code_enabled'),
-    settingsModel.get('max_users'),
-    userModel.isEmpty()
+    settingsModel.get("turnstile_secret_key"),
+    settingsModel.get("turnstile_enabled_signup"),
+    settingsModel.get("registration_enabled"),
+    settingsModel.get("invite_code_enabled"),
+    settingsModel.get("max_users"),
+    userModel.isEmpty(),
   ]);
 
   // 停用注册拦截：如果库中已有用户且管理员停用了自主注册，禁止注册
-  if (!isDbEmpty && registrationEnabled === 'false') {
+  if (!isDbEmpty && registrationEnabled === "false") {
     return new Response("registration_disabled", { status: 403 });
   }
 
   // 人机验证前置：在检查用户上限与校验邀请码前先完成 Turnstile 验证，防止未授权预言机枚举
-  const effectiveSecret = secretKey || env.TURNSTILE_SECRET_KEY || '';
-  if (enabled === 'true') {
+  const effectiveSecret = secretKey || env.TURNSTILE_SECRET_KEY || "";
+  if (enabled === "true") {
     if (!effectiveSecret) {
       return new Response("Turnstile verification is enabled but secret key is not configured", { status: 503 });
     }
-    if (!await verifyTurnstile(turnstileToken, effectiveSecret, clientIp)) {
+    if (!(await verifyTurnstile(turnstileToken, effectiveSecret, clientIp))) {
       return new Response("Verification failed", { status: 400 });
     }
   }
 
   // 用户数量上限拦截：如果已有用户且达到用户配额，禁止继续注册（首位管理员注册豁免）
   const rawMaxUsers = maxUsersSetting !== null ? maxUsersSetting : env.MAX_USERS;
-  const maxUsers = rawMaxUsers !== undefined && rawMaxUsers !== null && rawMaxUsers !== "" ? parseInt(String(rawMaxUsers), 10) : 0;
+  const maxUsers =
+    rawMaxUsers !== undefined && rawMaxUsers !== null && rawMaxUsers !== "" ? parseInt(String(rawMaxUsers), 10) : 0;
   if (!isDbEmpty && maxUsers > 0) {
     const currentCount = await userModel.count();
     if (currentCount >= maxUsers) {
@@ -83,7 +88,7 @@ export async function handleAuthRegisterRequest(request: Request, env: Env): Pro
   }
 
   // 邀请码拦截：开启邀请码注册后，除首位管理员初始化外必须提供有效且未过期/未耗尽的 6 位邀请码
-  const requiresInviteCode = !isDbEmpty && inviteCodeEnabled === 'true';
+  const requiresInviteCode = !isDbEmpty && inviteCodeEnabled === "true";
   const normalizedInviteCode = normalizeInviteCode(inviteCode);
   const inviteCodeModel = new InviteCodeModel(env.DB);
   if (requiresInviteCode) {
@@ -132,13 +137,11 @@ export async function handleAuthRegisterRequest(request: Request, env: Env): Pro
     return new Response("jwt_secret_invalid", { status: 400 });
   }
 
-  const hashedPassword = isPasswordless
-    ? PASSWORDLESS_SENTINEL
-    : await hashPassword(password, 3);
+  const hashedPassword = isPasswordless ? PASSWORDLESS_SENTINEL : await hashPassword(password, 3);
   const userId = await userModel.generateUniqueUserId(trimmedUsername);
   const cf = (request as any).cf;
   const timezone = cf?.timezone || request.headers.get("CF-Timezone") || null;
-  const role = isDbEmpty ? 'admin' : 'user';
+  const role = isDbEmpty ? "admin" : "user";
 
   let userCreated = false;
   let inviteConsumed = false;
@@ -161,9 +164,9 @@ export async function handleAuthRegisterRequest(request: Request, env: Env): Pro
         timezone,
         inviteCode: requiresInviteCode ? normalizedInviteCode : null,
         hasPassword: !isPasswordless,
-        passwordVersion: 3
+        passwordVersion: 3,
       },
-      isDbEmpty ? 0 : maxUsers
+      isDbEmpty ? 0 : maxUsers,
     );
     if (createStatus === "admin_exists") {
       if (inviteConsumed) await inviteCodeModel.refundOne(normalizedInviteCode);
@@ -178,7 +181,7 @@ export async function handleAuthRegisterRequest(request: Request, env: Env): Pro
     // Create default profile for the user
     const profileModel = new ProfileModel(env.DB);
     const defaultProfileId = generateId(6);
-    const defaultRetentionDays = role === 'admin' ? 7 : 1;
+    const defaultRetentionDays = role === "admin" ? 7 : 1;
     const defaultUpstream = getDefaultUpstreamUrl(env);
     await profileModel.create({
       id: defaultProfileId,
@@ -190,8 +193,8 @@ export async function handleAuthRegisterRequest(request: Request, env: Env): Pro
         log_retention_days: defaultRetentionDays,
         skip_log_on_pass: false,
         default_policy: "ALLOW",
-        best_effort_ech: { enabled: false, fronting_domain: "cloudflare-ech.com" }
-      }
+        best_effort_ech: { enabled: false, fronting_domain: "cloudflare-ech.com" },
+      },
     });
     await syncProfileKeysToDo(env.DB, env, defaultProfileId);
     await ensureDemoDataSeeded(env, userId);
@@ -206,18 +209,21 @@ export async function handleAuthRegisterRequest(request: Request, env: Env): Pro
 
     const { session, refreshToken } = await createSession(env, userId, clientIp, userAgent, latitude, longitude, false);
     const sessionHash = await generateSessionHash(session.id, userId);
-    await activityLog.record(userId, 'signup', clientIp, userAgent, undefined, sessionHash);
+    await activityLog.record(userId, "signup", clientIp, userAgent, undefined, sessionHash);
     const refreshCookie = createRefreshTokenCookie(refreshToken, env, false);
     const csrfToken = generateId(32);
     const csrfCookie = createCsrfCookie(csrfToken, env, false);
 
     const expMinutes = resolveAccessTokenExpirationMinutes(env);
-    const accessToken = await signJWT({ 
-      userId: userId, 
-      role: role, 
-      sessionId: session.id,
-      exp: Math.floor(Date.now() / 1000) + expMinutes * 60
-    }, jwtKey);
+    const accessToken = await signJWT(
+      {
+        userId: userId,
+        role: role,
+        sessionId: session.id,
+        exp: Math.floor(Date.now() / 1000) + expMinutes * 60,
+      },
+      jwtKey,
+    );
 
     const headers = new Headers();
     headers.append("Set-Cookie", refreshCookie);

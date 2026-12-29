@@ -3,16 +3,11 @@
  * @description Local SQLite query service for logs, analytical aggregations, and ISP distributions.
  */
 
-import type { AnalyticsData } from '../../views/AnalyticsView/types';
-import type {
-  LocalQueryLogsParams,
-  LocalQueryResult,
-  LocalAnalyticsParams,
-  LocalQueryISPsParams
-} from './types';
-import type { LocalDbWorkerBridge } from './workerBridge';
-import { e2ee } from '../e2ee';
-import { decryptRowsOnRead, ensureWindowDecrypted } from './logDecryption';
+import type { AnalyticsData } from "../../views/AnalyticsView/types";
+import type { LocalQueryLogsParams, LocalQueryResult, LocalAnalyticsParams, LocalQueryISPsParams } from "./types";
+import type { LocalDbWorkerBridge } from "./workerBridge";
+import { e2ee } from "../e2ee";
+import { decryptRowsOnRead, ensureWindowDecrypted } from "./logDecryption";
 
 /**
  * Service executing typed queries against the local SQLite database.
@@ -29,15 +24,11 @@ export class LocalDbQueryService {
    * Decrypts uncached encrypted L1 OPFS records within `[since, until]` into volatile RAM L0
    * when E2EE is unlocked, deduplicating concurrent calls over the same profile window.
    */
-  private async materializeWindowIfUnlocked(
-    profileId: string,
-    since?: number,
-    until?: number
-  ): Promise<void> {
+  private async materializeWindowIfUnlocked(profileId: string, since?: number, until?: number): Promise<void> {
     if (!this.bridge.isCiphertextAtRestMode()) return;
     if (!e2ee.isProfileUnlocked(profileId) && !e2ee.isUnlocked()) return;
 
-    const key = `${profileId}:${since ?? ''}:${until ?? ''}`;
+    const key = `${profileId}:${since ?? ""}:${until ?? ""}`;
     const existing = this.inFlightMaterialize.get(key);
     if (existing) {
       await existing;
@@ -65,13 +56,11 @@ export class LocalDbQueryService {
    */
   async queryLogs(params: LocalQueryLogsParams): Promise<LocalQueryResult> {
     await this.bridge.init();
-    const needsSensitiveFilter = Boolean(
-      params.search?.trim() || params.destCountry || params.isp
-    );
+    const needsSensitiveFilter = Boolean(params.search?.trim() || params.destCountry || params.isp);
     if (needsSensitiveFilter) {
       await this.materializeWindowIfUnlocked(params.profileId, params.since, params.until);
     }
-    const res = await this.bridge.sendRequest<LocalQueryResult>('QUERY_LOGS', params);
+    const res = await this.bridge.sendRequest<LocalQueryResult>("QUERY_LOGS", params);
     const decryptedRows = await decryptRowsOnRead(this.bridge, e2ee, params.profileId, res.rows);
     return decryptedRows === res.rows ? res : { ...res, rows: decryptedRows };
   }
@@ -85,7 +74,7 @@ export class LocalDbQueryService {
   async queryAnalytics(params: LocalAnalyticsParams): Promise<AnalyticsData> {
     await this.bridge.init();
     await this.materializeWindowIfUnlocked(params.profileId, params.since, params.until);
-    return this.bridge.sendRequest<AnalyticsData>('QUERY_ANALYTICS', params);
+    return this.bridge.sendRequest<AnalyticsData>("QUERY_ANALYTICS", params);
   }
 
   /**
@@ -97,6 +86,6 @@ export class LocalDbQueryService {
   async queryISPs(params: LocalQueryISPsParams): Promise<{ name: string; count: number }[]> {
     await this.bridge.init();
     await this.materializeWindowIfUnlocked(params.profileId, params.since, params.until);
-    return this.bridge.sendRequest<{ name: string; count: number }[]>('QUERY_ISPS', params);
+    return this.bridge.sendRequest<{ name: string; count: number }[]>("QUERY_ISPS", params);
   }
 }

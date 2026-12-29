@@ -181,8 +181,7 @@ export function createUpdateRuleTool(deps: RulesToolDeps) {
 export function createToggleRulesBulkTool(deps: RulesToolDeps) {
   return defineWebMcpTool<ToggleRulesBulkInput>({
     name: "dnsworker_toggle_rules_bulk",
-    description:
-      "Enables or disables up to 50 custom rules by ID without deleting them (requires human confirmation).",
+    description: "Enables or disables up to 50 custom rules by ID without deleting them (requires human confirmation).",
     inputSchema: {
       type: "object",
       properties: {

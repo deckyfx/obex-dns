@@ -4,13 +4,7 @@ import type React from "react";
  * Allowed profile sub-route sections that can be forwarded via the `?next=` query parameter
  * when navigating to `/dash` before selecting a profile.
  */
-export const ALLOWED_PROFILE_SECTIONS = new Set<string>([
-  "stats",
-  "logs",
-  "rules",
-  "filter",
-  "settings",
-]);
+export const ALLOWED_PROFILE_SECTIONS = new Set<string>(["stats", "logs", "rules", "filter", "settings"]);
 
 /**
  * Extracts and validates the target profile sub-route section from a URL search string.
@@ -37,7 +31,7 @@ export function resolveTargetProfileSection(search: string): string {
 export function createSpaLinkClickHandler(
   href: string,
   navigate: (path: string) => void,
-  onAfterNavigate?: () => void
+  onAfterNavigate?: () => void,
 ): (e: React.MouseEvent<HTMLElement>) => void {
   return (e: React.MouseEvent<HTMLElement>): void => {
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {

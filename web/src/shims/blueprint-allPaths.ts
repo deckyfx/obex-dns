@@ -32,7 +32,5 @@ export function getIconPaths(_name: string, _size: number): string[] | undefined
  */
 export function iconNameToPathsRecordKey(name: string): string {
   // Inline the minimal pascalCase transform to avoid statically importing change-case.
-  return name
-    .replace(/-([a-z])/g, (_, c) => c.toUpperCase())
-    .replace(/^[a-z]/, (c) => c.toUpperCase());
+  return name.replace(/-([a-z])/g, (_, c) => c.toUpperCase()).replace(/^[a-z]/, (c) => c.toUpperCase());
 }

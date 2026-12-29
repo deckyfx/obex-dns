@@ -3,25 +3,19 @@
  * @description Cloudflare Workers D1Database compatible client for Turso / libSQL over HTTP (Hrana v2).
  */
 
-import {
-  D1Database,
-  D1PreparedStatement,
-  D1Result,
-  D1ExecResult,
-  D1DatabaseSession
-} from '@cloudflare/workers-types';
+import { D1Database, D1PreparedStatement, D1Result, D1ExecResult, D1DatabaseSession } from "@cloudflare/workers-types";
 import {
   HranaRequest,
   HranaStepResult,
   HranaExecuteResult,
   HranaPipelineResponse,
   toHranaValue,
-  fromHranaValue
-} from './protocol';
-import { normalizeTursoUrl, isTursoQuotaError } from './config';
-import { isForcePqcEnabled } from '../../utils/tlsConfig';
-import { splitSqlStatements } from './sql';
-import { TursoD1PreparedStatement } from './statement';
+  fromHranaValue,
+} from "./protocol";
+import { normalizeTursoUrl, isTursoQuotaError } from "./config";
+import { isForcePqcEnabled } from "../../utils/tlsConfig";
+import { splitSqlStatements } from "./sql";
+import { TursoD1PreparedStatement } from "./statement";
 
 /**
  * Turso Database implementation adhering to Cloudflare Workers D1Database interface.
@@ -33,7 +27,7 @@ export class TursoD1Database implements D1Database {
   private selectCache = new Map<string, { result: HranaExecuteResult; expiresAt: number }>();
   private readonly maxSelectCacheEntries = 300;
   private readQuotaBlockedUntil = 0;
-  private readQuotaBlockedMessage = '';
+  private readQuotaBlockedMessage = "";
   private readonly readQuotaCooldownMs = 60_000;
 
   constructor(url: string, authToken: string, forcePqc?: boolean) {
@@ -41,19 +35,23 @@ export class TursoD1Database implements D1Database {
     this.authToken = authToken;
     const normalized = normalizeTursoUrl(url);
     const strictPqc = forcePqc ?? isForcePqcEnabled();
-    if (strictPqc && !normalized.toLowerCase().startsWith('https://')) {
-      throw new Error('[Turso D1] FORCE_PQC=true forbids plaintext http:// Turso URLs; use https:// or libsql://.');
+    if (strictPqc && !normalized.toLowerCase().startsWith("https://")) {
+      throw new Error("[Turso D1] FORCE_PQC=true forbids plaintext http:// Turso URLs; use https:// or libsql://.");
     }
     this.endpoint = `${normalized}/v2/pipeline`;
   }
 
   private isReadOnlyQuery(sql: string): boolean {
     const trimmed = sql.trim().toUpperCase();
-    if (!trimmed.startsWith('SELECT') && !trimmed.startsWith('PRAGMA')) {
+    if (!trimmed.startsWith("SELECT") && !trimmed.startsWith("PRAGMA")) {
       return false;
     }
     // Never cache security-sensitive auth, session, credential, or access-key tables per-isolate
-    if (/\b(USERS|SESSIONS|PASSKEYS|PENDING_TOTP_SESSIONS|USER_LOG_KEYS|USER_PASSKEY_WRAPPED_KEYS|USER_RECOVERY_WRAPPED_KEYS|INVITE_CODES|ACCESS_POINTS)\b/.test(trimmed)) {
+    if (
+      /\b(USERS|SESSIONS|PASSKEYS|PENDING_TOTP_SESSIONS|USER_LOG_KEYS|USER_PASSKEY_WRAPPED_KEYS|USER_RECOVERY_WRAPPED_KEYS|INVITE_CODES|ACCESS_POINTS)\b/.test(
+        trimmed,
+      )
+    ) {
       return false;
     }
     return true;
@@ -75,8 +73,8 @@ export class TursoD1Database implements D1Database {
   }
 
   private isTransientSqliteBusy(code?: string, message?: string): boolean {
-    const combined = `${code || ''} ${message || ''}`.toLowerCase();
-    return combined.includes('sqlite_busy') || combined.includes('database is locked');
+    const combined = `${code || ""} ${message || ""}`.toLowerCase();
+    return combined.includes("sqlite_busy") || combined.includes("database is locked");
   }
 
   private async sleep(ms: number): Promise<void> {
@@ -103,17 +101,17 @@ export class TursoD1Database implements D1Database {
 
       try {
         const res = await fetch(this.endpoint, {
-          method: 'POST',
+          method: "POST",
           headers: {
-            'Authorization': `Bearer ${this.authToken}`,
-            'Content-Type': 'application/json'
+            Authorization: `Bearer ${this.authToken}`,
+            "Content-Type": "application/json",
           },
           body: JSON.stringify({ requests }),
-          signal: controller.signal
+          signal: controller.signal,
         });
 
         if (!res.ok) {
-          const errorBody = await res.text().catch(() => '');
+          const errorBody = await res.text().catch(() => "");
           const err = new Error(`[Turso D1] HTTP ${res.status} ${res.statusText}: ${errorBody}`);
           if (attempt < maxRetries && this.isTransientHttpStatus(res.status)) {
             await this.sleep(retryDelaysMs[attempt]);
@@ -128,7 +126,7 @@ export class TursoD1Database implements D1Database {
         if (attempt < maxRetries && !controller.signal.aborted) {
           const msg = err instanceof Error ? err.message : String(err);
           // Do not retry non-transient HTTP 4xx errors already formatted above
-          if (!msg.startsWith('[Turso D1] HTTP ')) {
+          if (!msg.startsWith("[Turso D1] HTTP ")) {
             await this.sleep(retryDelaysMs[attempt]);
             continue;
           }
@@ -139,7 +137,7 @@ export class TursoD1Database implements D1Database {
       }
     }
 
-    throw new Error('[Turso D1] Pipeline execution failed after retries');
+    throw new Error("[Turso D1] Pipeline execution failed after retries");
   }
 
   /**
@@ -152,7 +150,7 @@ export class TursoD1Database implements D1Database {
    */
   async executeStatement(sql: string, params: any[]): Promise<HranaExecuteResult> {
     const isReadOnly = this.isReadOnlyQuery(sql);
-    const cacheKey = isReadOnly ? `${sql}::${JSON.stringify(params)}` : '';
+    const cacheKey = isReadOnly ? `${sql}::${JSON.stringify(params)}` : "";
 
     if (isReadOnly) {
       const cached = this.selectCache.get(cacheKey);
@@ -170,17 +168,17 @@ export class TursoD1Database implements D1Database {
     const needsFkOn = !isReadOnly && !/^\s*PRAGMA\s+foreign_keys/i.test(sql);
     const pipelineReqs: HranaRequest[] = [];
     if (needsFkOn) {
-      pipelineReqs.push({ type: 'execute', stmt: { sql: 'PRAGMA foreign_keys = ON' } });
+      pipelineReqs.push({ type: "execute", stmt: { sql: "PRAGMA foreign_keys = ON" } });
     }
     pipelineReqs.push(
       {
-        type: 'execute',
+        type: "execute",
         stmt: {
           sql,
-          args: hranaArgs
-        }
+          args: hranaArgs,
+        },
       },
-      { type: 'close' }
+      { type: "close" },
     );
     const maxBusyRetries = 2;
     const busyDelaysMs = [150, 350];
@@ -202,16 +200,13 @@ export class TursoD1Database implements D1Database {
       if (!first) {
         throw new Error(`[Turso D1] Empty response from pipeline for SQL: ${sql}`);
       }
-      if (first.type === 'error' || first.error) {
-        if (
-          attempt < maxBusyRetries &&
-          this.isTransientSqliteBusy(first.error?.code, first.error?.message)
-        ) {
+      if (first.type === "error" || first.error) {
+        if (attempt < maxBusyRetries && this.isTransientSqliteBusy(first.error?.code, first.error?.message)) {
           await this.sleep(busyDelaysMs[attempt]);
           continue;
         }
-        const msg = first.error?.message || 'Unknown database error';
-        if (isReadOnly && (first.error?.code === 'BLOCKED' || isTursoQuotaError(msg))) {
+        const msg = first.error?.message || "Unknown database error";
+        if (isReadOnly && (first.error?.code === "BLOCKED" || isTursoQuotaError(msg))) {
           this.readQuotaBlockedUntil = Date.now() + this.readQuotaCooldownMs;
           this.readQuotaBlockedMessage = msg;
         }
@@ -219,7 +214,7 @@ export class TursoD1Database implements D1Database {
       }
       if (isReadOnly && this.readQuotaBlockedUntil > 0) {
         this.readQuotaBlockedUntil = 0;
-        this.readQuotaBlockedMessage = '';
+        this.readQuotaBlockedMessage = "";
       }
       break;
     }
@@ -228,7 +223,7 @@ export class TursoD1Database implements D1Database {
       cols: [],
       rows: [],
       affected_row_count: 0,
-      last_insert_rowid: null
+      last_insert_rowid: null,
     };
 
     if (isReadOnly) {
@@ -255,25 +250,22 @@ export class TursoD1Database implements D1Database {
     const start = Date.now();
 
     const requests: HranaRequest[] = [
-      { type: 'execute', stmt: { sql: 'PRAGMA foreign_keys = ON' } },
-      { type: 'execute', stmt: { sql: 'BEGIN IMMEDIATE' } }
+      { type: "execute", stmt: { sql: "PRAGMA foreign_keys = ON" } },
+      { type: "execute", stmt: { sql: "BEGIN IMMEDIATE" } },
     ];
 
     for (const s of statements) {
       const ts = s as unknown as TursoD1PreparedStatement;
       requests.push({
-        type: 'execute',
+        type: "execute",
         stmt: {
           sql: ts.sql,
-          args: ts.getParams().map(toHranaValue)
-        }
+          args: ts.getParams().map(toHranaValue),
+        },
       });
     }
 
-    requests.push(
-      { type: 'execute', stmt: { sql: 'COMMIT' } },
-      { type: 'close' }
-    );
+    requests.push({ type: "execute", stmt: { sql: "COMMIT" } }, { type: "close" });
 
     const maxBusyRetries = 2;
     const busyDelaysMs = [150, 350];
@@ -286,21 +278,15 @@ export class TursoD1Database implements D1Database {
       // Check if any step failed
       for (let i = 0; i < stepResults.length; i++) {
         const step = stepResults[i];
-        if (step.type === 'error' || step.error) {
+        if (step.type === "error" || step.error) {
           // Best-effort rollback
           try {
-            await this.executePipeline([
-              { type: 'execute', stmt: { sql: 'ROLLBACK' } },
-              { type: 'close' }
-            ]);
+            await this.executePipeline([{ type: "execute", stmt: { sql: "ROLLBACK" } }, { type: "close" }]);
           } catch {
             // Ignore rollback failure
           }
 
-          if (
-            attempt < maxBusyRetries &&
-            this.isTransientSqliteBusy(step.error?.code, step.error?.message)
-          ) {
+          if (attempt < maxBusyRetries && this.isTransientSqliteBusy(step.error?.code, step.error?.message)) {
             shouldRetryBusy = true;
             await this.sleep(busyDelaysMs[attempt]);
             break;
@@ -310,9 +296,9 @@ export class TursoD1Database implements D1Database {
           const failedSql =
             sqlIndex >= 0 && sqlIndex < statements.length
               ? (statements[sqlIndex] as unknown as TursoD1PreparedStatement).sql
-              : 'TRANSACTION';
+              : "TRANSACTION";
           throw new Error(
-            `[Turso D1] Batch statement ${i} failed: ${step.error?.message || 'Error'}\nSQL: ${failedSql}`
+            `[Turso D1] Batch statement ${i} failed: ${step.error?.message || "Error"}\nSQL: ${failedSql}`,
           );
         }
       }
@@ -330,7 +316,7 @@ export class TursoD1Database implements D1Database {
         cols: [],
         rows: [],
         affected_row_count: 0,
-        last_insert_rowid: null
+        last_insert_rowid: null,
       };
 
       const rows: T[] = execResult.rows.map((row) => {
@@ -351,8 +337,8 @@ export class TursoD1Database implements D1Database {
           rows_written: execResult.affected_row_count || 0,
           last_row_id: execResult.last_insert_rowid ? Number(execResult.last_insert_rowid) : 0,
           changed_db: (execResult.affected_row_count || 0) > 0,
-          changes: execResult.affected_row_count || 0
-        }
+          changes: execResult.affected_row_count || 0,
+        },
       });
     }
 
@@ -374,34 +360,34 @@ export class TursoD1Database implements D1Database {
     }
 
     const requests: HranaRequest[] = stmts.map((s) => ({
-      type: 'execute',
-      stmt: { sql: s }
+      type: "execute",
+      stmt: { sql: s },
     }));
-    requests.push({ type: 'close' });
+    requests.push({ type: "close" });
 
     const stepResults = await this.executePipeline(requests);
     for (let i = 0; i < stmts.length; i++) {
       const step = stepResults[i];
-      if (step.type === 'error' || step.error) {
+      if (step.type === "error" || step.error) {
         throw new Error(
-          `[Turso D1] Exec error on statement ${i + 1}: ${step.error?.message || 'Error'}\nSQL: ${stmts[i]}`
+          `[Turso D1] Exec error on statement ${i + 1}: ${step.error?.message || "Error"}\nSQL: ${stmts[i]}`,
         );
       }
     }
 
     return {
       count: stmts.length,
-      duration: Date.now() - start
+      duration: Date.now() - start,
     };
   }
 
   async dump(): Promise<ArrayBuffer> {
-    throw new Error('dump() is not supported in TursoD1Database');
+    throw new Error("dump() is not supported in TursoD1Database");
   }
 
   withSession(_constraintOrBookmark?: string): D1DatabaseSession {
     const session = Object.assign(this, {
-      getBookmark: () => null
+      getBookmark: () => null,
     });
     return session as unknown as D1DatabaseSession;
   }

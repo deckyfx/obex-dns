@@ -19,17 +19,14 @@ export class ListMetadataModel {
    */
   async getGlobalListMetadata(url: string): Promise<GlobalListMetadataRecord | null> {
     const canonicalUrl = normalizeListUrl(url);
-    const row = await this.db
-      .prepare("SELECT * FROM global_list_metadata WHERE url = ?")
-      .bind(canonicalUrl)
-      .first<{
-        url: string;
-        etag: string | null;
-        last_modified: number | string | null;
-        last_synced_at: number | null;
-        sync_error: string | null;
-        stats: string | null;
-      }>();
+    const row = await this.db.prepare("SELECT * FROM global_list_metadata WHERE url = ?").bind(canonicalUrl).first<{
+      url: string;
+      etag: string | null;
+      last_modified: number | string | null;
+      last_synced_at: number | null;
+      sync_error: string | null;
+      stats: string | null;
+    }>();
     if (!row) return null;
 
     return {
@@ -60,7 +57,7 @@ export class ListMetadataModel {
     etag?: string | null,
     lastModified?: number | string | null,
     syncError: string | null = null,
-    stats?: ListMetadataStats | null
+    stats?: ListMetadataStats | null,
   ): Promise<boolean> {
     const canonicalUrl = normalizeListUrl(url);
     const normalizedLastModified = parseUnixTimestamp(lastModified);
@@ -75,17 +72,9 @@ export class ListMetadataModel {
            last_modified = COALESCE(excluded.last_modified, global_list_metadata.last_modified),
            last_synced_at = excluded.last_synced_at,
            sync_error = excluded.sync_error,
-           stats = COALESCE(excluded.stats, global_list_metadata.stats)`
+           stats = COALESCE(excluded.stats, global_list_metadata.stats)`,
       )
-      .bind(
-        canonicalUrl,
-        etag || null,
-        normalizedLastModified,
-        now,
-        syncError || null,
-        statsJson,
-        now
-      )
+      .bind(canonicalUrl, etag || null, normalizedLastModified, now, syncError || null, statsJson, now)
       .run();
     return result.success;
   }
@@ -117,7 +106,10 @@ export class ListMetadataModel {
     query += ` ORDER BY COALESCE(gm.last_synced_at, 0) ASC LIMIT ?`;
     params.push(limit);
 
-    const { results } = await this.db.prepare(query).bind(...params).all<{ url: string }>();
+    const { results } = await this.db
+      .prepare(query)
+      .bind(...params)
+      .all<{ url: string }>();
     return (results || []).map((r) => r.url);
   }
 
@@ -146,7 +138,7 @@ export class ListMetadataModel {
         LEFT JOIN profile_user_list_overrides pulo 
           ON pulo.user_list_id = ul.id AND pulo.profile_id = p.id
         WHERE ul.url = ? 
-          AND COALESCE(pulo.enabled, ul.enabled) = 1`
+          AND COALESCE(pulo.enabled, ul.enabled) = 1`,
       )
       .bind(canonicalUrl)
       .all<{ profile_id: string }>();
@@ -169,7 +161,7 @@ export class ListMetadataModel {
     try {
       const res = await this.db
         .prepare(
-          "UPDATE global_list_metadata SET etag = NULL, last_modified = NULL, last_synced_at = NULL, stats = NULL, sync_error = NULL WHERE url = ?"
+          "UPDATE global_list_metadata SET etag = NULL, last_modified = NULL, last_synced_at = NULL, stats = NULL, sync_error = NULL WHERE url = ?",
         )
         .bind(canonicalUrl)
         .run();

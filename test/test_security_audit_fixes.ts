@@ -10,16 +10,8 @@ import { isPublicInternetIP, isSafeUrl } from "../src/utils/validator";
 import { isForcePqcEnabled } from "../src/utils/tlsConfig";
 import { extractClientIp } from "../src/serverfull/http/clientIp";
 import { createIpRateLimiter } from "../src/serverfull/dnsCommon";
-import {
-  buildDNSQuery,
-  buildResponse,
-  encodeWireDomainName,
-  parseWirePacket,
-} from "../src/utils/dns";
-import {
-  clearDnssecZoneCache,
-  validateDnsResponseDnssec,
-} from "../src/pipeline/resolver/dnssec";
+import { buildDNSQuery, buildResponse, encodeWireDomainName, parseWirePacket } from "../src/utils/dns";
+import { clearDnssecZoneCache, validateDnsResponseDnssec } from "../src/pipeline/resolver/dnssec";
 import { fetchListContent } from "../src/utils/listFetcher";
 import { handleSystemRequest } from "../src/api/system";
 import { getCurrentUser } from "../src/lib/middleware";
@@ -67,16 +59,7 @@ function appendFakeRrsig(packet: Uint8Array, signerName: string, alg: number = 2
 
 async function testIpv6SsrfPrefixes(): Promise<void> {
   console.log("1. Testing IPv4-compatible & transition IPv6 SSRF prefixes...");
-  const blocked = [
-    "::7f00:1",
-    "::127.0.0.1",
-    "::1",
-    "::",
-    "64:ff9b:1::1",
-    "2001::1",
-    "2002:7f00:1::",
-    "fec0::1",
-  ];
+  const blocked = ["::7f00:1", "::127.0.0.1", "::1", "::", "64:ff9b:1::1", "2001::1", "2002:7f00:1::", "fec0::1"];
   for (const ip of blocked) {
     assert.strictEqual(isPublicInternetIP(ip), false, `IP ${ip} must be blocked as non-public`);
   }
@@ -91,17 +74,17 @@ async function testForcePqcEmptyStringFallback(): Promise<void> {
   assert.strictEqual(
     isForcePqcEnabled({ FORCE_PQC: "", SERVERFULL_FORCE_PQC: "true" }),
     true,
-    "Empty FORCE_PQC must fall through to SERVERFULL_FORCE_PQC=true"
+    "Empty FORCE_PQC must fall through to SERVERFULL_FORCE_PQC=true",
   );
   assert.strictEqual(
     isForcePqcEnabled({ FORCE_PQC: "   ", SERVERFULL_FORCE_PQC: true }),
     true,
-    "Whitespace FORCE_PQC must fall through to SERVERFULL_FORCE_PQC=true"
+    "Whitespace FORCE_PQC must fall through to SERVERFULL_FORCE_PQC=true",
   );
   assert.strictEqual(
     isForcePqcEnabled({ FORCE_PQC: "false", SERVERFULL_FORCE_PQC: "true" }),
     false,
-    "Explicit FORCE_PQC=false must override SERVERFULL_FORCE_PQC=true"
+    "Explicit FORCE_PQC=false must override SERVERFULL_FORCE_PQC=true",
   );
   console.log("   ✓ FORCE_PQC blank-string fallback verified");
 }
@@ -137,7 +120,7 @@ async function testDnssecBindingAndBypassFixes(): Promise<void> {
   const parsedVictim = parseWirePacket(respVictim)!;
   const evilName = encodeWireDomainName("evil.com", false);
   const forged = new Uint8Array(
-    parsedVictim.questionEnd + evilName.length + (respVictim.length - (parsedVictim.questionEnd + 2))
+    parsedVictim.questionEnd + evilName.length + (respVictim.length - (parsedVictim.questionEnd + 2)),
   );
   forged.set(respVictim.slice(0, parsedVictim.questionEnd), 0);
   forged.set(evilName, parsedVictim.questionEnd);
@@ -166,14 +149,12 @@ async function testWsTicketScopeBinding(): Promise<void> {
 
   const now = Math.floor(Date.now() / 1000);
   await db
-    .prepare(
-      `INSERT INTO users (id, username, hashed_password, role, created_at) VALUES (?, ?, ?, ?, ?)`
-    )
+    .prepare(`INSERT INTO users (id, username, hashed_password, role, created_at) VALUES (?, ?, ?, ?, ?)`)
     .bind("u1", "alice", "hash", "user", now)
     .run();
   await db
     .prepare(
-      `INSERT INTO sessions (id, user_id, created_at, expires_at, is_paused, last_active_at) VALUES (?, ?, ?, ?, ?, ?)`
+      `INSERT INTO sessions (id, user_id, created_at, expires_at, is_paused, last_active_at) VALUES (?, ?, ?, ?, ?, ?)`,
     )
     .bind("s1", "u1", now, now + 3600, 0, now)
     .run();
@@ -194,7 +175,11 @@ async function testWsTicketScopeBinding(): Promise<void> {
   const replayOtherProfile = new Request("http://localhost/api/profiles/prof-B/logs/ws?ticket=tkt1", {
     headers: { Upgrade: "websocket" },
   });
-  assert.strictEqual(await getCurrentUser(replayOtherProfile, env), null, "ws_ticket must not work for another profile");
+  assert.strictEqual(
+    await getCurrentUser(replayOtherProfile, env),
+    null,
+    "ws_ticket must not work for another profile",
+  );
 
   // Valid scoped redemption on /api/profiles/prof-A/logs/ws -> MUST succeed once
   const validWs = new Request("http://localhost/api/profiles/prof-A/logs/ws?ticket=tkt1", {
@@ -233,7 +218,10 @@ async function testResolveValidationAndListLineCap(): Promise<void> {
       if (rule.raw) seen.push(rule.raw);
     });
     assert.strictEqual(res.error, null);
-    assert.ok(seen.some((r) => r.includes("blocked.example")), "Must continue parsing lines after oversized line");
+    assert.ok(
+      seen.some((r) => r.includes("blocked.example")),
+      "Must continue parsing lines after oversized line",
+    );
   } finally {
     globalThis.fetch = origFetch;
   }

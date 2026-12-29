@@ -3,9 +3,9 @@
  * @description Shared DNS pipeline execution, rate-limiting, and RFC 1035/7858 TCP length-prefix framing utilities for Serverfull DNS servers.
  */
 
-import net from 'node:net';
-import { Buffer } from 'node:buffer';
-import { Env, Context, ExecutionContext } from '../types';
+import net from "node:net";
+import { Buffer } from "node:buffer";
+import { Env, Context, ExecutionContext } from "../types";
 import {
   DEFAULT_EDNS_UDP_PAYLOAD,
   applyInboundDnssecResponsePolicy,
@@ -13,22 +13,22 @@ import {
   parseDNSQueryFromRaw,
   parseEdns0,
   upsertEdns0Opt,
-  type DnssecValidationStatus
-} from '../utils/dns';
-import { pipeline } from '../pipeline';
-import { resolveDefaultProfile, resolveProfileByKey } from '../api/doh';
+  type DnssecValidationStatus,
+} from "../utils/dns";
+import { pipeline } from "../pipeline";
+import { resolveDefaultProfile, resolveProfileByKey } from "../api/doh";
 import {
   fetchFromUpstream,
   hasAlreadyTriedFailOpen,
   resolveFailOpenFallback,
   resolveUpstreamEndpoint,
-  validateDnsResponseDnssec
-} from '../pipeline/resolver';
-import { DEFAULT_FAIL_OPEN_UPSTREAM } from '../constants/presets';
-import { resolveEffectiveEnv } from '../lib/runtimeSettings';
-import { isForcePqcEnabled } from '../utils/tlsConfig';
-import { recordActiveDnsConnection } from '../lib/activeDns';
-import { zeroizeBuffer } from '../utils/memory';
+  validateDnsResponseDnssec,
+} from "../pipeline/resolver";
+import { DEFAULT_FAIL_OPEN_UPSTREAM } from "../constants/presets";
+import { resolveEffectiveEnv } from "../lib/runtimeSettings";
+import { isForcePqcEnabled } from "../utils/tlsConfig";
+import { recordActiveDnsConnection } from "../lib/activeDns";
+import { zeroizeBuffer } from "../utils/memory";
 
 /**
  * Maximum RFC 7858 / RFC 1035 TCP DNS frame buffer: 2-byte length prefix + 65535-byte DNS message.
@@ -43,7 +43,7 @@ export interface ClassicDnsQueryParams {
   remoteIp: string;
   defaultProfileKey?: string;
   env: Env;
-  protocolTag: 'UDP' | 'TCP';
+  protocolTag: "UDP" | "TCP";
   onAnswer: (answer: Uint8Array) => void;
 }
 
@@ -58,7 +58,7 @@ export interface ClassicDnsQueryParams {
 export function createIpRateLimiter(
   maxTokens: number = 120,
   refillPerSec: number = 60,
-  maxBuckets: number = 10000
+  maxBuckets: number = 10000,
 ): (remoteIp: string) => boolean {
   const rateBuckets = new Map<string, { tokens: number; lastRefillMs: number }>();
   const refillPerMs = refillPerSec / 1000;
@@ -94,19 +94,16 @@ export function createIpRateLimiter(
  * Executes fail-open fallback resolution for Classic DNS with EDNS0 DO=1, DNSSEC validation,
  * and inbound RFC 4035 response policy enforcement.
  */
-async function resolveClassicFailOpenWithDnssec(
-  env: Env,
-  rawBytes: Uint8Array
-): Promise<Uint8Array | null> {
+async function resolveClassicFailOpenWithDnssec(env: Env, rawBytes: Uint8Array): Promise<Uint8Array | null> {
   const parsedQuery = parseDNSQueryFromRaw(rawBytes);
   const queryEdns = parseEdns0(rawBytes);
-  const dnssecSetting = String((env as Record<string, unknown> | undefined)?.DNSSEC_VALIDATION ?? '').toLowerCase();
-  const dnssecEnabled = dnssecSetting !== 'false' && dnssecSetting !== '0';
+  const dnssecSetting = String((env as Record<string, unknown> | undefined)?.DNSSEC_VALIDATION ?? "").toLowerCase();
+  const dnssecEnabled = dnssecSetting !== "false" && dnssecSetting !== "0";
 
   const outboundQuery = dnssecEnabled
     ? upsertEdns0Opt(rawBytes, {
         dnssecOk: true,
-        udpPayloadSize: DEFAULT_EDNS_UDP_PAYLOAD
+        udpPayloadSize: DEFAULT_EDNS_UDP_PAYLOAD,
       })
     : rawBytes;
 
@@ -120,7 +117,7 @@ async function resolveClassicFailOpenWithDnssec(
       return fallbackRes.answer;
     }
 
-    let status: DnssecValidationStatus = 'INDETERMINATE';
+    let status: DnssecValidationStatus = "INDETERMINATE";
     if (dnssecEnabled) {
       const failOpenUrl = env.FAIL_OPEN_UPSTREAM || DEFAULT_FAIL_OPEN_UPSTREAM;
       const endpoint = resolveUpstreamEndpoint(failOpenUrl);
@@ -136,26 +133,26 @@ async function resolveClassicFailOpenWithDnssec(
               return auxRes.answer;
             },
             undefined,
-            endpoint.diagTarget
+            endpoint.diagTarget,
           ),
           new Promise<{ status: DnssecValidationStatus; reason?: string }>((resolve) => {
             validationTimer = setTimeout(
-              () => resolve({ status: 'INDETERMINATE', reason: 'DNSSEC validation timeout' }),
-              4000
+              () => resolve({ status: "INDETERMINATE", reason: "DNSSEC validation timeout" }),
+              4000,
             );
-          })
+          }),
         ]);
         status = validationRes.status;
       } finally {
         if (validationTimer !== undefined) clearTimeout(validationTimer);
       }
 
-      if (status === 'BOGUS' && !queryEdns.checkingDisabled) {
+      if (status === "BOGUS" && !queryEdns.checkingDisabled) {
         return applyInboundDnssecResponsePolicy({
           queryRaw: rawBytes,
           queryType: parsedQuery.type,
           responseRaw: createServFail(rawBytes),
-          status: 'BOGUS'
+          status: "BOGUS",
         });
       }
     }
@@ -164,7 +161,7 @@ async function resolveClassicFailOpenWithDnssec(
       queryRaw: rawBytes,
       queryType: parsedQuery.type,
       responseRaw: fallbackRes.answer,
-      status
+      status,
     });
   } finally {
     if (outboundQuery !== rawBytes) {
@@ -193,7 +190,7 @@ export async function executeClassicDnsQuery(params: ClassicDnsQueryParams): Pro
       waitUntil(promise: Promise<unknown>) {
         promise.catch((err) => console.error(`[${protocolTag} Background Task Error]:`, err));
       },
-      passThroughOnException() {}
+      passThroughOnException() {},
     } as ExecutionContext;
 
     // Determine profile:
@@ -214,28 +211,28 @@ export async function executeClassicDnsQuery(params: ClassicDnsQueryParams): Pro
       profileId: profile.id,
       accessPointId: profile.access_point_id,
       accessPointName: profile.access_point_name,
-      protocol: 'Classic',
+      protocol: "Classic",
       startTime: Date.now(),
       env,
       ctx,
-      isEmergencyFallback: Boolean(profile.isEmergencyFallback)
+      isEmergencyFallback: Boolean(profile.isEmergencyFallback),
     };
 
-    const host = remoteIp.includes(':') ? `[${remoteIp}]` : remoteIp;
-    const request = new Request(`http://${host}/${profile.profile_key || profile.id || 'default'}`, {
+    const host = remoteIp.includes(":") ? `[${remoteIp}]` : remoteIp;
+    const request = new Request(`http://${host}/${profile.profile_key || profile.id || "default"}`, {
       headers: {
-        'CF-Connecting-IP': remoteIp,
-        'Accept': 'application/dns-message',
-        'Content-Type': 'application/dns-message'
-      }
+        "CF-Connecting-IP": remoteIp,
+        Accept: "application/dns-message",
+        "Content-Type": "application/dns-message",
+      },
     });
 
     const result = await pipeline.process(request, query, context);
-    if (!profile.isEmergencyFallback && profile.id !== 'default') {
+    if (!profile.isEmergencyFallback && profile.id !== "default") {
       const activeDnsTtl = Number(env.ACTIVE_DNS_CACHE_TTL) || 60;
       ctx.waitUntil(recordActiveDnsConnection(null, remoteIp, profile.id, activeDnsTtl, true));
     }
-    if (!result || result.action === 'FAIL' || !result.answer || result.answer.length === 0) {
+    if (!result || result.action === "FAIL" || !result.answer || result.answer.length === 0) {
       if (!hasAlreadyTriedFailOpen(result, env)) {
         const fallbackAnswer = await resolveClassicFailOpenWithDnssec(env, rawBytes);
         if (fallbackAnswer && fallbackAnswer.length > 0) {
@@ -256,7 +253,7 @@ export async function executeClassicDnsQuery(params: ClassicDnsQueryParams): Pro
     } catch (fallbackErr) {
       console.error(
         `${tag} Fail-open upstream fallback failed:`,
-        fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr)
+        fallbackErr instanceof Error ? fallbackErr.message : String(fallbackErr),
       );
     }
   } finally {
@@ -270,17 +267,14 @@ export async function executeClassicDnsQuery(params: ClassicDnsQueryParams): Pro
  * @param socket - TCP or TLS client socket.
  * @param onFrame - Sequential async handler invoked for each complete wire DNS frame.
  */
-export function attachLengthPrefixedDnsReader(
-  socket: net.Socket,
-  onFrame: (frame: Buffer) => Promise<void>
-): void {
+export function attachLengthPrefixedDnsReader(socket: net.Socket, onFrame: (frame: Buffer) => Promise<void>): void {
   let buffer = Buffer.alloc(0);
   let processingChain: Promise<void> = Promise.resolve();
   let pendingFrames = 0;
   const MAX_PENDING_DNS_FRAMES = 32;
   const PAUSE_WATERMARK = 16;
 
-  socket.on('data', (chunk: Buffer) => {
+  socket.on("data", (chunk: Buffer) => {
     if (buffer.length + chunk.length > MAX_TCP_DNS_BUFFER) {
       socket.destroy();
       return;

@@ -3,18 +3,7 @@
  * @description Shared input parsing and normalization helpers for DNS Worker WebMCP tools.
  */
 
-const ALLOWED_RECORD_TYPES = new Set([
-  "A",
-  "AAAA",
-  "CNAME",
-  "TXT",
-  "MX",
-  "HTTPS",
-  "SVCB",
-  "NS",
-  "PTR",
-  "SOA",
-]);
+const ALLOWED_RECORD_TYPES = new Set(["A", "AAAA", "CNAME", "TXT", "MX", "HTTPS", "SVCB", "NS", "PTR", "SOA"]);
 
 const PROFILE_ID_REGEX = /^[a-zA-Z0-9_-]{3,32}$/;
 const ACCESS_POINT_ID_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -27,9 +16,7 @@ const MAX_RULE_BATCH_ITEMS = 50;
 /**
  * Normalizes and validates a queried hostname (strips optional URL scheme, port, path, and trailing dots).
  */
-export function normalizeDomainInput(
-  raw: unknown
-): { ok: true; value: string } | { ok: false; error: string } {
+export function normalizeDomainInput(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
   if (typeof raw !== "string") {
     return { ok: false, error: "domain must be a string." };
   }
@@ -52,12 +39,10 @@ export function normalizeDomainInput(
  */
 export function resolveProfileIdInput(
   rawProfileId: unknown,
-  activeProfileId: string | null
+  activeProfileId: string | null,
 ): { ok: true; value: string } | { ok: false; error: string } {
   const candidate =
-    typeof rawProfileId === "string" && rawProfileId.trim().length > 0
-      ? rawProfileId.trim()
-      : activeProfileId;
+    typeof rawProfileId === "string" && rawProfileId.trim().length > 0 ? rawProfileId.trim() : activeProfileId;
 
   if (!candidate) {
     return {
@@ -74,9 +59,7 @@ export function resolveProfileIdInput(
 /**
  * Normalizes a DNS RR query type string (defaults to `"A"`).
  */
-export function normalizeRecordTypeInput(
-  raw: unknown
-): { ok: true; value: string } | { ok: false; error: string } {
+export function normalizeRecordTypeInput(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
   if (raw === undefined || raw === null || raw === "") {
     return { ok: true, value: "A" };
   }
@@ -98,7 +81,7 @@ export function normalizeRecordTypeInput(
  */
 export function parsePositiveIntInput(
   raw: unknown,
-  fieldName: string
+  fieldName: string,
 ): { ok: true; value: number } | { ok: false; error: string } {
   if (typeof raw !== "number" || !Number.isInteger(raw) || raw < 1) {
     return { ok: false, error: `${fieldName} must be a positive integer.` };
@@ -112,7 +95,7 @@ export function parsePositiveIntInput(
 export function parsePositiveIntArrayInput(
   raw: unknown,
   fieldName: string,
-  maxItems: number = MAX_RULE_BATCH_ITEMS
+  maxItems: number = MAX_RULE_BATCH_ITEMS,
 ): { ok: true; value: number[] } | { ok: false; error: string } {
   if (!Array.isArray(raw) || raw.length === 0) {
     return { ok: false, error: `${fieldName} must be a non-empty array of positive integers.` };
@@ -134,7 +117,7 @@ export function parsePositiveIntArrayInput(
  * Validates and normalizes a custom DNS rule type (`ALLOW`, `BLOCK`, `REDIRECT`).
  */
 export function validateRuleTypeInput(
-  raw: unknown
+  raw: unknown,
 ): { ok: true; value: "ALLOW" | "BLOCK" | "REDIRECT" } | { ok: false; error: string } {
   if (typeof raw !== "string") {
     return { ok: false, error: "type must be ALLOW, BLOCK, or REDIRECT." };
@@ -149,9 +132,7 @@ export function validateRuleTypeInput(
 /**
  * Validates and normalizes a custom DNS rule domain/wildcard pattern while rejecting bare catch-all wildcards.
  */
-export function validateRulePatternInput(
-  raw: unknown
-): { ok: true; value: string } | { ok: false; error: string } {
+export function validateRulePatternInput(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
   if (typeof raw !== "string") {
     return { ok: false, error: "pattern must be a string." };
   }
@@ -180,7 +161,7 @@ export function validateRulePatternInput(
  */
 export function validateOptionalRuleTarget(
   raw: unknown,
-  fieldName: string
+  fieldName: string,
 ): { ok: true; value: string | undefined } | { ok: false; error: string } {
   if (raw === undefined || raw === null) {
     return { ok: true, value: undefined };
@@ -201,9 +182,7 @@ export function validateOptionalRuleTarget(
 /**
  * Validates a filter list subscription URL (restricting to HTTP/HTTPS URLs <= 1024 characters).
  */
-export function validateSubscriptionUrlInput(
-  raw: unknown
-): { ok: true; value: string } | { ok: false; error: string } {
+export function validateSubscriptionUrlInput(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
   if (typeof raw !== "string") {
     return { ok: false, error: "url must be a string." };
   }
@@ -225,9 +204,7 @@ export function validateSubscriptionUrlInput(
 /**
  * Validates an Access Point identifier (`1–64` safe characters).
  */
-export function validateAccessPointIdInput(
-  raw: unknown
-): { ok: true; value: string } | { ok: false; error: string } {
+export function validateAccessPointIdInput(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
   if (typeof raw !== "string") {
     return { ok: false, error: "apId must be a string." };
   }
@@ -243,7 +220,7 @@ export function validateAccessPointIdInput(
  */
 export function validateDisplayNameInput(
   raw: unknown,
-  fieldName: string = "name"
+  fieldName: string = "name",
 ): { ok: true; value: string } | { ok: false; error: string } {
   if (typeof raw !== "string") {
     return { ok: false, error: `${fieldName} must be a string.` };
@@ -258,15 +235,16 @@ export function validateDisplayNameInput(
 /**
  * Validates an optional Access Point device type identifier (e.g., `router`, `iphone`, `linux`).
  */
-export function validateDeviceTypeInput(
-  raw: unknown
-): { ok: true; value: string } | { ok: false; error: string } {
+export function validateDeviceTypeInput(raw: unknown): { ok: true; value: string } | { ok: false; error: string } {
   if (typeof raw !== "string") {
     return { ok: false, error: "deviceType must be a string." };
   }
   const normalized = raw.trim().toLowerCase();
   if (!DEVICE_TYPE_REGEX.test(normalized)) {
-    return { ok: false, error: "deviceType must contain 1-32 lowercase alphanumeric, underscore, or hyphen characters." };
+    return {
+      ok: false,
+      error: "deviceType must contain 1-32 lowercase alphanumeric, underscore, or hyphen characters.",
+    };
   }
   return { ok: true, value: normalized };
 }
@@ -274,9 +252,7 @@ export function validateDeviceTypeInput(
 /**
  * Validates upstream DNS endpoint entries (supports DoH `https://`, DoT `tls://`, DoQ `quic://`, or IP literal).
  */
-export function validateUpstreamListInput(
-  raw: unknown
-): { ok: true; value: string[] } | { ok: false; error: string } {
+export function validateUpstreamListInput(raw: unknown): { ok: true; value: string[] } | { ok: false; error: string } {
   if (!Array.isArray(raw) || raw.length === 0 || raw.length > 8) {
     return { ok: false, error: "upstream must be an array of 1-8 DNS resolver endpoints." };
   }

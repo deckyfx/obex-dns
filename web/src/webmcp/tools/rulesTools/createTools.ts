@@ -29,7 +29,10 @@ export function createAddRuleTool(deps: RulesToolDeps) {
       properties: {
         profileId: { type: "string", description: "Optional Profile ID; defaults to active Profile." },
         type: { type: "string", enum: ["ALLOW", "BLOCK", "REDIRECT"], description: "Rule action type." },
-        pattern: { type: "string", description: "Domain or wildcard pattern (e.g., ads.example.com or *.example.com)." },
+        pattern: {
+          type: "string",
+          description: "Domain or wildcard pattern (e.g., ads.example.com or *.example.com).",
+        },
         include_subdomains: { type: "boolean", description: "Whether subdomains match this rule (default true)." },
         enabled: { type: "boolean", description: "Initial enabled state (default true)." },
         v_a: { type: "string", description: "Optional IPv4 target for REDIRECT rules." },
@@ -83,8 +86,7 @@ export function createAddRuleTool(deps: RulesToolDeps) {
 export function createAddRulesBulkTool(deps: RulesToolDeps) {
   return defineWebMcpTool<AddRulesBulkInput>({
     name: "dnsworker_add_rules_bulk",
-    description:
-      "Adds up to 50 custom DNS rules in one atomic batch for a Profile (requires human confirmation).",
+    description: "Adds up to 50 custom DNS rules in one atomic batch for a Profile (requires human confirmation).",
     inputSchema: {
       type: "object",
       properties: {
@@ -124,9 +126,11 @@ export function createAddRulesBulkTool(deps: RulesToolDeps) {
         .map((r) => `${r.type}:${sanitizeUntrustedString(r.pattern, 64)}`)
         .join(", ");
       const suffix = input.rules.length > 3 ? ` (+${input.rules.length - 3} more)` : "";
-      return `Add ${input.rules.length} custom rule(s) [${preview}${suffix}]` +
+      return (
+        `Add ${input.rules.length} custom rule(s) [${preview}${suffix}]` +
         (input.profileId ? ` on profile ${input.profileId}` : "") +
-        "?";
+        "?"
+      );
     },
     validateInput: (raw) => {
       let profileId: string | undefined;

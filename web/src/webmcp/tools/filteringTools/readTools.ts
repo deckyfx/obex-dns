@@ -33,7 +33,12 @@ export function createFilteringReadTools(deps: FilteringToolDeps): AppToolDefini
           description: "Filter subscription scope (default 'all').",
         },
         enabledOnly: { type: "boolean", description: "When true, returns only enabled lists." },
-        limit: { type: "number", minimum: 1, maximum: MAX_LISTS_LIMIT, description: "Max lists returned per section (default 50)." },
+        limit: {
+          type: "number",
+          minimum: 1,
+          maximum: MAX_LISTS_LIMIT,
+          description: "Max lists returned per section (default 50).",
+        },
       },
       additionalProperties: false,
     },
@@ -52,12 +57,7 @@ export function createFilteringReadTools(deps: FilteringToolDeps): AppToolDefini
 
       let scope: "all" | "profile" | "user" | "system" = "all";
       if (raw.scope !== undefined) {
-        if (
-          raw.scope !== "all" &&
-          raw.scope !== "profile" &&
-          raw.scope !== "user" &&
-          raw.scope !== "system"
-        ) {
+        if (raw.scope !== "all" && raw.scope !== "profile" && raw.scope !== "user" && raw.scope !== "system") {
           return { ok: false, error: "scope must be 'all', 'profile', 'user', or 'system'." };
         }
         scope = raw.scope;
@@ -114,7 +114,7 @@ export function createFilteringReadTools(deps: FilteringToolDeps): AppToolDefini
       const boundedProfile = boundResultList(filteredProfile, limit);
       const boundedUser = boundResultList(
         userLists.filter((l) => !input.enabledOnly || Boolean(l.enabled)),
-        limit
+        limit,
       );
 
       return wrapUntrustedData("filter_subscriptions", {
@@ -134,7 +134,12 @@ export function createFilteringReadTools(deps: FilteringToolDeps): AppToolDefini
     inputSchema: {
       type: "object",
       properties: {
-        limit: { type: "number", minimum: 1, maximum: MAX_LISTS_LIMIT, description: "Max presets to return (default 50)." },
+        limit: {
+          type: "number",
+          minimum: 1,
+          maximum: MAX_LISTS_LIMIT,
+          description: "Max presets to return (default 50).",
+        },
       },
       additionalProperties: false,
     },
@@ -208,9 +213,5 @@ export function createFilteringReadTools(deps: FilteringToolDeps): AppToolDefini
     },
   });
 
-  return [
-    listSubscriptionsTool,
-    listPresetFiltersTool,
-    getSyncStatusTool,
-  ] as AppToolDefinition[];
+  return [listSubscriptionsTool, listPresetFiltersTool, getSyncStatusTool] as AppToolDefinition[];
 }

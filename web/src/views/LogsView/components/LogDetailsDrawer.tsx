@@ -47,24 +47,13 @@ export const LogDetailsDrawer: React.FC<LogDetailsDrawerProps> = ({
     >
       {selectedLog && (
         <>
-          <BasicInfoSection
-            selectedLog={selectedLog}
-            detailedLog={detailedLog}
-            loading={loading}
-          />
+          <BasicInfoSection selectedLog={selectedLog} detailedLog={detailedLog} loading={loading} />
 
           <ResolutionResultSection selectedLog={selectedLog} />
 
-          <NetworkDetailsSection
-            selectedLog={selectedLog}
-            detailedLog={detailedLog}
-            loading={loading}
-          />
+          <NetworkDetailsSection selectedLog={selectedLog} detailedLog={detailedLog} loading={loading} />
 
-          <QuickActionsSection
-            selectedLog={selectedLog}
-            onQuickAction={onQuickAction}
-          />
+          <QuickActionsSection selectedLog={selectedLog} onQuickAction={onQuickAction} />
         </>
       )}
     </SwipeableDrawer>

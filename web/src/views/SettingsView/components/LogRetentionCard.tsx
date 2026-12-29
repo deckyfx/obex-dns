@@ -12,7 +12,12 @@ export interface LogRetentionCardProps {
   maxRetentionDays: number;
 }
 
-export const LogRetentionCard: React.FC<LogRetentionCardProps> = ({ settings, setSettings, isAdmin, maxRetentionDays }) => {
+export const LogRetentionCard: React.FC<LogRetentionCardProps> = ({
+  settings,
+  setSettings,
+  isAdmin,
+  maxRetentionDays,
+}) => {
   const { t } = useTranslation();
   const LOG_RETENTION_OPTIONS = useLogRetentionOptions(isAdmin, maxRetentionDays);
 
@@ -67,7 +72,7 @@ export const LogRetentionCard: React.FC<LogRetentionCardProps> = ({ settings, se
           <p className="text-xs opacity-60 mt-1">
             {t(
               "settings.skipLogOnPassDesc",
-              "启用后不记录正常放行的 DNS 查询，仅记录被拦截、重定向或解析失败的记录。可大幅减少存储占用与写操作。"
+              "启用后不记录正常放行的 DNS 查询，仅记录被拦截、重定向或解析失败的记录。可大幅减少存储占用与写操作。",
             )}
           </p>
         </div>

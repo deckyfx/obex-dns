@@ -4,19 +4,15 @@
  * DDL schema definitions, and automated schema migrations.
  */
 
-import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
-import type { SqliteDatabase } from './types';
+import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
+import type { SqliteDatabase } from "./types";
 
 interface Sqlite3InitReturn {
   oo1?: {
     OpfsDb?: new (filename: string, mode: string) => SqliteDatabase;
     DB: new (filename: string, mode: string) => SqliteDatabase;
   };
-  installOpfsSAHPoolVfs?: (options: {
-    name: string;
-    clearOnInit: boolean;
-    initialCapacity: number;
-  }) => Promise<{
+  installOpfsSAHPoolVfs?: (options: { name: string; clearOnInit: boolean; initialCapacity: number }) => Promise<{
     OpfsSAHPoolDb: new (filename: string) => SqliteDatabase;
   }>;
 }
@@ -137,12 +133,16 @@ function attachMemPlainSchema(database: SqliteDatabase): void {
  */
 function scrubPlaintextOpfsRows(database: SqliteDatabase): number {
   const countObj = database.selectObject(
-    "SELECT count(*) as count FROM local_logs WHERE encrypt_version = 0 OR encrypted_payload IS NULL OR encrypted_payload = '';"
+    "SELECT count(*) as count FROM local_logs WHERE encrypt_version = 0 OR encrypted_payload IS NULL OR encrypted_payload = '';",
   ) as { count?: number } | undefined;
   const count = countObj?.count ? Number(countObj.count) : 0;
   if (count > 0) {
-    console.log(`[SQLite Worker] Scrubbing ${count} historical plaintext row(s) from OPFS under E2EE ciphertext-at-rest mode.`);
-    database.exec("DELETE FROM local_logs WHERE encrypt_version = 0 OR encrypted_payload IS NULL OR encrypted_payload = ''; DELETE FROM sync_watermarks;");
+    console.log(
+      `[SQLite Worker] Scrubbing ${count} historical plaintext row(s) from OPFS under E2EE ciphertext-at-rest mode.`,
+    );
+    database.exec(
+      "DELETE FROM local_logs WHERE encrypt_version = 0 OR encrypted_payload IS NULL OR encrypted_payload = ''; DELETE FROM sync_watermarks;",
+    );
   }
   return count;
 }
@@ -153,14 +153,14 @@ function applyLocalSchema(database: SqliteDatabase): void {
 
   // Migration: Add columns if missing from earlier local OPFS schema versions
   const legacyAlterColumns = [
-    'ALTER TABLE local_logs ADD COLUMN access_point_name TEXT;',
-    'ALTER TABLE local_logs ADD COLUMN protocol TEXT;',
-    'ALTER TABLE local_logs ADD COLUMN upstream_protocol TEXT;',
-    'ALTER TABLE local_logs ADD COLUMN ttl INTEGER;',
-    'ALTER TABLE local_logs ADD COLUMN encrypt_version INTEGER DEFAULT 0;',
-    'ALTER TABLE local_logs ADD COLUMN kem_key_id TEXT;',
-    'ALTER TABLE local_logs ADD COLUMN kem_ct TEXT;',
-    'UPDATE local_logs SET encrypt_version = 1 WHERE is_encrypted = 1;',
+    "ALTER TABLE local_logs ADD COLUMN access_point_name TEXT;",
+    "ALTER TABLE local_logs ADD COLUMN protocol TEXT;",
+    "ALTER TABLE local_logs ADD COLUMN upstream_protocol TEXT;",
+    "ALTER TABLE local_logs ADD COLUMN ttl INTEGER;",
+    "ALTER TABLE local_logs ADD COLUMN encrypt_version INTEGER DEFAULT 0;",
+    "ALTER TABLE local_logs ADD COLUMN kem_key_id TEXT;",
+    "ALTER TABLE local_logs ADD COLUMN kem_ct TEXT;",
+    "UPDATE local_logs SET encrypt_version = 1 WHERE is_encrypted = 1;",
   ];
   for (const sql of legacyAlterColumns) {
     try {
@@ -173,14 +173,14 @@ function applyLocalSchema(database: SqliteDatabase): void {
   // Clean up stale logs with empty client_ip from prior bug to trigger a fresh sync
   try {
     const checkObj = database.selectObject(
-      "SELECT count(*) as count FROM local_logs WHERE client_ip = '' OR client_ip IS NULL;"
+      "SELECT count(*) as count FROM local_logs WHERE client_ip = '' OR client_ip IS NULL;",
     ) as { count?: number } | undefined;
     if (checkObj && Number(checkObj.count) > 0) {
       console.log(`[SQLite Worker] Cleaning ${checkObj.count} stale logs with empty client_ip for clean resync`);
       database.exec("DELETE FROM local_logs WHERE client_ip = '' OR client_ip IS NULL; DELETE FROM sync_watermarks;");
     }
   } catch (e) {
-    console.warn('[SQLite Worker] Clean stale logs check skipped:', e);
+    console.warn("[SQLite Worker] Clean stale logs check skipped:", e);
   }
 
   if (ciphertextAtRestMode) {
@@ -203,10 +203,10 @@ interface NavigatorWithOpfs {
  */
 async function scrubPersistedOpfsFiles(): Promise<void> {
   try {
-    const nav = typeof navigator !== 'undefined' ? (navigator as unknown as NavigatorWithOpfs) : undefined;
+    const nav = typeof navigator !== "undefined" ? (navigator as unknown as NavigatorWithOpfs) : undefined;
     if (!nav?.storage?.getDirectory) return;
     const root = await nav.storage.getDirectory();
-    for (const target of ['dns_worker_local_logs.sqlite3', 'dns_worker-sahpool']) {
+    for (const target of ["dns_worker_local_logs.sqlite3", "dns_worker-sahpool"]) {
       try {
         await root.removeEntry(target, { recursive: true });
       } catch {
@@ -226,7 +226,7 @@ async function scrubPersistedOpfsFiles(): Promise<void> {
  */
 export function getDatabase(): SqliteDatabase {
   if (!db) {
-    throw new Error('Database not initialized. Ensure initDatabase() is awaited.');
+    throw new Error("Database not initialized. Ensure initDatabase() is awaited.");
   }
   return db;
 }
@@ -253,9 +253,9 @@ export function isCiphertextAtRestMode(): boolean {
 export function clearEphemeralPlaintext(): { cleared: boolean } {
   if (!db) return { cleared: true };
   try {
-    db.exec('DELETE FROM mem_plain.decrypted_logs;');
+    db.exec("DELETE FROM mem_plain.decrypted_logs;");
   } catch (err) {
-    console.warn('[SQLite Worker] Failed to clear mem_plain.decrypted_logs:', err);
+    console.warn("[SQLite Worker] Failed to clear mem_plain.decrypted_logs:", err);
   }
   return { cleared: true };
 }
@@ -301,10 +301,7 @@ function enforceCiphertextAtRestIfReady(): void {
  *
  * @returns {Promise<boolean>} Resolves to true if persistent OPFS was established.
  */
-export async function initDatabase(
-  memoryOnly: boolean = false,
-  ciphertextAtRest: boolean = false
-): Promise<boolean> {
+export async function initDatabase(memoryOnly: boolean = false, ciphertextAtRest: boolean = false): Promise<boolean> {
   if (memoryOnly) {
     memoryOnlyMode = true;
   }
@@ -337,56 +334,58 @@ export async function initDatabase(
       if (memoryOnlyMode) {
         await scrubPersistedOpfsFiles();
         if (sqlite3.oo1?.DB) {
-          db = new sqlite3.oo1.DB('/dns_worker_local_logs_mem.sqlite3', 'c');
+          db = new sqlite3.oo1.DB("/dns_worker_local_logs_mem.sqlite3", "c");
           isOpfs = false;
-          console.log('[SQLite Worker] Memory-only mode: running ephemeral in-memory SQLite (OPFS disabled)');
+          console.log("[SQLite Worker] Memory-only mode: running ephemeral in-memory SQLite (OPFS disabled)");
         }
       } else {
         // 1. Try persistent OPFS storage
         if (sqlite3.oo1?.OpfsDb) {
           try {
-            db = new sqlite3.oo1.OpfsDb('/dns_worker_local_logs.sqlite3', 'c');
+            db = new sqlite3.oo1.OpfsDb("/dns_worker_local_logs.sqlite3", "c");
             isOpfs = true;
-            console.log('[SQLite Worker] Successfully opened OPFS persistent database via OpfsDb');
+            console.log("[SQLite Worker] Successfully opened OPFS persistent database via OpfsDb");
           } catch (opfsErr) {
-            console.warn('[SQLite Worker] OpfsDb initialization failed, trying OpfsSAHPool:', opfsErr);
+            console.warn("[SQLite Worker] OpfsDb initialization failed, trying OpfsSAHPool:", opfsErr);
             db = null;
           }
         }
 
         // 2. Second attempt: OpfsSAHPool VFS
-        if (!db && typeof sqlite3.installOpfsSAHPoolVfs === 'function') {
+        if (!db && typeof sqlite3.installOpfsSAHPoolVfs === "function") {
           try {
             const poolUtil = await sqlite3.installOpfsSAHPoolVfs({
-              name: 'dns_worker-sahpool',
+              name: "dns_worker-sahpool",
               clearOnInit: false,
               initialCapacity: 10,
             });
-            db = new poolUtil.OpfsSAHPoolDb('/dns_worker_local_logs.sqlite3');
+            db = new poolUtil.OpfsSAHPoolDb("/dns_worker_local_logs.sqlite3");
             isOpfs = true;
-            console.log('[SQLite Worker] Successfully opened OPFS persistent database via OpfsSAHPool');
+            console.log("[SQLite Worker] Successfully opened OPFS persistent database via OpfsSAHPool");
           } catch (sahErr) {
-            console.warn('[SQLite Worker] OpfsSAHPool initialization failed:', sahErr);
+            console.warn("[SQLite Worker] OpfsSAHPool initialization failed:", sahErr);
             db = null;
           }
         }
 
         // 3. Fallback: In-memory SQLite
         if (!db && sqlite3.oo1?.DB) {
-          console.warn('[SQLite Worker] OPFS persistence unavailable (incognito/restricted mode), falling back to in-memory SQLite');
-          db = new sqlite3.oo1.DB('/dns_worker_local_logs_mem.sqlite3', 'c');
+          console.warn(
+            "[SQLite Worker] OPFS persistence unavailable (incognito/restricted mode), falling back to in-memory SQLite",
+          );
+          db = new sqlite3.oo1.DB("/dns_worker_local_logs_mem.sqlite3", "c");
           isOpfs = false;
         }
       }
 
       if (!db) {
-        throw new Error('Failed to instantiate any SQLite storage driver (OpfsDb, OpfsSAHPool, or In-Memory).');
+        throw new Error("Failed to instantiate any SQLite storage driver (OpfsDb, OpfsSAHPool, or In-Memory).");
       }
 
       applyLocalSchema(db);
       return isOpfs;
     } catch (err: unknown) {
-      console.error('[SQLite Worker] Fatal initialization error:', err);
+      console.error("[SQLite Worker] Fatal initialization error:", err);
       throw err;
     }
   })();
@@ -422,7 +421,7 @@ export async function switchToMemoryOnly(): Promise<boolean> {
  */
 export function _initWithCustomDatabaseForTesting(
   customDb: SqliteDatabase,
-  options?: { isOpfs?: boolean; memoryOnly?: boolean; ciphertextAtRest?: boolean }
+  options?: { isOpfs?: boolean; memoryOnly?: boolean; ciphertextAtRest?: boolean },
 ): void {
   db = customDb;
   isOpfs = options?.isOpfs ?? true;

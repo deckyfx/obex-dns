@@ -19,10 +19,7 @@ export const RECOVERY_HKDF_SALT_PREFIX = "hkdf-v1:";
  * @param toBase64 - Base64 encoder function.
  * @returns Prefixed salt string for persistence.
  */
-export function encodeRecoveryHkdfSalt(
-  saltBytes: Uint8Array,
-  toBase64: (buf: Uint8Array) => string
-): string {
+export function encodeRecoveryHkdfSalt(saltBytes: Uint8Array, toBase64: (buf: Uint8Array) => string): string {
   return `${RECOVERY_HKDF_SALT_PREFIX}${toBase64(saltBytes)}`;
 }
 
@@ -35,7 +32,7 @@ export function encodeRecoveryHkdfSalt(
  */
 export function decodeRecoverySalt(
   storedSalt: string,
-  fromBase64: (b64: string) => Uint8Array
+  fromBase64: (b64: string) => Uint8Array,
 ): { salt: Uint8Array; scheme: RecoveryKekScheme } {
   if (storedSalt.startsWith(RECOVERY_HKDF_SALT_PREFIX)) {
     return {
@@ -62,7 +59,7 @@ export function decodeRecoverySalt(
 export async function deriveRecoveryKek(
   plaintextRecoveryKey: string,
   salt: Uint8Array,
-  scheme: RecoveryKekScheme = "hkdf-v1"
+  scheme: RecoveryKekScheme = "hkdf-v1",
 ): Promise<CryptoKey> {
   const subtle = crypto.subtle;
   const normalized = normalizeRecoveryKeyForHash(plaintextRecoveryKey);
@@ -81,7 +78,7 @@ export async function deriveRecoveryKek(
         ikm,
         { name: "AES-GCM", length: 256 },
         false,
-        ["encrypt", "decrypt"]
+        ["encrypt", "decrypt"],
       );
     }
 
@@ -96,7 +93,7 @@ export async function deriveRecoveryKek(
       baseKey,
       { name: "AES-GCM", length: 256 },
       false,
-      ["encrypt", "decrypt"]
+      ["encrypt", "decrypt"],
     );
   } finally {
     zeroizeBuffer(data);

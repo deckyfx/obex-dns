@@ -1,4 +1,1 @@
-export {
-  DistributeFilterCard,
-  type DistributeFilterCardProps,
-} from "./DistributeFilterCard/index";
+export { DistributeFilterCard, type DistributeFilterCardProps } from "./DistributeFilterCard/index";

@@ -18,7 +18,7 @@ export async function getAccessPoints(): Promise<AccessPoint[]> {
 export async function createAccessPoint(
   name: string,
   profileId?: string | null,
-  deviceType?: string
+  deviceType?: string,
 ): Promise<AccessPoint> {
   const res = await fetch("/api/access_points", {
     method: "POST",
@@ -36,7 +36,7 @@ export async function createAccessPoint(
 
 export async function updateAccessPoint(
   apId: string,
-  updates: { name?: string; profile_id?: string | null; device_type?: string }
+  updates: { name?: string; profile_id?: string | null; device_type?: string },
 ): Promise<AccessPoint> {
   const res = await fetch(`/api/access_points/${apId}`, {
     method: "PATCH",
@@ -68,7 +68,7 @@ export async function addProfileAccessPoint(profileId: string, name: string): Pr
   const res = await profileFetch(`/api/profiles/${profileId}/access_points`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name })
+    body: JSON.stringify({ name }),
   });
   if (!res.ok) throw new Error(await res.text());
   profileAccessPointsCache.invalidate(profileId);
@@ -77,7 +77,7 @@ export async function addProfileAccessPoint(profileId: string, name: string): Pr
 
 export async function deleteProfileAccessPoint(profileId: string, apId: string): Promise<void> {
   const res = await profileFetch(`/api/profiles/${profileId}/access_points/${apId}`, {
-    method: "DELETE"
+    method: "DELETE",
   });
   if (!res.ok) throw new Error(await res.text());
   profileAccessPointsCache.invalidate(profileId);
@@ -87,7 +87,7 @@ export async function renameProfileAccessPoint(profileId: string, apId: string, 
   const res = await profileFetch(`/api/profiles/${profileId}/access_points/${apId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name })
+    body: JSON.stringify({ name }),
   });
   if (!res.ok) throw new Error(await res.text());
   profileAccessPointsCache.invalidate(profileId);
@@ -95,7 +95,7 @@ export async function renameProfileAccessPoint(profileId: string, apId: string, 
 
 export async function rotateProfileAccessPointToken(profileId: string, apId: string): Promise<{ token: string }> {
   const res = await profileFetch(`/api/profiles/${profileId}/access_points/${apId}/rotate_token`, {
-    method: "POST"
+    method: "POST",
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();

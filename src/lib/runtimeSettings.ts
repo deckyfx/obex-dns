@@ -22,13 +22,7 @@ import { SystemSettingsModel } from "../models/systemSettings";
 
 export type SystemSettingValueType = "int" | "float" | "boolean" | "string" | "json";
 
-export type SystemSettingSection =
-  | "quotas"
-  | "sync"
-  | "dns"
-  | "session"
-  | "snapshots"
-  | "presets";
+export type SystemSettingSection = "quotas" | "sync" | "dns" | "session" | "snapshots" | "presets";
 
 export interface SystemSettingSpec {
   /** Lowercase key persisted in `system_settings`. */
@@ -341,9 +335,7 @@ export const SYSTEM_SETTING_SPECS: readonly SystemSettingSpec[] = [
   },
 ];
 
-const SPEC_BY_KEY = new Map<string, SystemSettingSpec>(
-  SYSTEM_SETTING_SPECS.map((spec) => [spec.key, spec])
-);
+const SPEC_BY_KEY = new Map<string, SystemSettingSpec>(SYSTEM_SETTING_SPECS.map((spec) => [spec.key, spec]));
 
 /** Legacy admin keys managed directly by `/system` cards. */
 const LEGACY_ADMIN_SETTING_KEYS: readonly string[] = [
@@ -380,7 +372,7 @@ export function getBaseEnv(env: Env): Env {
  */
 export function validateAndNormalizeAdminSetting(
   key: string,
-  rawValue: unknown
+  rawValue: unknown,
 ): { ok: true; action: "set"; value: string } | { ok: true; action: "delete" } | { ok: false; error: string } {
   if (!ALLOWED_ADMIN_SETTINGS_KEYS.has(key)) {
     return { ok: false, error: `Unsupported setting key: ${key}` };
@@ -408,11 +400,12 @@ export function validateAndNormalizeAdminSetting(
     return { ok: false, error: `Invalid value type for ${key}` };
   }
 
-  const stringVal = typeof rawValue === "string"
-    ? rawValue.trim()
-    : typeof rawValue === "number" || typeof rawValue === "boolean"
-      ? String(rawValue)
-      : "";
+  const stringVal =
+    typeof rawValue === "string"
+      ? rawValue.trim()
+      : typeof rawValue === "number" || typeof rawValue === "boolean"
+        ? String(rawValue)
+        : "";
 
   if (stringVal === "") {
     return { ok: true, action: "delete" };
@@ -469,7 +462,9 @@ export function validateAndNormalizeAdminSetting(
         return { ok: false, error: `${key} must be a JSON array` };
       }
       if (key === "preset_ech_fronting_domains") {
-        const valid = parsed.every((item) => typeof item === "string" && item.trim().length > 0 && item.trim().length <= 253);
+        const valid = parsed.every(
+          (item) => typeof item === "string" && item.trim().length > 0 && item.trim().length <= 253,
+        );
         if (!valid) {
           return { ok: false, error: `${key} must be an array of non-empty domain strings` };
         }
@@ -482,7 +477,7 @@ export function validateAndNormalizeAdminSetting(
           typeof (item as Record<string, unknown>).label === "string" &&
           (item as Record<string, unknown>).label !== "" &&
           typeof (item as Record<string, unknown>).url === "string" &&
-          (item as Record<string, unknown>).url !== ""
+          (item as Record<string, unknown>).url !== "",
       );
       if (!validEntries) {
         return { ok: false, error: `${key} items must contain non-empty label and url fields` };

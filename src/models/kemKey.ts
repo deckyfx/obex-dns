@@ -93,7 +93,7 @@ export class KemKeyModel {
       }
       const row = await this.db
         .prepare(
-          "SELECT 1 FROM logs WHERE profile_id = ? AND timestamp >= ? AND timestamp <= ? AND kem_key_id = ? LIMIT 1"
+          "SELECT 1 FROM logs WHERE profile_id = ? AND timestamp >= ? AND timestamp <= ? AND kem_key_id = ? LIMIT 1",
         )
         .bind(key.profile_id, key.created_at - 300, key.expires_at + 3600, id)
         .first<{ 1: number } | null>();
@@ -136,7 +136,8 @@ export class KemKeyModel {
       // Bounded candidate batch (oldest batchLimit keys via idx_kem_keys_created_at) +
       // clustered-PK seek on logs(profile_id, timestamp, id) bounds both read quota and latency.
       const result = await this.db
-        .prepare(`
+        .prepare(
+          `
           DELETE FROM kem_keys
           WHERE id IN (
             SELECT k.id FROM (
@@ -154,7 +155,8 @@ export class KemKeyModel {
                 AND l.kem_key_id = k.id
             )
           )
-        `)
+        `,
+        )
         .bind(cutoffTimestamp, batchLimit)
         .run();
 
@@ -190,7 +192,8 @@ export class KemKeyModel {
       }
 
       const result = await this.db
-        .prepare(`
+        .prepare(
+          `
           DELETE FROM kem_keys
           WHERE profile_id = ?
             AND created_at <= ?
@@ -201,7 +204,8 @@ export class KemKeyModel {
                 AND l.timestamp <= kem_keys.expires_at + 3600
                 AND l.kem_key_id = kem_keys.id
             )
-        `)
+        `,
+        )
         .bind(profileId, cutoffTimestamp)
         .run();
 

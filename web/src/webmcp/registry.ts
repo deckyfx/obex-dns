@@ -87,11 +87,7 @@ type BrowserWebMcpHostGlobals = typeof globalThis & {
  * Uses `client.requestUserInteraction` when available, falling back to `window.confirm`,
  * and failing closed in headless/non-interactive contexts.
  */
-export async function defaultHumanConfirm(
-  _toolName: string,
-  summary: string,
-  client?: WebMcpClient
-): Promise<boolean> {
+export async function defaultHumanConfirm(_toolName: string, summary: string, client?: WebMcpClient): Promise<boolean> {
   const host = globalThis as BrowserWebMcpHostGlobals;
   const confirmFn = host.window?.confirm;
   if (typeof confirmFn !== "function") {
@@ -178,7 +174,7 @@ export class WebMcpRegistry {
   async invokeTool(
     name: string,
     rawInput: Record<string, unknown> = {},
-    client?: WebMcpClient
+    client?: WebMcpClient,
   ): Promise<WebMcpToolResult> {
     const tool = this.findToolByName(name);
     if (!tool) {
@@ -264,7 +260,7 @@ export class WebMcpRegistry {
   private async executeWrapped(
     tool: AppToolDefinition,
     rawInput: Record<string, unknown>,
-    client?: WebMcpClient
+    client?: WebMcpClient,
   ): Promise<WebMcpToolResult> {
     const safeRawInput = rawInput && typeof rawInput === "object" && !Array.isArray(rawInput) ? rawInput : {};
     let validatedInput = safeRawInput;
@@ -282,7 +278,7 @@ export class WebMcpRegistry {
       validatedInput,
       this.runtimeState,
       client,
-      this.confirmWriteFn
+      this.confirmWriteFn,
     );
     if (!policyCheck.allowed) {
       return formatToolError(policyCheck.code ?? "WEBMCP_DISABLED", policyCheck.reason ?? "Tool execution denied.");

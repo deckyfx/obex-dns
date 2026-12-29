@@ -1,9 +1,4 @@
-import {
-  buildDNSQuery,
-  parseWirePacket,
-  upsertEdns0Opt,
-  type ParsedWireRR,
-} from "../../../utils/dns";
+import { buildDNSQuery, parseWirePacket, upsertEdns0Opt, type ParsedWireRR } from "../../../utils/dns";
 import { normalizeZoneName } from "./canonical";
 import {
   isSupportedDnssecAlgorithm,
@@ -79,7 +74,7 @@ function computeZoneTtlMs(ttls: number[]): number {
 async function resolveRootDnskeys(
   queryFn: DnsWireQueryFn,
   nowSec: number,
-  cacheScope: string = "default"
+  cacheScope: string = "default",
 ): Promise<ZoneTrustCacheEntry> {
   const cached = zoneTrustCache.get(zoneCacheKey(cacheScope, ""));
   if (cached && cached.expiresAtMs > Date.now()) {
@@ -148,7 +143,7 @@ async function resolveRootDnskeys(
     dnskeyRrs,
     rrsigs.map((rrsig) => ({ rrsig })),
     trustedRootKeys,
-    nowSec
+    nowSec,
   );
 
   if (sigVerdict !== "VALID") {
@@ -178,7 +173,7 @@ export async function resolveValidatedZoneTrust(
   targetZoneRaw: string,
   queryFn: DnsWireQueryFn,
   nowSec: number = Math.floor(Date.now() / 1000),
-  cacheScope: string = "default"
+  cacheScope: string = "default",
 ): Promise<ZoneTrustCacheEntry> {
   const targetZone = normalizeZoneName(targetZoneRaw);
   const targetKey = zoneCacheKey(cacheScope, targetZone);
@@ -235,19 +230,12 @@ export async function resolveValidatedZoneTrust(
       }
 
       const dsGroups = groupSectionRrsets(dsRaw, dsParsed.answers).filter(
-        (g) => g.owner === childZone && g.typeCode === RR_TYPE_DS
+        (g) => g.owner === childZone && g.typeCode === RR_TYPE_DS,
       );
 
       if (dsGroups.length === 0) {
         // Verify authenticated denial of DS from parent zone (currentZone)
-        const denial = await verifyParentDenialOfDs(
-          dsRaw,
-          dsParsed,
-          currentKeys,
-          currentZone,
-          childZone,
-          nowSec
-        );
+        const denial = await verifyParentDenialOfDs(dsRaw, dsParsed, currentKeys, currentZone, childZone, nowSec);
         if (denial === "BOGUS") {
           const bogus: ZoneTrustCacheEntry = {
             status: "BOGUS",
@@ -290,7 +278,7 @@ export async function resolveValidatedZoneTrust(
         dsGrp.rrs,
         dsRrsigs.map((rrsig) => ({ rrsig })),
         currentKeys,
-        nowSec
+        nowSec,
       );
       if (dsSigVerdict === "UNSUPPORTED") {
         const insecure: ZoneTrustCacheEntry = {
@@ -320,8 +308,7 @@ export async function resolveValidatedZoneTrust(
       // Check if all DS records use unknown digest/signing algorithms -> RFC 6840 §5.2 INSECURE
       const hasSupportedDs = dsRecords.some(
         (d) =>
-          (d.digestType === 1 || d.digestType === 2 || d.digestType === 4) &&
-          isSupportedDnssecAlgorithm(d.algorithm)
+          (d.digestType === 1 || d.digestType === 2 || d.digestType === 4) && isSupportedDnssecAlgorithm(d.algorithm),
       );
       if (!hasSupportedDs) {
         const insecure: ZoneTrustCacheEntry = {
@@ -403,7 +390,7 @@ export async function resolveValidatedZoneTrust(
         childDnskeyRrs,
         childDnskeySigs.map((rrsig) => ({ rrsig })),
         dsMatchedKeys,
-        nowSec
+        nowSec,
       );
       if (dkSigVerdict !== "VALID") {
         const bogus: ZoneTrustCacheEntry = {
@@ -449,7 +436,7 @@ export async function detectUnsignedZoneStatus(
   qname: string,
   queryFn: DnsWireQueryFn,
   nowSec: number,
-  cacheScope: string = "default"
+  cacheScope: string = "default",
 ): Promise<DnssecValidationResult> {
   const clean = normalizeZoneName(qname);
   if (!clean) {
@@ -489,18 +476,11 @@ export async function detectUnsignedZoneStatus(
     }
 
     const dsGroups = groupSectionRrsets(dsRaw, dsParsed.answers).filter(
-      (g) => g.owner === childZone && g.typeCode === RR_TYPE_DS
+      (g) => g.owner === childZone && g.typeCode === RR_TYPE_DS,
     );
 
     if (dsGroups.length === 0) {
-      const denial = await verifyParentDenialOfDs(
-        dsRaw,
-        dsParsed,
-        currentKeys,
-        currentZone,
-        childZone,
-        nowSec
-      );
+      const denial = await verifyParentDenialOfDs(dsRaw, dsParsed, currentKeys, currentZone, childZone, nowSec);
       if (denial === "NO_DS_DELEGATION" || denial === "UNSUPPORTED") {
         setZoneCache(cacheScope, childZone, {
           status: "INSECURE",

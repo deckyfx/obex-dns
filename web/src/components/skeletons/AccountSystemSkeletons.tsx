@@ -2,13 +2,7 @@ import React from "react";
 import { Divider } from "@blueprintjs/core";
 import { clsx } from "clsx";
 import { PAGE_CONTAINER_STANDARD } from "../../constants/layout";
-import {
-  Skeleton,
-  SkeletonCard,
-  SkeletonPageHeader,
-  SkeletonTable,
-  SkeletonText,
-} from "./Skeleton";
+import { Skeleton, SkeletonCard, SkeletonPageHeader, SkeletonTable, SkeletonText } from "./Skeleton";
 
 export interface AccountSkeletonProps {
   /** Whether viewport is mobile-sized. */
@@ -18,17 +12,8 @@ export interface AccountSkeletonProps {
 /**
  * Page skeleton matching `AccountView` layout.
  */
-export const AccountSkeleton: React.FC<AccountSkeletonProps> = ({
-  isMobile = false,
-}) => (
-  <div
-    className={clsx(
-      PAGE_CONTAINER_STANDARD,
-      "mx-auto space-y-8",
-      isMobile ? "p-0" : "px-8"
-    )}
-    aria-busy="true"
-  >
+export const AccountSkeleton: React.FC<AccountSkeletonProps> = ({ isMobile = false }) => (
+  <div className={clsx(PAGE_CONTAINER_STANDARD, "mx-auto space-y-8", isMobile ? "p-0" : "px-8")} aria-busy="true">
     <SkeletonPageHeader hasAction />
 
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -49,12 +34,7 @@ export const AccountSkeleton: React.FC<AccountSkeletonProps> = ({
  */
 export const ActiveSessionsSkeleton: React.FC = () => (
   <div className="py-2" aria-busy="true">
-    <SkeletonTable
-      columns={5}
-      rows={3}
-      columnWidths={["w-28", "w-24", "w-28", "w-32", "w-24"]}
-      bordered={false}
-    />
+    <SkeletonTable columns={5} rows={3} columnWidths={["w-28", "w-24", "w-28", "w-32", "w-24"]} bordered={false} />
   </div>
 );
 
@@ -63,12 +43,7 @@ export const ActiveSessionsSkeleton: React.FC = () => (
  */
 export const ActivityLogSkeleton: React.FC = () => (
   <div className="py-2" aria-busy="true">
-    <SkeletonTable
-      columns={5}
-      rows={4}
-      columnWidths={["w-28", "w-32", "w-24", "w-28", "w-28"]}
-      bordered={false}
-    />
+    <SkeletonTable columns={5} rows={4} columnWidths={["w-28", "w-32", "w-24", "w-28", "w-28"]} bordered={false} />
   </div>
 );
 
@@ -77,11 +52,7 @@ export const ActivityLogSkeleton: React.FC = () => (
  */
 export const UserFilterListsSkeleton: React.FC = () => (
   <div className="py-2" aria-busy="true">
-    <SkeletonTable
-      columns={5}
-      rows={3}
-      columnWidths={["w-56", "w-16", "w-28", "w-16", "w-16"]}
-    />
+    <SkeletonTable columns={5} rows={3} columnWidths={["w-56", "w-16", "w-28", "w-16", "w-16"]} />
   </div>
 );
 
@@ -94,11 +65,7 @@ export const PasskeyListSkeleton: React.FC = () => (
     aria-busy="true"
   >
     {Array.from({ length: 2 }).map((_, idx) => (
-      <div
-        key={idx}
-        className="flex items-center justify-between gap-3 px-4 py-3"
-        aria-hidden="true"
-      >
+      <div key={idx} className="flex items-center justify-between gap-3 px-4 py-3" aria-hidden="true">
         <div className="flex items-center gap-3 min-w-0 flex-1">
           <Skeleton className="h-8 w-8 rounded-md" />
           <div className="space-y-2 flex-1">
@@ -136,17 +103,8 @@ export interface SystemSkeletonProps {
 /**
  * Page skeleton matching `SystemView` admin management cards.
  */
-export const SystemSkeleton: React.FC<SystemSkeletonProps> = ({
-  isMobile = false,
-}) => (
-  <div
-    className={clsx(
-      PAGE_CONTAINER_STANDARD,
-      "mx-auto space-y-8",
-      isMobile ? "p-0" : "px-8"
-    )}
-    aria-busy="true"
-  >
+export const SystemSkeleton: React.FC<SystemSkeletonProps> = ({ isMobile = false }) => (
+  <div className={clsx(PAGE_CONTAINER_STANDARD, "mx-auto space-y-8", isMobile ? "p-0" : "px-8")} aria-busy="true">
     <SkeletonPageHeader hasAction />
 
     <SkeletonCard hasHeader>

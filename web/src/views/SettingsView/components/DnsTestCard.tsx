@@ -1,8 +1,20 @@
 import React from "react";
-import { Card, Elevation, H5, FormGroup, InputGroup, HTMLSelect, Button, Intent, Tag, Divider, Callout } from "@blueprintjs/core";
+import {
+  Card,
+  Elevation,
+  H5,
+  FormGroup,
+  InputGroup,
+  HTMLSelect,
+  Button,
+  Intent,
+  Tag,
+  Divider,
+  Callout,
+} from "@blueprintjs/core";
 import { Zap, MapPin, Activity } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type {  TestResponse  } from "../types";
+import type { TestResponse } from "../types";
 
 export interface DnsTestCardProps {
   testInput: { domain: string; type: string };
@@ -12,7 +24,13 @@ export interface DnsTestCardProps {
   testResult: TestResponse | null;
 }
 
-export const DnsTestCard: React.FC<DnsTestCardProps> = ({ testInput, setTestInput, handleDnsTest, testing, testResult }) => {
+export const DnsTestCard: React.FC<DnsTestCardProps> = ({
+  testInput,
+  setTestInput,
+  handleDnsTest,
+  testing,
+  testResult,
+}) => {
   const { t } = useTranslation();
 
   return (
@@ -47,7 +65,14 @@ export const DnsTestCard: React.FC<DnsTestCardProps> = ({ testInput, setTestInpu
             </HTMLSelect>
           </FormGroup>
           <FormGroup label={"\u00A0"} className="mb-0">
-            <Button size="large" intent={Intent.PRIMARY} icon="search" text={t("settings.runTest")} onClick={handleDnsTest} loading={testing} />
+            <Button
+              size="large"
+              intent={Intent.PRIMARY}
+              icon="search"
+              text={t("settings.runTest")}
+              onClick={handleDnsTest}
+              loading={testing}
+            />
           </FormGroup>
         </div>
 
@@ -57,7 +82,13 @@ export const DnsTestCard: React.FC<DnsTestCardProps> = ({ testInput, setTestInpu
               <Tag
                 large
                 round
-                intent={testResult.action === "PASS" ? Intent.SUCCESS : testResult.action === "BLOCK" ? Intent.DANGER : Intent.WARNING}
+                intent={
+                  testResult.action === "PASS"
+                    ? Intent.SUCCESS
+                    : testResult.action === "BLOCK"
+                      ? Intent.DANGER
+                      : Intent.WARNING
+                }
                 className="px-4 font-bold"
               >
                 {testResult.action}
@@ -68,7 +99,9 @@ export const DnsTestCard: React.FC<DnsTestCardProps> = ({ testInput, setTestInpu
               </div>
               <div className="flex flex-col border-l border-gray-200 dark:border-gray-700 pl-4">
                 <span className="text-[10px] uppercase font-bold opacity-40">{t("settings.parseLatency")}</span>
-                <span className="text-sm font-mono font-bold">{typeof testResult.latency === "number" ? `${testResult.latency}ms` : "-"}</span>
+                <span className="text-sm font-mono font-bold">
+                  {typeof testResult.latency === "number" ? `${testResult.latency}ms` : "-"}
+                </span>
               </div>
               {testResult.timings && (
                 <div className="flex flex-wrap gap-x-4 gap-y-1 border-l border-gray-200 dark:border-gray-700 pl-4 max-w-md">
@@ -84,7 +117,9 @@ export const DnsTestCard: React.FC<DnsTestCardProps> = ({ testInput, setTestInpu
               <div className="flex items-center gap-2 bg-white dark:bg-gray-900 px-3 py-1.5 rounded-lg shadow-sm border border-gray-100 dark:border-gray-800">
                 <MapPin size={14} className="text-red-500" />
                 <div className="flex flex-col">
-                  <span className="text-[10px] uppercase font-bold opacity-40 leading-none">{t("settings.sourceIp")}</span>
+                  <span className="text-[10px] uppercase font-bold opacity-40 leading-none">
+                    {t("settings.sourceIp")}
+                  </span>
                   <span className="text-xs font-mono">
                     {testResult.client_ip} ({testResult.geo_country})
                   </span>
@@ -99,7 +134,10 @@ export const DnsTestCard: React.FC<DnsTestCardProps> = ({ testInput, setTestInpu
               <div className="font-mono text-sm leading-relaxed bg-white dark:bg-gray-900 p-4 rounded-xl border border-gray-100 dark:border-gray-800 shadow-inner">
                 {testResult.answers && testResult.answers.length > 0 ? (
                   testResult.answers.map((a: any, i: number) => (
-                    <div key={i} className="flex gap-4 py-1 border-b border-gray-50 dark:border-gray-800 last:border-0 hover:bg-blue-50/50 dark:hover:bg-blue-900/10 transition-colors px-2">
+                    <div
+                      key={i}
+                      className="flex gap-4 py-1 border-b border-gray-50 dark:border-gray-800 last:border-0 hover:bg-blue-50/50 dark:hover:bg-blue-900/10 transition-colors px-2"
+                    >
                       <span className="w-16 font-bold text-blue-500">{a.type}</span>
                       <span className="flex-1 dark:text-gray-300">{a.data}</span>
                       <span className="text-[10px] opacity-30 italic">TTL: {a.ttl}s</span>
@@ -122,12 +160,12 @@ export const DnsTestCard: React.FC<DnsTestCardProps> = ({ testInput, setTestInpu
                     <span className="font-bold uppercase tracking-wider">{t("settings.diagnostics")}</span>
                     <span className="font-bold">
                       {testResult.action === "FAIL"
-                        ? (testResult.diagnostics.status > 0
-                            ? `HTTP ${testResult.diagnostics.status}${testResult.diagnostics.status_text ? ` (${testResult.diagnostics.status_text})` : ""}`
-                            : "Network / Connection Error")
-                        : (testResult.diagnostics.method === "POST" || testResult.diagnostics.method === "GET"
-                            ? `HTTP ${testResult.diagnostics.status}${testResult.diagnostics.status_text ? ` (${testResult.diagnostics.status_text})` : ""}`
-                            : "Connected (OK)")}
+                        ? testResult.diagnostics.status > 0
+                          ? `HTTP ${testResult.diagnostics.status}${testResult.diagnostics.status_text ? ` (${testResult.diagnostics.status_text})` : ""}`
+                          : "Network / Connection Error"
+                        : testResult.diagnostics.method === "POST" || testResult.diagnostics.method === "GET"
+                          ? `HTTP ${testResult.diagnostics.status}${testResult.diagnostics.status_text ? ` (${testResult.diagnostics.status_text})` : ""}`
+                          : "Connected (OK)"}
                     </span>
                   </div>
 

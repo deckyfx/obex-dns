@@ -1,20 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  initForgotPassword,
-  verifyForgotPasswordMfa,
-  resetPasswordWithToken
-} from "../../services";
-import type {
-  ForgotPasswordInitResponse,
-  ForgotPasswordVerifyPayload
-} from "../../services";
+import { initForgotPassword, verifyForgotPasswordMfa, resetPasswordWithToken } from "../../services";
+import type { ForgotPasswordInitResponse, ForgotPasswordVerifyPayload } from "../../services";
 import {
   validateUsername,
   validatePassword,
   validateRecoveryKeyInput,
   checkPasswordBreached,
-  formatApiErrorMessage
+  formatApiErrorMessage,
 } from "../../utils/auth";
 import { startPasskeyAuthentication } from "../../utils/webauthn";
 import { useTurnstile } from "../../hooks/useTurnstile";
@@ -122,7 +115,7 @@ export const useForgotPasswordForm = ({
   isOpen,
   initialUsername = "",
   authConfig,
-  turnstileReady
+  turnstileReady,
 }: UseForgotPasswordFormProps): UseForgotPasswordFormReturn => {
   const { t } = useTranslation();
 
@@ -138,18 +131,13 @@ export const useForgotPasswordForm = ({
     setError("");
   }, []);
 
-  const {
-    turnstileToken,
-    turnstileStatus,
-    turnstileRef,
-    resetTurnstile
-  } = useTurnstile({
+  const { turnstileToken, turnstileStatus, turnstileRef, resetTurnstile } = useTurnstile({
     siteKey: authConfig?.turnstile_site_key,
     enabled: isTurnstileEnabled,
     turnstileReady,
     isActive: isOpen && step === 1,
     onError: setError,
-    onClearError: handleClearError
+    onClearError: handleClearError,
   });
 
   // Step 1: Server init response
@@ -239,7 +227,7 @@ export const useForgotPasswordForm = ({
       const assertion = await startPasskeyAuthentication(initData.passkey_options);
       const res = await verifyForgotPasswordMfa({
         recoveryToken: initData.recoveryToken,
-        passkeyAssertion: assertion
+        passkeyAssertion: assertion,
       });
       setResetToken(res.resetToken);
       setStep(3);
@@ -258,7 +246,7 @@ export const useForgotPasswordForm = ({
     if (!initData?.recoveryToken) return;
 
     const payload: ForgotPasswordVerifyPayload = {
-      recoveryToken: initData.recoveryToken
+      recoveryToken: initData.recoveryToken,
     };
 
     if (mfaMode === "totp") {
@@ -275,8 +263,8 @@ export const useForgotPasswordForm = ({
           validation.reason === "checksum_mismatch"
             ? t("auth.recoveryChecksumFailedSubmit", "恢复密钥校验码错误，请核对后重试")
             : validation.reason === "unknown_word"
-            ? t("auth.recoveryUnknownWordSubmit", "存在不在 BIP-39 词库中的助记词，请核对拼写")
-            : t("auth.recoveryKeyRequired", "Please enter your recovery key")
+              ? t("auth.recoveryUnknownWordSubmit", "存在不在 BIP-39 词库中的助记词，请核对拼写")
+              : t("auth.recoveryKeyRequired", "Please enter your recovery key"),
         );
         return;
       }
@@ -319,7 +307,12 @@ export const useForgotPasswordForm = ({
     try {
       const breachCheck = await checkPasswordBreached(newPassword, username);
       if (breachCheck.breached) {
-        setError(t("auth.passwordLeaked", "This password has been exposed in a data breach or is too predictable. Please choose a different password."));
+        setError(
+          t(
+            "auth.passwordLeaked",
+            "This password has been exposed in a data breach or is too predictable. Please choose a different password.",
+          ),
+        );
         setLoading(false);
         return;
       }
@@ -371,6 +364,6 @@ export const useForgotPasswordForm = ({
     handleMfaSubmit,
     handleStep3Submit,
     handleBackToStep1,
-    resetForm
+    resetForm,
   };
 };

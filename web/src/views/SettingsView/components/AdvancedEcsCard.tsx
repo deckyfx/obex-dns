@@ -2,7 +2,7 @@ import React from "react";
 import { Card, Elevation, H5, FormGroup, Switch, InputGroup } from "@blueprintjs/core";
 import { Globe } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type {  ProfileSettings  } from "../types";
+import type { ProfileSettings } from "../types";
 
 export interface AdvancedEcsCardProps {
   settings: ProfileSettings;

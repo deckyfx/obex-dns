@@ -44,16 +44,10 @@ export function base64UrlToUint8Array(base64Url: string): Uint8Array {
 export async function deriveDekFromSharedSecret(
   sharedSecret: Uint8Array,
   hash: "SHA-256" | "SHA-384" = "SHA-256",
-  info: string = "obex-pqc-dek-v2"
+  info: string = "obex-pqc-dek-v2",
 ): Promise<CryptoKey> {
   const subtle = crypto.subtle;
-  const hkdfKey = await subtle.importKey(
-    "raw",
-    sharedSecret as BufferSource,
-    { name: "HKDF" },
-    false,
-    ["deriveKey"]
-  );
+  const hkdfKey = await subtle.importKey("raw", sharedSecret as BufferSource, { name: "HKDF" }, false, ["deriveKey"]);
 
   return await subtle.deriveKey(
     {
@@ -65,7 +59,7 @@ export async function deriveDekFromSharedSecret(
     hkdfKey,
     { name: "AES-GCM", length: 256 },
     false,
-    ["encrypt", "decrypt"]
+    ["encrypt", "decrypt"],
   );
 }
 
@@ -81,7 +75,7 @@ export async function deriveCnsa2DekFromSharedSecret(sharedSecret: Uint8Array): 
  */
 export async function decryptSensitiveLogDataWithDek(
   dek: CryptoKey,
-  encryptedPayloadStr: string
+  encryptedPayloadStr: string,
 ): Promise<SensitiveLogData> {
   const payload: CompactEncryptedLogPayload = JSON.parse(encryptedPayloadStr);
   const iv = fromBase64(payload.iv);
@@ -90,7 +84,7 @@ export async function decryptSensitiveLogDataWithDek(
   const decryptedBytes = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: iv as BufferSource },
     dek,
-    ciphertext as BufferSource
+    ciphertext as BufferSource,
   );
 
   try {

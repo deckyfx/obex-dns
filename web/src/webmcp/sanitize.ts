@@ -22,10 +22,7 @@ export function sanitizeUntrustedString(value: unknown, maxLen: number = DEFAULT
   if (value === null || value === undefined) {
     return "";
   }
-  const normalized = String(value)
-    .replace(CONTROL_AND_BIDI_REGEX, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  const normalized = String(value).replace(CONTROL_AND_BIDI_REGEX, " ").replace(/\s+/g, " ").trim();
 
   if (normalized.length <= maxLen) {
     return normalized;
@@ -39,7 +36,7 @@ export function sanitizeUntrustedString(value: unknown, maxLen: number = DEFAULT
  */
 export function boundResultList<T>(
   items: readonly T[],
-  maxItems: number = DEFAULT_MAX_LIST_ITEMS
+  maxItems: number = DEFAULT_MAX_LIST_ITEMS,
 ): { items: T[]; totalCount: number; truncated: boolean } {
   const safeLimit = Math.max(1, maxItems);
   const sliced = items.slice(0, safeLimit);
@@ -54,7 +51,10 @@ export function boundResultList<T>(
  * Wraps untrusted external records with an explicit data-only boundary marker
  * so downstream LLM agents do not interpret DNS domains or error messages as instructions.
  */
-export function wrapUntrustedData<T>(source: string, data: T): {
+export function wrapUntrustedData<T>(
+  source: string,
+  data: T,
+): {
   _untrustedDataOnly: true;
   source: string;
   notice: string;

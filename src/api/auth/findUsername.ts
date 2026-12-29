@@ -51,7 +51,7 @@ export interface FoundUsernameAccount {
  */
 async function loadUsersByIds(
   db: Env["DB"],
-  userIds: string[]
+  userIds: string[],
 ): Promise<Map<string, { id: string; username: string }>> {
   const userMap = new Map<string, { id: string; username: string }>();
   const uniqueIds = Array.from(new Set(userIds));
@@ -108,7 +108,7 @@ export async function handleFindUsernameRequest(request: Request, env: Env): Pro
     const settingsModel = new SystemSettingsModel(env.DB);
     const [secretKey, enabled] = await Promise.all([
       settingsModel.get("turnstile_secret_key"),
-      settingsModel.get("turnstile_enabled_login")
+      settingsModel.get("turnstile_enabled_login"),
     ]);
     const effectiveSecret = secretKey || env.TURNSTILE_SECRET_KEY || "";
     if (enabled === "true") {
@@ -128,7 +128,7 @@ export async function handleFindUsernameRequest(request: Request, env: Env): Pro
       cache,
       `find_username_challenge:${challengeToken}`,
       { challenge, rpId } satisfies FindUsernameChallengeState,
-      180
+      180,
     );
 
     return new Response(
@@ -137,12 +137,12 @@ export async function handleFindUsernameRequest(request: Request, env: Env): Pro
         challenge,
         rpId,
         timeout: 60000,
-        userVerification: "preferred"
+        userVerification: "preferred",
       }),
       {
         status: 200,
-        headers: { "Content-Type": "application/json" }
-      }
+        headers: { "Content-Type": "application/json" },
+      },
     );
   }
 
@@ -211,7 +211,7 @@ export async function handleFindUsernameRequest(request: Request, env: Env): Pro
             expectedChallenge: state.challenge,
             expectedOrigin: `${url.protocol}//${url.host}`,
             expectedRpId: state.rpId,
-            previousSignCount: pk.sign_count
+            previousSignCount: pk.sign_count,
           });
           verifiedEntries.push({ passkey: pk, signCount });
         } catch (err: unknown) {
@@ -225,16 +225,16 @@ export async function handleFindUsernameRequest(request: Request, env: Env): Pro
           failedUserIds.map((uid) =>
             activityLog.record(uid, "passkey_verify_fail", clientIp, userAgent, {
               flow: "find_username",
-              error: lastVerifyError
-            })
-          )
+              error: lastVerifyError,
+            }),
+          ),
         );
         return new Response("Passkey verification failed", { status: 400 });
       }
 
       const userMap = await loadUsersByIds(
         env.DB,
-        verifiedEntries.map((entry) => entry.passkey.user_id)
+        verifiedEntries.map((entry) => entry.passkey.user_id),
       );
 
       const seenUserIds = new Set<string>();
@@ -253,13 +253,13 @@ export async function handleFindUsernameRequest(request: Request, env: Env): Pro
           accounts.push({
             userId: dbUser.id,
             username: dbUser.username,
-            passkeyName: entry.passkey.name
+            passkeyName: entry.passkey.name,
           });
           postVerifyUpdates.push(
             activityLog.record(dbUser.id, "passkey_verify_success", clientIp, userAgent, {
               flow: "find_username",
-              passkeyName: entry.passkey.name
-            })
+              passkeyName: entry.passkey.name,
+            }),
           );
         }
       }
@@ -275,12 +275,12 @@ export async function handleFindUsernameRequest(request: Request, env: Env): Pro
       return new Response(
         JSON.stringify({
           success: true,
-          accounts
+          accounts,
         }),
         {
           status: 200,
-          headers: { "Content-Type": "application/json" }
-        }
+          headers: { "Content-Type": "application/json" },
+        },
       );
     });
   }

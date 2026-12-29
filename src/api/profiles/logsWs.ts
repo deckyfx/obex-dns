@@ -4,50 +4,50 @@
  * Handles client subscriptions, low-overhead server-side change probing, and push notifications.
  */
 
-import { Env, Profile, User, ExecutionContext, ResolutionLog } from '../../types';
-import { SessionModel } from '../../models/session';
-import { ProfileModel } from '../../models/profile';
-import { RBAC } from '../../lib/rbac';
-import { normalizeLogBatchKemCt } from '../../lib/crypto/e2ee/base64';
+import { Env, Profile, User, ExecutionContext, ResolutionLog } from "../../types";
+import { SessionModel } from "../../models/session";
+import { ProfileModel } from "../../models/profile";
+import { RBAC } from "../../lib/rbac";
+import { normalizeLogBatchKemCt } from "../../lib/crypto/e2ee/base64";
 
 export type LogWsClientMessage =
   | {
-      type: 'SUBSCRIBE';
+      type: "SUBSCRIBE";
       sinceTimestamp: number;
       lastId?: number;
     }
   | {
-      type: 'CHECK_NEW';
+      type: "CHECK_NEW";
       sinceTimestamp?: number;
       lastId?: number;
     }
   | {
-      type: 'SYNC_GAP';
+      type: "SYNC_GAP";
       since: number;
       until: number;
       limit?: number;
     }
   | {
-      type: 'PING';
+      type: "PING";
     };
 
 export type LogWsServerMessage =
   | {
-      type: 'NEW_LOGS';
+      type: "NEW_LOGS";
       logs: ResolutionLog[];
       latestTimestamp: number;
       latestId: number;
     }
   | {
-      type: 'SYNC_DATA';
+      type: "SYNC_DATA";
       logs: ResolutionLog[];
       hasMore: boolean;
     }
   | {
-      type: 'PONG';
+      type: "PONG";
     }
   | {
-      type: 'ERROR';
+      type: "ERROR";
       message: string;
     };
 
@@ -66,27 +66,27 @@ export async function handleProfileLogsWs(
   env: Env,
   user: User | null,
   profile: Profile,
-  ctx: ExecutionContext
+  ctx: ExecutionContext,
 ): Promise<Response> {
-  const upgradeHeader = request.headers.get('Upgrade');
-  if (!upgradeHeader || upgradeHeader.toLowerCase() !== 'websocket') {
-    return new Response('Expected Upgrade: websocket', { status: 426 });
+  const upgradeHeader = request.headers.get("Upgrade");
+  if (!upgradeHeader || upgradeHeader.toLowerCase() !== "websocket") {
+    return new Response("Expected Upgrade: websocket", { status: 426 });
   }
 
   if (!user || !user.sessionId) {
-    return new Response('Unauthorized', { status: 401 });
+    return new Response("Unauthorized", { status: 401 });
   }
 
   // Validate WebSocket Origin header against request origin to block cross-site WS hijacking
-  const originHeader = request.headers.get('Origin');
+  const originHeader = request.headers.get("Origin");
   if (originHeader) {
     try {
       const requestOrigin = new URL(request.url).origin;
       if (new URL(originHeader).origin !== requestOrigin) {
-        return new Response('Forbidden Origin', { status: 403 });
+        return new Response("Forbidden Origin", { status: 403 });
       }
     } catch {
-      return new Response('Invalid Origin', { status: 403 });
+      return new Response("Invalid Origin", { status: 403 });
     }
   }
 
@@ -95,8 +95,8 @@ export async function handleProfileLogsWs(
     WebSocketPair?: new () => { 0: WebSocket; 1: WebSocket };
   };
 
-  if (typeof globalObj.WebSocketPair === 'undefined') {
-    return new Response('WebSocket is not supported on this runtime environment', { status: 501 });
+  if (typeof globalObj.WebSocketPair === "undefined") {
+    return new Response("WebSocket is not supported on this runtime environment", { status: 501 });
   }
 
   const pair = new globalObj.WebSocketPair();
@@ -121,7 +121,7 @@ export async function handleProfileLogsWs(
     socketCloseResolver = resolve;
   });
 
-  if (ctx && typeof ctx.waitUntil === 'function') {
+  if (ctx && typeof ctx.waitUntil === "function") {
     ctx.waitUntil(socketLifetimePromise);
   }
 
@@ -143,7 +143,7 @@ export async function handleProfileLogsWs(
       const freshUser: User = {
         id: session.user_id,
         username: session.username,
-        role: session.role as 'admin' | 'user',
+        role: session.role as "admin" | "user",
         sessionId: user.sessionId,
       };
       if (!freshProfile || !RBAC.canAccessProfile(freshUser, freshProfile)) {
@@ -167,20 +167,24 @@ export async function handleProfileLogsWs(
     try {
       if (!(await verifyActiveAccess())) {
         if (!isClosed) {
-          serverWs.send(JSON.stringify({ type: 'ERROR', message: 'Session expired or revoked' } satisfies LogWsServerMessage));
+          serverWs.send(
+            JSON.stringify({ type: "ERROR", message: "Session expired or revoked" } satisfies LogWsServerMessage),
+          );
           cleanup();
         }
         return;
       }
 
       // Step 1: Low-overhead index probe
-      const probe = await env.DB.prepare(`
+      const probe = await env.DB.prepare(
+        `
         SELECT id, timestamp 
         FROM logs 
         WHERE profile_id = ? AND (timestamp > ? OR (timestamp = ? AND id > ?))
         ORDER BY timestamp DESC, id DESC 
         LIMIT 1;
-      `)
+      `,
+      )
         .bind(profileId, lastTimestamp, lastTimestamp, lastId)
         .first<{ id: number; timestamp: number }>();
 
@@ -190,7 +194,8 @@ export async function handleProfileLogsWs(
       }
 
       // Step 2: Since new logs are confirmed, fetch details with access point name
-      const { results } = await env.DB.prepare(`
+      const { results } = await env.DB.prepare(
+        `
         SELECT l.id, l.timestamp, l.client_ip, l.domain, l.action, l.record_type, l.protocol,
                l.upstream_protocol, l.latency, l.ttl, l.answer, l.geo_country, l.reason, l.access_point_id, 
                l.dest_country_code, l.dest_country, l.dest_isp, l.encrypt_version, 
@@ -201,7 +206,8 @@ export async function handleProfileLogsWs(
         WHERE l.profile_id = ? AND (l.timestamp > ? OR (l.timestamp = ? AND l.id > ?))
         ORDER BY l.timestamp DESC, l.id DESC 
         LIMIT 50;
-      `)
+      `,
+      )
         .bind(profileId, lastTimestamp, lastTimestamp, lastId)
         .all<ResolutionLog>();
 
@@ -213,7 +219,7 @@ export async function handleProfileLogsWs(
 
         if (!isClosed) {
           const payload: LogWsServerMessage = {
-            type: 'NEW_LOGS',
+            type: "NEW_LOGS",
             logs: results,
             latestTimestamp: lastTimestamp,
             latestId: lastId,
@@ -222,7 +228,7 @@ export async function handleProfileLogsWs(
         }
       }
     } catch (err: unknown) {
-      console.error('[Logs WS] Error probing new logs:', err);
+      console.error("[Logs WS] Error probing new logs:", err);
     } finally {
       isChecking = false;
     }
@@ -234,34 +240,37 @@ export async function handleProfileLogsWs(
   }, 2000);
 
   // Listen to client messages
-  serverWs.addEventListener('message', async (event: MessageEvent) => {
+  serverWs.addEventListener("message", async (event: MessageEvent) => {
     try {
-      const dataStr = typeof event.data === 'string' ? event.data : new TextDecoder().decode(event.data as ArrayBuffer);
+      const dataStr = typeof event.data === "string" ? event.data : new TextDecoder().decode(event.data as ArrayBuffer);
       const msg = JSON.parse(dataStr) as LogWsClientMessage;
 
       switch (msg.type) {
-        case 'SUBSCRIBE': {
+        case "SUBSCRIBE": {
           lastTimestamp = msg.sinceTimestamp;
           lastId = msg.lastId || 0;
           await checkForNewLogs();
           break;
         }
-        case 'CHECK_NEW': {
+        case "CHECK_NEW": {
           if (msg.sinceTimestamp !== undefined) lastTimestamp = msg.sinceTimestamp;
           if (msg.lastId !== undefined) lastId = msg.lastId;
           await checkForNewLogs();
           break;
         }
-        case 'SYNC_GAP': {
+        case "SYNC_GAP": {
           if (!(await verifyActiveAccess(true))) {
             if (!isClosed) {
-              serverWs.send(JSON.stringify({ type: 'ERROR', message: 'Session expired or revoked' } satisfies LogWsServerMessage));
+              serverWs.send(
+                JSON.stringify({ type: "ERROR", message: "Session expired or revoked" } satisfies LogWsServerMessage),
+              );
               cleanup();
             }
             break;
           }
           const limit = Math.max(1, Math.min(Number(msg.limit) || 100, 100));
-          const { results } = await env.DB.prepare(`
+          const { results } = await env.DB.prepare(
+            `
             SELECT l.id, l.timestamp, l.client_ip, l.domain, l.action, l.record_type, l.protocol,
                    l.upstream_protocol, l.latency, l.ttl, l.answer, l.geo_country, l.reason, l.access_point_id, 
                    l.dest_country_code, l.dest_country, l.dest_isp, l.encrypt_version, 
@@ -272,13 +281,14 @@ export async function handleProfileLogsWs(
             WHERE l.profile_id = ? AND l.timestamp >= ? AND l.timestamp <= ?
             ORDER BY l.timestamp DESC, l.id DESC 
             LIMIT ?;
-          `)
+          `,
+          )
             .bind(profileId, msg.since, msg.until, limit)
             .all<ResolutionLog>();
 
           if (!isClosed) {
             const payload: LogWsServerMessage = {
-              type: 'SYNC_DATA',
+              type: "SYNC_DATA",
               logs: normalizeLogBatchKemCt(results || []),
               hasMore: (results?.length || 0) >= limit,
             };
@@ -286,9 +296,9 @@ export async function handleProfileLogsWs(
           }
           break;
         }
-        case 'PING': {
+        case "PING": {
           if (!isClosed) {
-            const payload: LogWsServerMessage = { type: 'PONG' };
+            const payload: LogWsServerMessage = { type: "PONG" };
             serverWs.send(JSON.stringify(payload));
             void checkForNewLogs();
           }
@@ -298,7 +308,7 @@ export async function handleProfileLogsWs(
           break;
       }
     } catch (err: unknown) {
-      console.error('[Logs WS] Message processing error:', err);
+      console.error("[Logs WS] Message processing error:", err);
     }
   });
 
@@ -320,8 +330,8 @@ export async function handleProfileLogsWs(
     }
   };
 
-  serverWs.addEventListener('close', cleanup);
-  serverWs.addEventListener('error', cleanup);
+  serverWs.addEventListener("close", cleanup);
+  serverWs.addEventListener("error", cleanup);
 
   return new Response(null, {
     status: 101,

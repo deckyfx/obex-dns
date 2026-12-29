@@ -8,7 +8,10 @@ import { encryptEnvelope } from "../../utils/envelope";
  * Single Responsibility: Second-factor credentials lifecycle, storage, and recovery key consumption.
  */
 export class UserMfaModel {
-  constructor(private db: D1Database, private env?: unknown) {}
+  constructor(
+    private db: D1Database,
+    private env?: unknown,
+  ) {}
 
   /**
    * Activates TOTP for a user by storing the envelope-encrypted secret without altering existing recovery keys.
@@ -24,20 +27,16 @@ export class UserMfaModel {
     if (encryptedSecret) {
       const result = await this.db
         .prepare(
-          'UPDATE users SET totp_secret = NULL, totp_secret_encrypted = ?, totp_secret_dek = ?, totp_enabled = 1, totp_skip_password = 0 WHERE id = ?'
+          "UPDATE users SET totp_secret = NULL, totp_secret_encrypted = ?, totp_secret_dek = ?, totp_enabled = 1, totp_skip_password = 0 WHERE id = ?",
         )
-        .bind(
-          encryptedSecret.dataEncrypted,
-          encryptedSecret.dekEncrypted,
-          id
-        )
+        .bind(encryptedSecret.dataEncrypted, encryptedSecret.dekEncrypted, id)
         .run();
       return result.success;
     } else {
       // Fallback: plaintext storage if KEK is not configured
       const result = await this.db
         .prepare(
-          'UPDATE users SET totp_secret = ?, totp_secret_encrypted = NULL, totp_secret_dek = NULL, totp_enabled = 1, totp_skip_password = 0 WHERE id = ?'
+          "UPDATE users SET totp_secret = ?, totp_secret_encrypted = NULL, totp_secret_dek = NULL, totp_enabled = 1, totp_skip_password = 0 WHERE id = ?",
         )
         .bind(secret, id)
         .run();
@@ -57,13 +56,17 @@ export class UserMfaModel {
   async removeTOTP(id: string, keepMfaState: boolean = false): Promise<boolean> {
     if (keepMfaState) {
       const result = await this.db
-        .prepare('UPDATE users SET totp_secret = NULL, totp_secret_encrypted = NULL, totp_secret_dek = NULL, totp_enabled = 0 WHERE id = ?')
+        .prepare(
+          "UPDATE users SET totp_secret = NULL, totp_secret_encrypted = NULL, totp_secret_dek = NULL, totp_enabled = 0 WHERE id = ?",
+        )
         .bind(id)
         .run();
       return result.success;
     }
     const result = await this.db
-      .prepare('UPDATE users SET totp_secret = NULL, totp_secret_encrypted = NULL, totp_secret_dek = NULL, totp_enabled = 0, totp_skip_password = 0 WHERE id = ?')
+      .prepare(
+        "UPDATE users SET totp_secret = NULL, totp_secret_encrypted = NULL, totp_secret_dek = NULL, totp_enabled = 0, totp_skip_password = 0 WHERE id = ?",
+      )
       .bind(id)
       .run();
     return result.success;
@@ -83,19 +86,15 @@ export class UserMfaModel {
     if (encryptedKeys) {
       const result = await this.db
         .prepare(
-          'UPDATE users SET totp_recovery_keys = NULL, totp_recovery_keys_encrypted = ?, totp_recovery_keys_dek = ? WHERE id = ?'
+          "UPDATE users SET totp_recovery_keys = NULL, totp_recovery_keys_encrypted = ?, totp_recovery_keys_dek = ? WHERE id = ?",
         )
-        .bind(
-          encryptedKeys.dataEncrypted,
-          encryptedKeys.dekEncrypted,
-          id
-        )
+        .bind(encryptedKeys.dataEncrypted, encryptedKeys.dekEncrypted, id)
         .run();
       return result.success;
     } else {
       const result = await this.db
         .prepare(
-          'UPDATE users SET totp_recovery_keys = ?, totp_recovery_keys_encrypted = NULL, totp_recovery_keys_dek = NULL WHERE id = ?'
+          "UPDATE users SET totp_recovery_keys = ?, totp_recovery_keys_encrypted = NULL, totp_recovery_keys_dek = NULL WHERE id = ?",
         )
         .bind(recoveryKeysStr, id)
         .run();
@@ -112,7 +111,7 @@ export class UserMfaModel {
    */
   async updateTOTPSettings(id: string, skipPassword: boolean): Promise<boolean> {
     const result = await this.db
-      .prepare('UPDATE users SET totp_skip_password = ? WHERE id = ?')
+      .prepare("UPDATE users SET totp_skip_password = ? WHERE id = ?")
       .bind(skipPassword ? 1 : 0, id)
       .run();
     return result.success;
@@ -133,13 +132,17 @@ export class UserMfaModel {
     const encryptedKeys = await encryptEnvelope(updatedStr, this.env, `${id}:totp_recovery_keys`);
     if (encryptedKeys) {
       const result = await this.db
-        .prepare('UPDATE users SET totp_recovery_keys = NULL, totp_recovery_keys_encrypted = ?, totp_recovery_keys_dek = ? WHERE id = ?')
+        .prepare(
+          "UPDATE users SET totp_recovery_keys = NULL, totp_recovery_keys_encrypted = ?, totp_recovery_keys_dek = ? WHERE id = ?",
+        )
         .bind(encryptedKeys.dataEncrypted, encryptedKeys.dekEncrypted, id)
         .run();
       return result.success;
     } else {
       const result = await this.db
-        .prepare('UPDATE users SET totp_recovery_keys = ?, totp_recovery_keys_encrypted = NULL, totp_recovery_keys_dek = NULL WHERE id = ?')
+        .prepare(
+          "UPDATE users SET totp_recovery_keys = ?, totp_recovery_keys_encrypted = NULL, totp_recovery_keys_dek = NULL WHERE id = ?",
+        )
         .bind(updatedStr, id)
         .run();
       return result.success;

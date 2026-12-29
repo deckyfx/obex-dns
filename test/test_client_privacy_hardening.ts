@@ -38,10 +38,7 @@ function testDomainIconFiltering(): void {
 
   assert.equal(normalizeIconDomain("Example.COM."), "example.com");
   assert.equal(normalizeIconDomain("*.Sub.Example.org"), "sub.example.org");
-  assert.equal(
-    getDomainIconUrl("www.google.com"),
-    "https://icons.duckduckgo.com/ip3/www.google.com.ico"
-  );
+  assert.equal(getDomainIconUrl("www.google.com"), "https://icons.duckduckgo.com/ip3/www.google.com.ico");
 
   const blockedDomains: Array<string | null | undefined> = [
     null,
@@ -68,13 +65,9 @@ function testDomainIconFiltering(): void {
     assert.equal(
       normalizeIconDomain(domain),
       null,
-      `Expected domain ${String(domain)} to be excluded from external icon fetches`
+      `Expected domain ${String(domain)} to be excluded from external icon fetches`,
     );
-    assert.equal(
-      getDomainIconUrl(domain),
-      null,
-      `Expected icon URL for ${String(domain)} to be null`
-    );
+    assert.equal(getDomainIconUrl(domain), null, `Expected icon URL for ${String(domain)} to be null`);
   }
 
   console.log("   ✓ Public FQDNs normalized cleanly; encrypted/IP/local domains blocked.");
@@ -96,9 +89,7 @@ async function testServiceWorkerIconMatcher(): Promise<void> {
     platform: "browser",
   });
   const code = bundled.outputFiles[0].text;
-  const mod = (await import(
-    `data:text/javascript;base64,${Buffer.from(code, "utf8").toString("base64")}`
-  )) as {
+  const mod = (await import(`data:text/javascript;base64,${Buffer.from(code, "utf8").toString("base64")}`)) as {
     isIconRequest: (url: string) => boolean;
     fetchIcon: (url: string) => Promise<Response>;
   };
@@ -106,22 +97,18 @@ async function testServiceWorkerIconMatcher(): Promise<void> {
   assert.equal(
     mod.isIconRequest("https://icons.duckduckgo.com/ip3/example.com.ico"),
     true,
-    "Must intercept direct DuckDuckGo favicon URLs"
+    "Must intercept direct DuckDuckGo favicon URLs",
   );
   assert.equal(
     mod.isIconRequest("https://d2.example.com/api/icon/example.com"),
     false,
-    "Must not match retired /api/icon/ URLs"
+    "Must not match retired /api/icon/ URLs",
   );
-  assert.equal(
-    mod.isIconRequest("/api/icon/example.com"),
-    false,
-    "Must not match relative /api/icon/ paths"
-  );
+  assert.equal(mod.isIconRequest("/api/icon/example.com"), false, "Must not match relative /api/icon/ paths");
   assert.equal(
     mod.isIconRequest("https://evil.example/ip3/example.com.ico"),
     false,
-    "Must reject non-DuckDuckGo icon origins"
+    "Must reject non-DuckDuckGo icon origins",
   );
 
   interface BrowserFetchInit {
@@ -147,13 +134,10 @@ async function testServiceWorkerIconMatcher(): Promise<void> {
   assert.equal(capturedInit?.credentials, "omit", "DuckDuckGo fetch must omit credentials");
   assert.equal(capturedInit?.referrerPolicy, "no-referrer", "DuckDuckGo fetch must suppress referrer");
 
-  const domainIconSource = fs.readFileSync(
-    path.join(repoRoot, "web/src/components/DomainIcon.tsx"),
-    "utf8"
-  );
+  const domainIconSource = fs.readFileSync(path.join(repoRoot, "web/src/components/DomainIcon.tsx"), "utf8");
   assert.ok(
     !domainIconSource.includes('crossOrigin="anonymous"'),
-    "DomainIcon must not force CORS mode on DuckDuckGo <img> tags"
+    "DomainIcon must not force CORS mode on DuckDuckGo <img> tags",
   );
 
   console.log("   ✓ SW icon matcher & no-cors/credential-less fetch behavior verified.");
@@ -182,7 +166,7 @@ function testCspHardeningHeaders(): void {
   const connectSrcSources = (connectSrcDirective ?? "").split(/\s+/).slice(1);
   assert.ok(
     connectSrcSources.some((src) => src === "'self'"),
-    `Expected connect-src to include 'self': ${csp}`
+    `Expected connect-src to include 'self': ${csp}`,
   );
   const allowsDuckDuckGoOrigin = connectSrcSources.some((src) => {
     try {
@@ -197,10 +181,7 @@ function testCspHardeningHeaders(): void {
       return false;
     }
   });
-  assert.ok(
-    allowsDuckDuckGoOrigin,
-    `Expected connect-src to include DuckDuckGo icon origin: ${csp}`
-  );
+  assert.ok(allowsDuckDuckGoOrigin, `Expected connect-src to include DuckDuckGo icon origin: ${csp}`);
 
   console.log("   ✓ Security headers enforce strict CSP directives and allow DuckDuckGo connect-src.");
 }
@@ -216,7 +197,7 @@ async function testApiIconRouteRetired(): Promise<void> {
   const nowSec = Math.floor(Date.now() / 1000);
   const token = await signJWT(
     { userId: "user_privacy_test", role: "admin", sessionId: "sess_privacy_test", exp: nowSec + 3600 },
-    jwtKey
+    jwtKey,
   );
 
   const sessionRow: MockSessionRow = {
@@ -272,7 +253,7 @@ async function testApiIconRouteRetired(): Promise<void> {
   assert.equal(
     unauthRes.status,
     401,
-    `Unauthenticated /api/icon/:domain must not bypass auth, got ${unauthRes.status}`
+    `Unauthenticated /api/icon/:domain must not bypass auth, got ${unauthRes.status}`,
   );
 
   const req = new Request("https://dns.example.com/api/icon/google.com", {
@@ -289,7 +270,7 @@ async function testApiIconRouteRetired(): Promise<void> {
   assert.equal(
     res.status,
     404,
-    `Retired /api/icon/:domain endpoint must return 404 when authenticated, got ${res.status}`
+    `Retired /api/icon/:domain endpoint must return 404 when authenticated, got ${res.status}`,
   );
 
   console.log("   ✓ Backend /api/icon/ route returns 404.");

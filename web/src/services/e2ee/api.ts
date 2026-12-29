@@ -62,8 +62,7 @@ export class E2eeApi {
     const chosenPasskeyId = passkeyIdOverride || passkeyId || "primary";
 
     try {
-      const { publicKeyPayload, encryptedSk, iv } =
-        await this.sandbox.generateAndWrapWithKek("account", kek);
+      const { publicKeyPayload, encryptedSk, iv } = await this.sandbox.generateAndWrapWithKek("account", kek);
 
       await postInitUserE2ee({
         publicKey: publicKeyPayload,
@@ -86,8 +85,7 @@ export class E2eeApi {
     const chosenPasskeyId = passkeyIdOverride || passkeyId || "primary";
 
     try {
-      const { publicKeyPayload, encryptedSk, iv } =
-        await this.sandbox.rotateAndWrapWithKek(kek);
+      const { publicKeyPayload, encryptedSk, iv } = await this.sandbox.rotateAndWrapWithKek(kek);
 
       await postInitUserE2ee({
         publicKey: publicKeyPayload,
@@ -108,8 +106,7 @@ export class E2eeApi {
     const { kek, altKek } = await derivePasskeyKek(profileId);
 
     try {
-      const { publicKeyPayload, encryptedSk, iv } =
-        await this.sandbox.generateAndWrapWithKek(profileId, kek);
+      const { publicKeyPayload, encryptedSk, iv } = await this.sandbox.generateAndWrapWithKek(profileId, kek);
 
       await postInitProfileE2ee(profileId, {
         publicKey: publicKeyPayload,
@@ -130,15 +127,14 @@ export class E2eeApi {
     const status = await this.getUserStatus();
     if (!status.hasKeys && !status.enabled && status.wrappedPasskeys.length === 0) return false;
 
-    if (
-      this.sandbox.isUnlocked() &&
-      this.sandbox.isCurrentKeyCompatibleWithServer(status.publicKey)
-    ) {
+    if (this.sandbox.isUnlocked() && this.sandbox.isCurrentKeyCompatibleWithServer(status.publicKey)) {
       return true;
     }
 
     if (!status.wrappedPasskeys || status.wrappedPasskeys.length === 0) {
-      throw new Error("No passkeys have been enrolled in E2EE yet. Please unlock with Recovery Key or reset the keypair.");
+      throw new Error(
+        "No passkeys have been enrolled in E2EE yet. Please unlock with Recovery Key or reset the keypair.",
+      );
     }
 
     const { kek, altKek, passkeyId } = await derivePasskeyKek("account", {
@@ -166,16 +162,13 @@ export class E2eeApi {
     const status = await this.getStatus(profileId);
     if (!status.hasKeys && !status.enabled && status.wrappedPasskeys.length === 0) return false;
 
-    if (
-      this.sandbox.isProfileUnlocked(profileId) &&
-      this.sandbox.isCurrentKeyCompatibleWithServer(status.publicKey)
-    ) {
+    if (this.sandbox.isProfileUnlocked(profileId) && this.sandbox.isCurrentKeyCompatibleWithServer(status.publicKey)) {
       return true;
     }
 
     const { kek, altKek, passkeyId } = await derivePasskeyKek(
       profileId,
-      status.wrappedPasskeys?.length ? { targetPasskeyIds: status.wrappedPasskeys } : undefined
+      status.wrappedPasskeys?.length ? { targetPasskeyIds: status.wrappedPasskeys } : undefined,
     );
     const targetPasskeyId = passkeyId || status.wrappedPasskeys[0];
 
@@ -196,8 +189,7 @@ export class E2eeApi {
    * Initializes account-level E2EE using a fresh Recovery Key and ML-KEM-1024 key pair.
    */
   async initUserE2eeWithRecoveryKey(plaintextRecoveryKey: string): Promise<boolean> {
-    const { publicKeyPayload, recovery } =
-      await this.sandbox.generateAndWrapWithRecovery(plaintextRecoveryKey);
+    const { publicKeyPayload, recovery } = await this.sandbox.generateAndWrapWithRecovery(plaintextRecoveryKey);
 
     await postInitUserE2ee({
       publicKey: publicKeyPayload,
@@ -214,12 +206,7 @@ export class E2eeApi {
     const { encryptedSk, iv, salt } = await fetchRecoveryWrappedKey();
 
     try {
-      return await this.sandbox.unwrapWithRecoveryKey(
-        encryptedSk,
-        iv,
-        salt,
-        plaintextRecoveryKey
-      );
+      return await this.sandbox.unwrapWithRecoveryKey(encryptedSk, iv, salt, plaintextRecoveryKey);
     } catch {
       throw new Error("Invalid Recovery Key or corrupted data");
     }
@@ -238,10 +225,11 @@ export class E2eeApi {
     }
 
     const targets = targetPasskeyIds?.length ? targetPasskeyIds : passkeyId ? [passkeyId] : undefined;
-    const { kek, altKek, passkeyId: derivedPasskeyId } = await derivePasskeyKek(
-      "account",
-      targets ? { targetPasskeyIds: targets } : undefined
-    );
+    const {
+      kek,
+      altKek,
+      passkeyId: derivedPasskeyId,
+    } = await derivePasskeyKek("account", targets ? { targetPasskeyIds: targets } : undefined);
     try {
       const resolvedPasskeyId = passkeyId || derivedPasskeyId;
       if (!resolvedPasskeyId) {

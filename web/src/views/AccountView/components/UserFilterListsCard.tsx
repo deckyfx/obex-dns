@@ -41,10 +41,7 @@ export interface UserFilterListsCardProps {
   onSavingChange?: (saving: boolean) => void;
 }
 
-export const UserFilterListsCard: React.FC<UserFilterListsCardProps> = ({
-  toasterRef,
-  onSavingChange,
-}) => {
+export const UserFilterListsCard: React.FC<UserFilterListsCardProps> = ({ toasterRef, onSavingChange }) => {
   const { t } = useTranslation();
   const [lists, setLists] = useState<UserList[]>([]);
   const [loading, setLoading] = useState(true);
@@ -86,7 +83,7 @@ export const UserFilterListsCard: React.FC<UserFilterListsCardProps> = ({
             config.map((item: any) => ({
               label: String(t(item.label, { defaultValue: item.label })),
               url: String(item.url || ""),
-            }))
+            })),
           );
         }
       })
@@ -152,9 +149,7 @@ export const UserFilterListsCard: React.FC<UserFilterListsCardProps> = ({
   }, [lists]);
 
   const handleToggle = async (row: MergedUserListRow, enabled: boolean) => {
-    const targetIds = [row.userItem?.id, row.systemItem?.id].filter(
-      (id): id is number => typeof id === "number"
-    );
+    const targetIds = [row.userItem?.id, row.systemItem?.id].filter((id): id is number => typeof id === "number");
     if (targetIds.length === 0) return;
     const idSet = new Set(targetIds);
     const previousLists = lists;
@@ -210,7 +205,7 @@ export const UserFilterListsCard: React.FC<UserFilterListsCardProps> = ({
       <p className="text-sm text-gray-500 dark:text-gray-400">
         {t(
           "account.userFilterLists.description",
-          "在此配置的过滤规则列表将自动应用于您的所有配置 (Profiles)。系统级规则带有“系统”标签，自建规则带有“账号”标签。"
+          "在此配置的过滤规则列表将自动应用于您的所有配置 (Profiles)。系统级规则带有“系统”标签，自建规则带有“账号”标签。",
         )}
       </p>
 
@@ -237,7 +232,11 @@ export const UserFilterListsCard: React.FC<UserFilterListsCardProps> = ({
                   interactive={!systemListsOnly}
                   minimal
                   round
-                  className={systemListsOnly ? "opacity-50 cursor-not-allowed" : "cursor-pointer hover:opacity-80 transition-opacity"}
+                  className={
+                    systemListsOnly
+                      ? "opacity-50 cursor-not-allowed"
+                      : "cursor-pointer hover:opacity-80 transition-opacity"
+                  }
                   onClick={() => {
                     if (systemListsOnly) {
                       showAddDisabledToast();
@@ -320,11 +319,21 @@ export const UserFilterListsCard: React.FC<UserFilterListsCardProps> = ({
             <HTMLTable interactive striped className="w-full text-sm whitespace-nowrap">
               <thead>
                 <tr>
-                  <th className="py-2.5 px-3 text-left font-semibold whitespace-nowrap">{t("account.userFilterLists.colUrl", "列表 URL")}</th>
-                  <th className="py-2.5 px-3 text-left font-semibold w-24 whitespace-nowrap">{t("account.userFilterLists.colType", "类型")}</th>
-                  <th className="py-2.5 px-3 text-left font-semibold w-36 whitespace-nowrap">{t("account.userFilterLists.colLastSync", "最近同步")}</th>
-                  <th className="py-2.5 px-3 text-center font-semibold w-24 whitespace-nowrap">{t("account.userFilterLists.colStatus", "状态")}</th>
-                  <th className="py-2.5 px-3 text-right font-semibold w-20 whitespace-nowrap">{t("account.userFilterLists.colActions", "操作")}</th>
+                  <th className="py-2.5 px-3 text-left font-semibold whitespace-nowrap">
+                    {t("account.userFilterLists.colUrl", "列表 URL")}
+                  </th>
+                  <th className="py-2.5 px-3 text-left font-semibold w-24 whitespace-nowrap">
+                    {t("account.userFilterLists.colType", "类型")}
+                  </th>
+                  <th className="py-2.5 px-3 text-left font-semibold w-36 whitespace-nowrap">
+                    {t("account.userFilterLists.colLastSync", "最近同步")}
+                  </th>
+                  <th className="py-2.5 px-3 text-center font-semibold w-24 whitespace-nowrap">
+                    {t("account.userFilterLists.colStatus", "状态")}
+                  </th>
+                  <th className="py-2.5 px-3 text-right font-semibold w-20 whitespace-nowrap">
+                    {t("account.userFilterLists.colActions", "操作")}
+                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -348,7 +357,9 @@ export const UserFilterListsCard: React.FC<UserFilterListsCardProps> = ({
                       </div>
                     </td>
                     <td className="py-2 px-3 text-xs opacity-70 whitespace-nowrap">
-                      {row.last_synced_at ? formatDateTime(new Date(row.last_synced_at * 1000)) : t("filtering.neverSynced", "未同步")}
+                      {row.last_synced_at
+                        ? formatDateTime(new Date(row.last_synced_at * 1000))
+                        : t("filtering.neverSynced", "未同步")}
                     </td>
                     <td className="py-2 px-3 text-center whitespace-nowrap">
                       <Switch
@@ -368,7 +379,10 @@ export const UserFilterListsCard: React.FC<UserFilterListsCardProps> = ({
                           content={
                             <div className="p-3 space-y-3 max-w-xs">
                               <p className="text-xs font-semibold leading-relaxed m-0 text-gray-800 dark:text-gray-200">
-                                {t("account.userFilterLists.deleteConfirm", "确定从账号中删除此过滤列表吗？该规则将从您的所有配置中移除。")}
+                                {t(
+                                  "account.userFilterLists.deleteConfirm",
+                                  "确定从账号中删除此过滤列表吗？该规则将从您的所有配置中移除。",
+                                )}
                               </p>
                               <div className="flex justify-end gap-2">
                                 <Button

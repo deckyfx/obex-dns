@@ -155,7 +155,11 @@ async function runTests(): Promise<void> {
 
   const modeRes = setCiphertextAtRestMode(true);
   assert.equal(modeRes.ciphertextAtRest, true);
-  assert.equal(handleGetStorageInfo().totalRows, 0, "Enabling ciphertextAtRest must scrub historical OPFS plaintext rows");
+  assert.equal(
+    handleGetStorageInfo().totalRows,
+    0,
+    "Enabling ciphertextAtRest must scrub historical OPFS plaintext rows",
+  );
   assert.equal(handleGetWatermark({ profileId }), null, "Watermark must reset after plaintext scrub");
   console.log("   ✓ Historical plaintext OPFS rows and watermark scrubbed cleanly.\n");
 
@@ -229,7 +233,9 @@ async function runTests(): Promise<void> {
 
   // Assert OPFS main.local_logs contains ONLY the 2 encrypted rows with scrubbed fields
   const rawDiskRows = rawDb
-    .prepare("SELECT id, domain, client_ip, dest_isp, encrypt_version, encrypted_payload FROM main.local_logs ORDER BY id ASC")
+    .prepare(
+      "SELECT id, domain, client_ip, dest_isp, encrypt_version, encrypted_payload FROM main.local_logs ORDER BY id ASC",
+    )
     .all() as Array<{
     id: number;
     domain: string;
@@ -293,7 +299,11 @@ async function runTests(): Promise<void> {
     until: nowSec,
     bucketSec: 3600,
   });
-  assert.equal(lockedAnalytics.summary.reduce((s, x) => s + x.count, 0), 2, "Action totals stay accurate when locked");
+  assert.equal(
+    lockedAnalytics.summary.reduce((s, x) => s + x.count, 0),
+    2,
+    "Action totals stay accurate when locked",
+  );
   assert.equal(lockedAnalytics.top_allowed.length, 0, "Top domains must omit [Encrypted] placeholders when locked");
   assert.equal(lockedAnalytics.clients.length, 0, "Top clients must omit [Encrypted] placeholders when locked");
   console.log("   ✓ RAM L0 purged on lock; L1 OPFS ciphertext retained without polluting locked charts.\n");
@@ -320,13 +330,7 @@ async function runTests(): Promise<void> {
     },
   };
 
-  const materialized = await ensureWindowDecrypted(
-    workerBridgeMock,
-    cryptoProvider,
-    profileId,
-    nowSec - 1000,
-    nowSec
-  );
+  const materialized = await ensureWindowDecrypted(workerBridgeMock, cryptoProvider, profileId, nowSec - 1000, nowSec);
   assert.equal(materialized, 2, "Must decrypt all 2 encrypted L1 OPFS rows into RAM L0");
 
   // Second call on same cached window should find 0 uncached rows in L0!
@@ -335,7 +339,7 @@ async function runTests(): Promise<void> {
     cryptoProvider,
     profileId,
     nowSec - 1000,
-    nowSec
+    nowSec,
   );
   assert.equal(secondMaterialize, 0, "Already materialized rows in mem_plain must be skipped");
 
@@ -361,9 +365,15 @@ async function runTests(): Promise<void> {
 
   // Final OPFS integrity verification: zero plaintext still guaranteed on disk
   const finalDiskCheck = rawDb
-    .prepare("SELECT count(*) as bad FROM main.local_logs WHERE domain != '[Encrypted]' OR client_ip != '[Encrypted]' OR encrypt_version = 0")
+    .prepare(
+      "SELECT count(*) as bad FROM main.local_logs WHERE domain != '[Encrypted]' OR client_ip != '[Encrypted]' OR encrypt_version = 0",
+    )
     .get() as { bad: number };
-  assert.equal(finalDiskCheck.bad, 0, "OPFS disk table must remain 100% zero-plaintext after all read/search/unlock flows");
+  assert.equal(
+    finalDiskCheck.bad,
+    0,
+    "OPFS disk table must remain 100% zero-plaintext after all read/search/unlock flows",
+  );
   console.log("   ✓ Post-unlock materialization & read caching verified with 0 OPFS plaintext leaks.\n");
 
   rawDb.close();

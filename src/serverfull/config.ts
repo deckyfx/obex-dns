@@ -4,58 +4,54 @@
  * Re-exports paths, envLoader, and jwtSecret for backwards-compatible access.
  */
 
-import fs from 'node:fs';
-import os from 'node:os';
-import { Env } from '../types';
+import fs from "node:fs";
+import os from "node:os";
+import { Env } from "../types";
 import {
   DEFAULT_PRESET_UPSTREAMS,
   DEFAULT_PRESET_EXTERNAL_FILTERS,
   DEFAULT_SUBSTITUTE_DOMAIN,
   DEFAULT_FAIL_OPEN_UPSTREAM,
   DEFAULT_ACCESS_TOKEN_EXPIRATION_MINUTES,
-  DEFAULT_LOG_RETENTION_LIMITS
-} from '../constants/presets';
-import { DEFAULT_MIN_HTTP_VERSION_STRING } from '../lib/httpVersion';
-import { isForcePqcEnabled } from '../utils/tlsConfig';
-import { getDatabaseService, DatabaseServiceType } from '../lib/turso';
-import {
-  getPackageRoot,
-  getDefaultDbPath,
-  ensurePersistentDirs
-} from './paths';
-import { loadEnvFiles } from './envLoader';
-import { getOrInitPersistentJwtSecret } from './jwtSecret';
+  DEFAULT_LOG_RETENTION_LIMITS,
+} from "../constants/presets";
+import { DEFAULT_MIN_HTTP_VERSION_STRING } from "../lib/httpVersion";
+import { isForcePqcEnabled } from "../utils/tlsConfig";
+import { getDatabaseService, DatabaseServiceType } from "../lib/turso";
+import { getPackageRoot, getDefaultDbPath, ensurePersistentDirs } from "./paths";
+import { loadEnvFiles } from "./envLoader";
+import { getOrInitPersistentJwtSecret } from "./jwtSecret";
 
 // Re-export submodules
-export * from './paths';
-export * from './envLoader';
-export * from './jwtSecret';
+export * from "./paths";
+export * from "./envLoader";
+export * from "./jwtSecret";
 
 export interface ServerfullCliArgs {
   port?: string;
-  'http-port'?: string;
-  'https-port'?: string;
-  'disable-https'?: boolean;
-  'dns-port'?: string;
-  'dot-port'?: string;
-  'dot-domain'?: string;
+  "http-port"?: string;
+  "https-port"?: string;
+  "disable-https"?: boolean;
+  "dns-port"?: string;
+  "dot-port"?: string;
+  "dot-domain"?: string;
   host?: string;
   db?: string;
-  'database-service'?: string;
-  'db-service'?: string;
-  'default-profile'?: string;
-  'disable-udp'?: boolean;
-  'disable-tcp'?: boolean;
-  'disable-dot'?: boolean;
-  'ech-enabled'?: boolean;
-  'ech-config'?: string;
-  'ech-fronting-domain'?: string;
-  'min-http-version'?: string;
-  'force-pqc'?: boolean;
-  'turso-url'?: string;
-  'turso-token'?: string;
+  "database-service"?: string;
+  "db-service"?: string;
+  "default-profile"?: string;
+  "disable-udp"?: boolean;
+  "disable-tcp"?: boolean;
+  "disable-dot"?: boolean;
+  "ech-enabled"?: boolean;
+  "ech-config"?: string;
+  "ech-fronting-domain"?: string;
+  "min-http-version"?: string;
+  "force-pqc"?: boolean;
+  "turso-url"?: string;
+  "turso-token"?: string;
   workers?: string;
-  'dns-cache-size'?: string;
+  "dns-cache-size"?: string;
   runtime?: string;
   user?: string;
   status?: boolean;
@@ -111,13 +107,13 @@ export function getServerfullConfig(cliArgs?: ServerfullCliArgs): { config: Serv
     process.env.SSL_KEY ||
     process.env.KEY_PATH ||
     process.env.KEY_FILE ||
-    ''
+    ""
   ).trim();
 
   // Support SERVERFULL_TLS_CERT_PATH and standard aliases
   const tlsCertPath = (
-    process.env.SERVERFULL_TLS_CERT_PATH || 
-    process.env.SERVERFULL_TLS_PUB_PATH || 
+    process.env.SERVERFULL_TLS_CERT_PATH ||
+    process.env.SERVERFULL_TLS_PUB_PATH ||
     process.env.SERVERFULL_TLS_PUBLIC_KEY_PATH ||
     process.env.SERFULL_TLS_CERT_PATH ||
     process.env.SERFULL_TLS_PUB_PATH ||
@@ -128,7 +124,7 @@ export function getServerfullConfig(cliArgs?: ServerfullCliArgs): { config: Serv
     process.env.SSL_CERT ||
     process.env.CERT_PATH ||
     process.env.CERT_FILE ||
-    ''
+    ""
   ).trim();
 
   // Support automatic default TLS discovery if not explicitly specified
@@ -137,10 +133,10 @@ export function getServerfullConfig(cliArgs?: ServerfullCliArgs): { config: Serv
 
   if (!effectiveKeyPath && !effectiveCertPath) {
     const candidatePairs = [
-      { cert: '/etc/ssl/dns-worker/fullchain.pem', key: '/etc/ssl/dns-worker/privkey.pem' },
-      { cert: '/etc/ssl/dns-worker/cert.pem', key: '/etc/ssl/dns-worker/key.pem' },
-      { cert: '/etc/dns-worker/certs/fullchain.pem', key: '/etc/dns-worker/certs/privkey.pem' },
-      { cert: '/etc/dns-worker/certs/cert.pem', key: '/etc/dns-worker/certs/key.pem' }
+      { cert: "/etc/ssl/dns-worker/fullchain.pem", key: "/etc/ssl/dns-worker/privkey.pem" },
+      { cert: "/etc/ssl/dns-worker/cert.pem", key: "/etc/ssl/dns-worker/key.pem" },
+      { cert: "/etc/dns-worker/certs/fullchain.pem", key: "/etc/dns-worker/certs/privkey.pem" },
+      { cert: "/etc/dns-worker/certs/cert.pem", key: "/etc/dns-worker/certs/key.pem" },
     ];
     for (const pair of candidatePairs) {
       try {
@@ -153,58 +149,92 @@ export function getServerfullConfig(cliArgs?: ServerfullCliArgs): { config: Serv
     }
   }
 
-  const udpPort = parseInt(cliArgs?.['dns-port'] || process.env.SERVERFULL_UDP_PORT || process.env.DNS_PORT || '53', 10);
-  const dotPort = parseInt(cliArgs?.['dot-port'] || process.env.SERVERFULL_DOT_PORT || process.env.DOT_PORT || '853', 10);
-  const dotDomain = (cliArgs?.['dot-domain'] || process.env.SERVERFULL_DOT_DOMAIN || process.env.DOT_DOMAIN || '').trim();
-  const httpPort = parseInt(cliArgs?.['http-port'] || cliArgs?.port || process.env.SERVERFULL_HTTP_PORT || process.env.HTTP_PORT || process.env.PORT || '10080', 10);
-  const httpsPort = parseInt(cliArgs?.['https-port'] || process.env.SERVERFULL_HTTPS_PORT || process.env.HTTPS_PORT || '10443', 10);
-  const host = cliArgs?.host || process.env.SERVERFULL_HOST || process.env.SERVERFULL_BIND_ADDRESS || '0.0.0.0';
+  const udpPort = parseInt(
+    cliArgs?.["dns-port"] || process.env.SERVERFULL_UDP_PORT || process.env.DNS_PORT || "53",
+    10,
+  );
+  const dotPort = parseInt(
+    cliArgs?.["dot-port"] || process.env.SERVERFULL_DOT_PORT || process.env.DOT_PORT || "853",
+    10,
+  );
+  const dotDomain = (
+    cliArgs?.["dot-domain"] ||
+    process.env.SERVERFULL_DOT_DOMAIN ||
+    process.env.DOT_DOMAIN ||
+    ""
+  ).trim();
+  const httpPort = parseInt(
+    cliArgs?.["http-port"] ||
+      cliArgs?.port ||
+      process.env.SERVERFULL_HTTP_PORT ||
+      process.env.HTTP_PORT ||
+      process.env.PORT ||
+      "10080",
+    10,
+  );
+  const httpsPort = parseInt(
+    cliArgs?.["https-port"] || process.env.SERVERFULL_HTTPS_PORT || process.env.HTTPS_PORT || "10443",
+    10,
+  );
+  const host = cliArgs?.host || process.env.SERVERFULL_HOST || process.env.SERVERFULL_BIND_ADDRESS || "0.0.0.0";
   const defaultDbPath = getDefaultDbPath();
   const dbPath = cliArgs?.db || process.env.SERVERFULL_DB_PATH || process.env.DB_PATH || defaultDbPath;
-  const defaultProfileKey = cliArgs?.['default-profile'] || process.env.SERVERFULL_DEFAULT_PROFILE_KEY || process.env.DEFAULT_PROFILE_KEY || '';
-  const disableUdp = Boolean(cliArgs?.['disable-udp'] || process.env.SERVERFULL_DISABLE_UDP === 'true');
-  const disableTcp = Boolean(cliArgs?.['disable-tcp'] || process.env.SERVERFULL_DISABLE_TCP === 'true');
-  const disableDot = Boolean(cliArgs?.['disable-dot'] || process.env.SERVERFULL_DISABLE_DOT === 'true');
-  const disableHttps = Boolean(cliArgs?.['disable-https'] || process.env.SERVERFULL_DISABLE_HTTPS === 'true');
-  const echEnabled = cliArgs?.['ech-enabled'] !== undefined
-    ? Boolean(cliArgs['ech-enabled'])
-    : (process.env.SERVERFULL_ECH_ENABLED === undefined || process.env.SERVERFULL_ECH_ENABLED === 'true' || process.env.SERVERFULL_ECH_ENABLED === '1');
-  const echConfig = (cliArgs?.['ech-config'] || process.env.SERVERFULL_ECH_CONFIG || '').trim();
-  const echFrontingDomain = (cliArgs?.['ech-fronting-domain'] || process.env.SERVERFULL_ECH_FRONTING_DOMAIN || 'cloudflare-ech.com').trim();
-  const tursoDatabaseUrl = (cliArgs?.['turso-url'] || process.env.TURSO_DATABASE_URL || process.env.TURSO_URL || '').trim();
-  const tursoAuthToken = (cliArgs?.['turso-token'] || process.env.TURSO_AUTH_TOKEN || '').trim();
-  const rawService = cliArgs?.['database-service'] || cliArgs?.['db-service'] || process.env.DATABASE_SERVICE || process.env.DB_SERVICE;
+  const defaultProfileKey =
+    cliArgs?.["default-profile"] || process.env.SERVERFULL_DEFAULT_PROFILE_KEY || process.env.DEFAULT_PROFILE_KEY || "";
+  const disableUdp = Boolean(cliArgs?.["disable-udp"] || process.env.SERVERFULL_DISABLE_UDP === "true");
+  const disableTcp = Boolean(cliArgs?.["disable-tcp"] || process.env.SERVERFULL_DISABLE_TCP === "true");
+  const disableDot = Boolean(cliArgs?.["disable-dot"] || process.env.SERVERFULL_DISABLE_DOT === "true");
+  const disableHttps = Boolean(cliArgs?.["disable-https"] || process.env.SERVERFULL_DISABLE_HTTPS === "true");
+  const echEnabled =
+    cliArgs?.["ech-enabled"] !== undefined
+      ? Boolean(cliArgs["ech-enabled"])
+      : process.env.SERVERFULL_ECH_ENABLED === undefined ||
+        process.env.SERVERFULL_ECH_ENABLED === "true" ||
+        process.env.SERVERFULL_ECH_ENABLED === "1";
+  const echConfig = (cliArgs?.["ech-config"] || process.env.SERVERFULL_ECH_CONFIG || "").trim();
+  const echFrontingDomain = (
+    cliArgs?.["ech-fronting-domain"] ||
+    process.env.SERVERFULL_ECH_FRONTING_DOMAIN ||
+    "cloudflare-ech.com"
+  ).trim();
+  const tursoDatabaseUrl = (
+    cliArgs?.["turso-url"] ||
+    process.env.TURSO_DATABASE_URL ||
+    process.env.TURSO_URL ||
+    ""
+  ).trim();
+  const tursoAuthToken = (cliArgs?.["turso-token"] || process.env.TURSO_AUTH_TOKEN || "").trim();
+  const rawService =
+    cliArgs?.["database-service"] || cliArgs?.["db-service"] || process.env.DATABASE_SERVICE || process.env.DB_SERVICE;
   const databaseService = getDatabaseService(
     {
       DATABASE_SERVICE: rawService,
       TURSO_DATABASE_URL: tursoDatabaseUrl,
-      TURSO_AUTH_TOKEN: tursoAuthToken
+      TURSO_AUTH_TOKEN: tursoAuthToken,
     },
-    true
+    true,
   );
 
-  const rawWorkers = cliArgs?.workers || process.env.SERVERFULL_WORKERS || process.env.WORKERS || '1';
+  const rawWorkers = cliArgs?.workers || process.env.SERVERFULL_WORKERS || process.env.WORKERS || "1";
   let workers = 1;
-  if (rawWorkers === 'auto') {
-    const cpuCount = typeof os.cpus === 'function' ? os.cpus().length : 1;
+  if (rawWorkers === "auto") {
+    const cpuCount = typeof os.cpus === "function" ? os.cpus().length : 1;
     workers = Math.max(1, Math.min(cpuCount, 16));
   } else {
     const parsed = parseInt(rawWorkers, 10);
     workers = isNaN(parsed) || parsed < 1 ? 1 : Math.min(parsed, 64);
   }
 
-  const rawCacheSize = cliArgs?.['dns-cache-size'] || process.env.DNS_CACHE_SIZE || '20000';
+  const rawCacheSize = cliArgs?.["dns-cache-size"] || process.env.DNS_CACHE_SIZE || "20000";
   const parsedCacheSize = parseInt(rawCacheSize, 10);
   const dnsCacheSize = isNaN(parsedCacheSize) || parsedCacheSize <= 0 ? 20000 : parsedCacheSize;
   const minHttpVersion = (
-    cliArgs?.['min-http-version'] ||
+    cliArgs?.["min-http-version"] ||
     process.env.MIN_HTTP_VERSION ||
     process.env.SERVERFULL_MIN_HTTP_VERSION ||
     DEFAULT_MIN_HTTP_VERSION_STRING
   ).trim();
-  const forcePqc = cliArgs?.['force-pqc'] !== undefined
-    ? Boolean(cliArgs['force-pqc'])
-    : isForcePqcEnabled();
+  const forcePqc = cliArgs?.["force-pqc"] !== undefined ? Boolean(cliArgs["force-pqc"]) : isForcePqcEnabled();
 
   const config: ServerfullConfig = {
     tlsKeyPath: effectiveKeyPath,
@@ -231,7 +261,7 @@ export function getServerfullConfig(cliArgs?: ServerfullCliArgs): { config: Serv
     dnsCacheSize,
     minHttpVersion,
     forcePqc,
-    packageRoot
+    packageRoot,
   };
 
   const env: Env = {
@@ -252,7 +282,8 @@ export function getServerfullConfig(cliArgs?: ServerfullCliArgs): { config: Serv
     MAX_PROFILES_PER_USER: process.env.MAX_PROFILES_PER_USER || 10,
     DEFAULT_SESSION_EXPIRATION_MINUTES: process.env.DEFAULT_SESSION_EXPIRATION_MINUTES || 1440,
     OPTIONAL_SESSION_EXPIRATION_DAYS: process.env.OPTIONAL_SESSION_EXPIRATION_DAYS || 7,
-    ACCESS_TOKEN_EXPIRATION_MINUTES: Number(process.env.ACCESS_TOKEN_EXPIRATION_MINUTES) || DEFAULT_ACCESS_TOKEN_EXPIRATION_MINUTES,
+    ACCESS_TOKEN_EXPIRATION_MINUTES:
+      Number(process.env.ACCESS_TOKEN_EXPIRATION_MINUTES) || DEFAULT_ACCESS_TOKEN_EXPIRATION_MINUTES,
     SESSION_GEO_DISTANCE_KM: process.env.SESSION_GEO_DISTANCE_KM || 50,
     PREAUTH_TTL_SECONDS: process.env.PREAUTH_TTL_SECONDS || 300,
     BLOOM_MEM_TTL: process.env.BLOOM_MEM_TTL || 600000,
@@ -269,8 +300,10 @@ export function getServerfullConfig(cliArgs?: ServerfullCliArgs): { config: Serv
     SYNC_SEGMENT_BYTES: process.env.SYNC_SEGMENT_BYTES || 4194304,
     MAX_LOG_RETENTION_DAYS: process.env.MAX_LOG_RETENTION_DAYS || DEFAULT_LOG_RETENTION_LIMITS.globalMaxDays,
     DEFAULT_LOG_RETENTION_DAYS: process.env.DEFAULT_LOG_RETENTION_DAYS || DEFAULT_LOG_RETENTION_LIMITS.adminDefaultDays,
-    NORMAL_USER_MAX_LOG_RETENTION_DAYS: process.env.NORMAL_USER_MAX_LOG_RETENTION_DAYS || DEFAULT_LOG_RETENTION_LIMITS.normalMaxDays,
-    NORMAL_USER_DEFAULT_LOG_RETENTION_DAYS: process.env.NORMAL_USER_DEFAULT_LOG_RETENTION_DAYS || DEFAULT_LOG_RETENTION_LIMITS.normalDefaultDays,
+    NORMAL_USER_MAX_LOG_RETENTION_DAYS:
+      process.env.NORMAL_USER_MAX_LOG_RETENTION_DAYS || DEFAULT_LOG_RETENTION_LIMITS.normalMaxDays,
+    NORMAL_USER_DEFAULT_LOG_RETENTION_DAYS:
+      process.env.NORMAL_USER_DEFAULT_LOG_RETENTION_DAYS || DEFAULT_LOG_RETENTION_LIMITS.normalDefaultDays,
     // Local SQLite is not subject to Cloudflare D1's 100k writes/day cap;
     // allow higher hourly cleanup throughput and disable the daily cap by default
     // so busy Serverfull deployments do not accumulate expired logs indefinitely.
@@ -279,7 +312,7 @@ export function getServerfullConfig(cliArgs?: ServerfullCliArgs): { config: Serv
     MAX_LOGS_PER_PROFILE: process.env.MAX_LOGS_PER_PROFILE || 500000,
     SERVERFULL_DEFAULT_PROFILE_KEY: defaultProfileKey,
     SERVERFULL_DB_PATH: dbPath,
-    SERVERFULL_SNAPSHOT_DIR: (process.env.SERVERFULL_SNAPSHOT_DIR || '').trim(),
+    SERVERFULL_SNAPSHOT_DIR: (process.env.SERVERFULL_SNAPSHOT_DIR || "").trim(),
     SERVERFULL_SNAPSHOT_RETENTION_DAYS: process.env.SERVERFULL_SNAPSHOT_RETENTION_DAYS ?? 7,
     SERVERFULL_SNAPSHOT_MAX_COUNT: process.env.SERVERFULL_SNAPSHOT_MAX_COUNT ?? 3,
     SERVERFULL_DOT_DOMAIN: dotDomain,
@@ -287,13 +320,13 @@ export function getServerfullConfig(cliArgs?: ServerfullCliArgs): { config: Serv
     SERVERFULL_HTTPS_PORT: httpsPort,
     SERVERFULL_DOT_PORT: dotPort,
     SERVERFULL_HTTP_PORT: httpPort,
-    SERVERFULL_ECH_ENABLED: echEnabled ? 'true' : 'false',
+    SERVERFULL_ECH_ENABLED: echEnabled ? "true" : "false",
     SERVERFULL_ECH_CONFIG: echConfig,
     SERVERFULL_ECH_FRONTING_DOMAIN: echFrontingDomain,
     DEMO_MODE: process.env.DEMO_MODE,
     DEMO_DOMAIN: process.env.DEMO_DOMAIN,
     ...process.env,
-    DNS_CACHE_SIZE: dnsCacheSize
+    DNS_CACHE_SIZE: dnsCacheSize,
   };
 
   return { config, env };

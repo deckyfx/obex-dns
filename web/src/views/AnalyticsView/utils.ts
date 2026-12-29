@@ -1,12 +1,13 @@
-import type {  AnalyticsData, TimeRange  } from "./types";
+import type { AnalyticsData, TimeRange } from "./types";
 
-export function processTrendData(data: AnalyticsData | null, range: TimeRange, customRange: { start: string; end: string }) {
+export function processTrendData(
+  data: AnalyticsData | null,
+  range: TimeRange,
+  customRange: { start: string; end: string },
+) {
   if (!data) return [];
 
-  const trendMap: Record<
-    number,
-    { timestamp: number; allowed: number; blocked: number; redirected: number }
-  > = {};
+  const trendMap: Record<number, { timestamp: number; allowed: number; blocked: number; redirected: number }> = {};
 
   // Calculate time range and interval
   let until = Math.floor(Date.now() / 1000);

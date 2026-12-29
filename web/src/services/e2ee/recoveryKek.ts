@@ -43,7 +43,7 @@ export function decodeRecoverySalt(storedSalt: string): { salt: Uint8Array; sche
 export async function deriveRecoveryKek(
   plaintextRecoveryKey: string,
   salt: Uint8Array,
-  scheme: RecoveryKekScheme = "hkdf-v1"
+  scheme: RecoveryKekScheme = "hkdf-v1",
 ): Promise<CryptoKey> {
   const normalized = normalizeRecoveryKeyForHash(plaintextRecoveryKey);
   const data = new TextEncoder().encode(normalized);
@@ -61,7 +61,7 @@ export async function deriveRecoveryKek(
         ikm,
         { name: "AES-GCM", length: 256 },
         false,
-        ["encrypt", "decrypt"]
+        ["encrypt", "decrypt"],
       );
     }
 
@@ -76,7 +76,7 @@ export async function deriveRecoveryKek(
       baseKey,
       { name: "AES-GCM", length: 256 },
       false,
-      ["encrypt", "decrypt"]
+      ["encrypt", "decrypt"],
     );
   } finally {
     zeroizeBuffer(data);
@@ -88,7 +88,7 @@ export async function deriveRecoveryKek(
  */
 export async function wrapPrivateKeyWithRecoveryKey(
   privateKey: UnlockedPrivateKey,
-  plaintextRecoveryKey: string
+  plaintextRecoveryKey: string,
 ): Promise<WrappedRecoveryKey> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
@@ -96,11 +96,7 @@ export async function wrapPrivateKeyWithRecoveryKey(
 
   const plaintext = new TextEncoder().encode(JSON.stringify(privateKey));
   try {
-    const ciphertextBuffer = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
-      kek,
-      plaintext
-    );
+    const ciphertextBuffer = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, kek, plaintext);
 
     return {
       encryptedSk: toBase64(ciphertextBuffer),
@@ -120,7 +116,7 @@ export async function unwrapPrivateKeyWithRecoveryKey(
   encryptedSkBase64: string,
   ivBase64: string,
   saltBase64: string,
-  plaintextRecoveryKey: string
+  plaintextRecoveryKey: string,
 ): Promise<UnlockedPrivateKey> {
   const { salt, scheme } = decodeRecoverySalt(saltBase64);
   const iv = fromBase64(ivBase64);
@@ -130,7 +126,7 @@ export async function unwrapPrivateKeyWithRecoveryKey(
   const decryptedBuffer = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: iv as BufferSource },
     kek,
-    ciphertext as BufferSource
+    ciphertext as BufferSource,
   );
 
   try {

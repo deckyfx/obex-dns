@@ -11,9 +11,7 @@ import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import {
-  BIP39_ENGLISH_WORDS,
-} from "../src/lib/crypto/bip39Wordlist";
+import { BIP39_ENGLISH_WORDS } from "../src/lib/crypto/bip39Wordlist";
 import {
   entropy128ToMnemonic,
   generateMnemonic128,
@@ -21,16 +19,8 @@ import {
   validateRecoveryKeyInput,
   normalizeRecoveryKeyForHash,
 } from "../src/lib/crypto/bip39";
-import {
-  generateRecoveryKey,
-  generateRecoveryGroup,
-  hashRecoveryKey,
-  findMatchingRecoveryKey,
-} from "../src/lib/totp";
-import {
-  computeDnsCacheKey,
-  computeDnsCacheKeySync,
-} from "../src/pipeline/cache";
+import { generateRecoveryKey, generateRecoveryGroup, hashRecoveryKey, findMatchingRecoveryKey } from "../src/lib/totp";
+import { computeDnsCacheKey, computeDnsCacheKeySync } from "../src/pipeline/cache";
 import { generateSessionHash } from "../src/utils/crypto";
 
 async function testBip39VectorsAndChecksum(): Promise<void> {
@@ -43,16 +33,13 @@ async function testBip39VectorsAndChecksum(): Promise<void> {
   const zeroMnemonic = await entropy128ToMnemonic(zeroEntropy);
   assert.equal(
     zeroMnemonic,
-    "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
   );
 
   // Official BIP-39 128-bit test vector: all 0xff
   const onesEntropy = new Uint8Array(16).fill(0xff);
   const onesMnemonic = await entropy128ToMnemonic(onesEntropy);
-  assert.equal(
-    onesMnemonic,
-    "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong"
-  );
+  assert.equal(onesMnemonic, "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong");
 
   // Generated mnemonic via generateRecoveryKey()
   const generated = await generateRecoveryKey();
@@ -70,7 +57,7 @@ async function testBip39VectorsAndChecksum(): Promise<void> {
 
   // Non-dictionary word must fail with unknown_word & highlight word index
   const badWordRes = await validateRecoveryKeyInput(
-    "abandon notabip39word abandon abandon abandon abandon abandon abandon abandon abandon abandon about"
+    "abandon notabip39word abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
   );
   assert.equal(badWordRes.valid, false);
   assert.equal(badWordRes.reason, "unknown_word");
@@ -118,33 +105,27 @@ async function testSaltedDigests(): Promise<void> {
   assert.equal(
     await findMatchingRecoveryKey(formattedVariant, [{ hash: h1 }]),
     0,
-    "findMatchingRecoveryKey must match salted v2 hash regardless of casing or separator style"
+    "findMatchingRecoveryKey must match salted v2 hash regardless of casing or separator style",
   );
 
   // Submitting stored hash directly must fail
   assert.equal(
     await findMatchingRecoveryKey(h1, [{ hash: h1 }]),
     -1,
-    "Stored hash string must never verify as plaintext key"
+    "Stored hash string must never verify as plaintext key",
   );
 
   // Legacy unsalted SHA-256 compatibility check
   const legacyKey = "123453-678908-246802-135798-987659";
-  const unsaltedLegacy = crypto
-    .createHash("sha256")
-    .update(normalizeRecoveryKeyForHash(legacyKey))
-    .digest("hex");
+  const unsaltedLegacy = crypto.createHash("sha256").update(normalizeRecoveryKeyForHash(legacyKey)).digest("hex");
   assert.equal(
     await findMatchingRecoveryKey(legacyKey, [{ hash: unsaltedLegacy }]),
     0,
-    "Legacy unsalted SHA-256 recovery hashes must stay readable until rotated"
+    "Legacy unsalted SHA-256 recovery hashes must stay readable until rotated",
   );
 
   // DNS cache key must not equal unsalted raw digest
-  const unsaltedCache = crypto
-    .createHash("sha256")
-    .update("prof_1\0example.com\0A\0cd0:ar0:")
-    .digest("hex");
+  const unsaltedCache = crypto.createHash("sha256").update("prof_1\0example.com\0A\0cd0:ar0:").digest("hex");
   const saltedCacheSync = computeDnsCacheKeySync("prof_1", "example.com", "A", "cd0:ar0:");
   const saltedCacheAsync = await computeDnsCacheKey("prof_1", "example.com", "A", "cd0:ar0:");
   if (saltedCacheSync !== null) {
@@ -154,10 +135,7 @@ async function testSaltedDigests(): Promise<void> {
   assert.notEqual(saltedCacheAsync, unsaltedCache, "DNS cache key must be isolate-salted");
 
   // Session hash must be domain-salted
-  const legacyUnsaltedSession = crypto
-    .createHash("sha256")
-    .update("u_123:sess_456")
-    .digest("hex");
+  const legacyUnsaltedSession = crypto.createHash("sha256").update("u_123:sess_456").digest("hex");
   const saltedSession = await generateSessionHash("sess_456", "u_123");
   assert.notEqual(saltedSession, legacyUnsaltedSession, "Session hash must include versioned domain salt");
 
@@ -181,12 +159,9 @@ function testUiValidationEnforcement(): void {
     const content = fs.readFileSync(path.join(repoRoot, relPath), "utf8");
     assert.ok(
       content.includes("RecoveryKeyInput"),
-      `${relPath} must render RecoveryKeyInput instead of plain unvalidated InputGroup`
+      `${relPath} must render RecoveryKeyInput instead of plain unvalidated InputGroup`,
     );
-    assert.ok(
-      content.includes("onValidityChange"),
-      `${relPath} must wire onValidityChange to gate form submission`
-    );
+    assert.ok(content.includes("onValidityChange"), `${relPath} must wire onValidityChange to gate form submission`);
   }
 
   const submitHooks = [
@@ -201,21 +176,21 @@ function testUiValidationEnforcement(): void {
     const content = fs.readFileSync(path.join(repoRoot, relPath), "utf8");
     assert.ok(
       content.includes("validateRecoveryKeyInput"),
-      `${relPath} must validate recovery key checksum inside submit handler`
+      `${relPath} must validate recovery key checksum inside submit handler`,
     );
   }
 
   const setupPin = fs.readFileSync(
     path.join(repoRoot, "web/src/views/AccountView/components/SetupPinDialog.tsx"),
-    "utf8"
+    "utf8",
   );
   assert.ok(setupPin.includes("!PIN_REGEX.test(newPin)") && setupPin.includes("newPin !== confirmPin"));
 
   const disablePin = fs.readFileSync(
     path.join(repoRoot, "web/src/views/AccountView/components/DisablePinDialog.tsx"),
-    "utf8"
+    "utf8",
   );
-  assert.ok(disablePin.includes("verifyTotp.replace(/\\D/g, \"\").length !== 6"));
+  assert.ok(disablePin.includes('verifyTotp.replace(/\\D/g, "").length !== 6'));
 
   console.log("   ✓ All Recovery Key, PIN, and TOTP forms enforce validation at UI & submit layers.");
 }

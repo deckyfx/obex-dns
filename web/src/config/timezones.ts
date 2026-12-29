@@ -15,13 +15,11 @@ export const timezoneOptions = [
     value: "Pacific/Honolulu",
   },
   {
-    label:
-      "America/Anchorage (Anchorage, Alaska) (Standard: UTC-9 / DST: UTC-8)",
+    label: "America/Anchorage (Anchorage, Alaska) (Standard: UTC-9 / DST: UTC-8)",
     value: "America/Anchorage",
   },
   {
-    label:
-      "America/Los_Angeles (Pacific Time) (Standard: UTC-8 / DST: UTC-7)",
+    label: "America/Los_Angeles (Pacific Time) (Standard: UTC-8 / DST: UTC-7)",
     value: "America/Los_Angeles",
   },
   {
@@ -61,13 +59,11 @@ export const timezoneOptions = [
     value: "Europe/London",
   },
   {
-    label:
-      "Europe/Paris (Paris, Berlin, Rome) (Standard: UTC+1 / DST: UTC+2)",
+    label: "Europe/Paris (Paris, Berlin, Rome) (Standard: UTC+1 / DST: UTC+2)",
     value: "Europe/Paris",
   },
   {
-    label:
-      "Europe/Kyiv (Kyiv, Helsinki, Cairo) (Standard: UTC+2 / DST: UTC+3)",
+    label: "Europe/Kyiv (Kyiv, Helsinki, Cairo) (Standard: UTC+2 / DST: UTC+3)",
     value: "Europe/Kyiv",
   },
   {
@@ -91,8 +87,7 @@ export const timezoneOptions = [
     value: "Asia/Bangkok",
   },
   {
-    label:
-      "Asia/Singapore (Beijing, Shanghai, Singapore, Taipei) (Standard: UTC+8)",
+    label: "Asia/Singapore (Beijing, Shanghai, Singapore, Taipei) (Standard: UTC+8)",
     value: "Asia/Singapore",
   },
   {
@@ -100,8 +95,7 @@ export const timezoneOptions = [
     value: "Asia/Tokyo",
   },
   {
-    label:
-      "Australia/Sydney (Sydney, Melbourne) (Standard: UTC+10 / DST: UTC+11)",
+    label: "Australia/Sydney (Sydney, Melbourne) (Standard: UTC+10 / DST: UTC+11)",
     value: "Australia/Sydney",
   },
   {
@@ -109,8 +103,7 @@ export const timezoneOptions = [
     value: "Pacific/Noumea",
   },
   {
-    label:
-      "Pacific/Auckland (Auckland, Suva) (Standard: UTC+12 / DST: UTC+13)",
+    label: "Pacific/Auckland (Auckland, Suva) (Standard: UTC+12 / DST: UTC+13)",
     value: "Pacific/Auckland",
   },
 ];

@@ -43,12 +43,12 @@ export async function handleForgotPasswordRequest(request: Request, env: Env): P
   const userAgent = request.headers.get("User-Agent");
 
   // Step 1: Init recovery session
-  if (path === '/api/auth/forgot-password/init' && request.method === 'POST') {
+  if (path === "/api/auth/forgot-password/init" && request.method === "POST") {
     if (await cacheUtils.isRateLimited(cache, `forgot_pw_ip:${clientIp}`, 10, 600)) {
       return new Response("Too many attempts", { status: 429 });
     }
 
-    const { username, turnstileToken } = await request.json() as any;
+    const { username, turnstileToken } = (await request.json()) as any;
     if (!username) {
       return new Response("Username is required", { status: 400 });
     }
@@ -56,15 +56,15 @@ export async function handleForgotPasswordRequest(request: Request, env: Env): P
     // Verify Turnstile if enabled
     const settingsModel = new SystemSettingsModel(env.DB);
     const [secretKey, enabled] = await Promise.all([
-      settingsModel.get('turnstile_secret_key'),
-      settingsModel.get('turnstile_enabled_login')
+      settingsModel.get("turnstile_secret_key"),
+      settingsModel.get("turnstile_enabled_login"),
     ]);
-    const effectiveSecret = secretKey || env.TURNSTILE_SECRET_KEY || '';
-    if (enabled === 'true') {
+    const effectiveSecret = secretKey || env.TURNSTILE_SECRET_KEY || "";
+    if (enabled === "true") {
       if (!effectiveSecret) {
         return new Response("Turnstile verification is enabled but secret key is not configured", { status: 503 });
       }
-      if (!await verifyTurnstile(turnstileToken, effectiveSecret, clientIp)) {
+      if (!(await verifyTurnstile(turnstileToken, effectiveSecret, clientIp))) {
         return new Response("Verification failed", { status: 400 });
       }
     }
@@ -96,13 +96,16 @@ export async function handleForgotPasswordRequest(request: Request, env: Env): P
 
     // If no MFA configured at all, user cannot self-reset
     if (!has_passkey && !has_totp && !has_recovery_keys) {
-      return new Response(JSON.stringify({
-        can_reset: false,
-        reason: "no_mfa_configured"
-      }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" }
-      });
+      return new Response(
+        JSON.stringify({
+          can_reset: false,
+          reason: "no_mfa_configured",
+        }),
+        {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        },
+      );
     }
 
     // Prepare WebAuthn options if user has Passkeys
@@ -113,13 +116,13 @@ export async function handleForgotPasswordRequest(request: Request, env: Env): P
       passkey_options = {
         challenge: passkey_challenge,
         rpId: url.hostname,
-        allowCredentials: passkeys.map(p => ({
+        allowCredentials: passkeys.map((p) => ({
           id: p.credential_id,
           type: "public-key",
-          transports: p.transports ? JSON.parse(p.transports) : undefined
+          transports: p.transports ? JSON.parse(p.transports) : undefined,
         })),
         timeout: 60000,
-        userVerification: "preferred"
+        userVerification: "preferred",
       };
     }
 
@@ -129,156 +132,162 @@ export async function handleForgotPasswordRequest(request: Request, env: Env): P
       username: user.username,
       passkeyChallenge: passkey_challenge,
       rpId: url.hostname,
-      failedAttempts: 0
+      failedAttempts: 0,
     };
 
     // Cache recovery state for 5 minutes (300s)
     await cacheUtils.set(cache, `forgot_pw_state:${recoveryToken}`, recoveryState, 300);
 
-    return new Response(JSON.stringify({
-      can_reset: true,
-      recoveryToken,
-      has_passkey,
-      passkey_options,
-      has_totp,
-      has_recovery_keys
-    }), {
-      headers: { "Content-Type": "application/json" }
-    });
+    return new Response(
+      JSON.stringify({
+        can_reset: true,
+        recoveryToken,
+        has_passkey,
+        passkey_options,
+        has_totp,
+        has_recovery_keys,
+      }),
+      {
+        headers: { "Content-Type": "application/json" },
+      },
+    );
   }
 
   // Step 2: Verify MFA identity
-  if (path === '/api/auth/forgot-password/verify' && request.method === 'POST') {
+  if (path === "/api/auth/forgot-password/verify" && request.method === "POST") {
     if (await cacheUtils.isRateLimited(cache, `forgot_pw_verify_ip:${clientIp}`, 15, 600)) {
       return new Response("Too many attempts", { status: 429 });
     }
-    const { recoveryToken, passkeyAssertion, totpToken, totpTokenHash, totpSalt, recoveryKey } = await request.json() as any;
+    const { recoveryToken, passkeyAssertion, totpToken, totpTokenHash, totpSalt, recoveryKey } =
+      (await request.json()) as any;
     if (!recoveryToken) {
       return new Response("Recovery token is required", { status: 400 });
     }
 
     return withTokenLock(`forgot_pw:${recoveryToken}`, async () => {
-    const cacheKey = `forgot_pw_state:${recoveryToken}`;
-    const state = await cacheUtils.get<RecoveryState>(cache, cacheKey);
-    if (!state) {
-      return new Response("Recovery session expired or invalid", { status: 400 });
-    }
-
-    if (state.failedAttempts >= 3) {
-      await cacheUtils.delete(cache, cacheKey);
-      return new Response("Too many failed attempts. Please start over.", { status: 429 });
-    }
-
-    const user = await userModel.getById(state.userId);
-    if (!user) {
-      await cacheUtils.delete(cache, cacheKey);
-      return new Response("User not found", { status: 404 });
-    }
-
-    // Verify Passkey
-    if (passkeyAssertion && state.passkeyChallenge) {
-      const passkeyModel = new PasskeyModel(env.DB);
-      const passkeys = await passkeyModel.listByUser(user.id);
-      const passkey = passkeys.find(p => p.credential_id === passkeyAssertion.id);
-
-      if (!passkey) {
-        state.failedAttempts++;
-        await cacheUtils.set(cache, cacheKey, state, 300);
-        return new Response("Passkey not recognized", { status: 400 });
+      const cacheKey = `forgot_pw_state:${recoveryToken}`;
+      const state = await cacheUtils.get<RecoveryState>(cache, cacheKey);
+      if (!state) {
+        return new Response("Recovery session expired or invalid", { status: 400 });
       }
 
-      try {
-        const { signCount } = await verifyAuthenticationResponse({
-          clientDataJSON: passkeyAssertion.response.clientDataJSON,
-          authenticatorData: passkeyAssertion.response.authenticatorData,
-          signature: passkeyAssertion.response.signature,
-          publicKeySpki: passkey.public_key,
-          algorithm: passkey.algorithm,
-          expectedChallenge: state.passkeyChallenge,
-          expectedOrigin: `${url.protocol}//${url.host}`,
-          expectedRpId: state.rpId,
-          previousSignCount: passkey.sign_count,
-          requireUserVerification: true
-        });
-
-        await passkeyModel.updateUsage(passkey.id, signCount);
-        await activityLog.record(user.id, 'passkey_verify_success', clientIp, userAgent, { flow: 'forgot_password' });
-      } catch (err: any) {
-        state.failedAttempts++;
-        await cacheUtils.set(cache, cacheKey, state, 300);
-        return new Response("Passkey verification failed", { status: 400 });
-      }
-    }
-    // Verify Recovery Key
-    else if (recoveryKey) {
-      let storedHashes: StoredRecoveryKey[] = [];
-      try {
-        const raw = user.totp_recovery_keys;
-        storedHashes = typeof raw === 'string' ? JSON.parse(raw || '[]') : (raw || []);
-        if (!Array.isArray(storedHashes)) storedHashes = [storedHashes];
-      } catch {}
-
-      const matchIndex = await findMatchingRecoveryKey(recoveryKey, storedHashes);
-      if (matchIndex === -1) {
-        state.failedAttempts++;
-        await cacheUtils.set(cache, cacheKey, state, 300);
-        return new Response("Invalid recovery key", { status: 400 });
+      if (state.failedAttempts >= 3) {
+        await cacheUtils.delete(cache, cacheKey);
+        return new Response("Too many failed attempts. Please start over.", { status: 429 });
       }
 
-      await userModel.consumeRecoveryKey(user.id, matchIndex, storedHashes);
-      await activityLog.record(user.id, 'recovery_key_used', clientIp, userAgent, { flow: 'forgot_password', remaining: storedHashes.length - 1 });
-    }
-    // Verify TOTP (supports direct 6-digit token over TLS as well as legacy salted hash)
-    else if ((totpToken || totpTokenHash) && user.totp_secret) {
-      const totpResult = totpToken
-        ? await verifyTOTPWithStep(user.totp_secret, totpToken)
-        : await verifyTOTPWithStep(user.totp_secret, totpTokenHash, totpSalt);
-      if (!totpResult.valid) {
-        state.failedAttempts++;
-        await cacheUtils.set(cache, cacheKey, state, 300);
-        return new Response("Invalid TOTP code", { status: 400 });
+      const user = await userModel.getById(state.userId);
+      if (!user) {
+        await cacheUtils.delete(cache, cacheKey);
+        return new Response("User not found", { status: 404 });
       }
 
-      // Unified anti-replay protection across login, reauth, and password recovery
-      if (totpResult.timeStep !== undefined) {
-        const stepKey = `totp_used:${user.id}:${totpResult.timeStep}`;
-        const replayed = await cacheUtils.get(cache, stepKey);
-        if (replayed) {
+      // Verify Passkey
+      if (passkeyAssertion && state.passkeyChallenge) {
+        const passkeyModel = new PasskeyModel(env.DB);
+        const passkeys = await passkeyModel.listByUser(user.id);
+        const passkey = passkeys.find((p) => p.credential_id === passkeyAssertion.id);
+
+        if (!passkey) {
           state.failedAttempts++;
           await cacheUtils.set(cache, cacheKey, state, 300);
-          return new Response("TOTP code already used, please wait for next code", { status: 400 });
+          return new Response("Passkey not recognized", { status: 400 });
         }
-        await cacheUtils.set(cache, stepKey, 1, 90);
+
+        try {
+          const { signCount } = await verifyAuthenticationResponse({
+            clientDataJSON: passkeyAssertion.response.clientDataJSON,
+            authenticatorData: passkeyAssertion.response.authenticatorData,
+            signature: passkeyAssertion.response.signature,
+            publicKeySpki: passkey.public_key,
+            algorithm: passkey.algorithm,
+            expectedChallenge: state.passkeyChallenge,
+            expectedOrigin: `${url.protocol}//${url.host}`,
+            expectedRpId: state.rpId,
+            previousSignCount: passkey.sign_count,
+            requireUserVerification: true,
+          });
+
+          await passkeyModel.updateUsage(passkey.id, signCount);
+          await activityLog.record(user.id, "passkey_verify_success", clientIp, userAgent, { flow: "forgot_password" });
+        } catch (err: any) {
+          state.failedAttempts++;
+          await cacheUtils.set(cache, cacheKey, state, 300);
+          return new Response("Passkey verification failed", { status: 400 });
+        }
+      }
+      // Verify Recovery Key
+      else if (recoveryKey) {
+        let storedHashes: StoredRecoveryKey[] = [];
+        try {
+          const raw = user.totp_recovery_keys;
+          storedHashes = typeof raw === "string" ? JSON.parse(raw || "[]") : raw || [];
+          if (!Array.isArray(storedHashes)) storedHashes = [storedHashes];
+        } catch {}
+
+        const matchIndex = await findMatchingRecoveryKey(recoveryKey, storedHashes);
+        if (matchIndex === -1) {
+          state.failedAttempts++;
+          await cacheUtils.set(cache, cacheKey, state, 300);
+          return new Response("Invalid recovery key", { status: 400 });
+        }
+
+        await userModel.consumeRecoveryKey(user.id, matchIndex, storedHashes);
+        await activityLog.record(user.id, "recovery_key_used", clientIp, userAgent, {
+          flow: "forgot_password",
+          remaining: storedHashes.length - 1,
+        });
+      }
+      // Verify TOTP (supports direct 6-digit token over TLS as well as legacy salted hash)
+      else if ((totpToken || totpTokenHash) && user.totp_secret) {
+        const totpResult = totpToken
+          ? await verifyTOTPWithStep(user.totp_secret, totpToken)
+          : await verifyTOTPWithStep(user.totp_secret, totpTokenHash, totpSalt);
+        if (!totpResult.valid) {
+          state.failedAttempts++;
+          await cacheUtils.set(cache, cacheKey, state, 300);
+          return new Response("Invalid TOTP code", { status: 400 });
+        }
+
+        // Unified anti-replay protection across login, reauth, and password recovery
+        if (totpResult.timeStep !== undefined) {
+          const stepKey = `totp_used:${user.id}:${totpResult.timeStep}`;
+          const replayed = await cacheUtils.get(cache, stepKey);
+          if (replayed) {
+            state.failedAttempts++;
+            await cacheUtils.set(cache, cacheKey, state, 300);
+            return new Response("TOTP code already used, please wait for next code", { status: 400 });
+          }
+          await cacheUtils.set(cache, stepKey, 1, 90);
+        }
+
+        await activityLog.record(user.id, "totp_verify_success", clientIp, userAgent, { flow: "forgot_password" });
+      } else {
+        return new Response("No valid MFA credential provided", { status: 400 });
       }
 
-      await activityLog.record(user.id, 'totp_verify_success', clientIp, userAgent, { flow: 'forgot_password' });
-    }
-    else {
-      return new Response("No valid MFA credential provided", { status: 400 });
-    }
+      // MFA verified! Invalidate recovery session and issue single-use resetToken
+      await cacheUtils.delete(cache, cacheKey);
 
-    // MFA verified! Invalidate recovery session and issue single-use resetToken
-    await cacheUtils.delete(cache, cacheKey);
+      const resetToken = generateId(32);
+      const resetState: ResetState = {
+        userId: user.id,
+        username: user.username,
+      };
+      await cacheUtils.set(cache, `forgot_pw_reset:${resetToken}`, resetState, 300);
 
-    const resetToken = generateId(32);
-    const resetState: ResetState = {
-      userId: user.id,
-      username: user.username
-    };
-    await cacheUtils.set(cache, `forgot_pw_reset:${resetToken}`, resetState, 300);
-
-    return new Response(JSON.stringify({ success: true, resetToken }), {
-      headers: { "Content-Type": "application/json" }
-    });
+      return new Response(JSON.stringify({ success: true, resetToken }), {
+        headers: { "Content-Type": "application/json" },
+      });
     });
   }
 
   // Step 3: Reset password
-  if (path === '/api/auth/forgot-password/reset' && request.method === 'POST') {
+  if (path === "/api/auth/forgot-password/reset" && request.method === "POST") {
     if (hasLeakedCredentialHeader(request)) {
       return new Response("password_leaked", { status: 400 });
     }
-    const { resetToken, newPassword } = await request.json() as any;
+    const { resetToken, newPassword } = (await request.json()) as any;
     if (!resetToken || !newPassword) {
       return new Response("Reset token and new password are required", { status: 400 });
     }
@@ -313,10 +322,12 @@ export async function handleForgotPasswordRequest(request: Request, env: Env): P
     await sessionModel.deleteAllByUserId(user.id);
     invalidateAuthUserCacheByUserId(user.id);
 
-    await activityLog.record(user.id, 'password_change_success', clientIp, userAgent, { method: 'forgot_password_reset' });
+    await activityLog.record(user.id, "password_change_success", clientIp, userAgent, {
+      method: "forgot_password_reset",
+    });
 
     return new Response(JSON.stringify({ success: true }), {
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json" },
     });
   }
 

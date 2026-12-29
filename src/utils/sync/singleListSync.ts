@@ -60,7 +60,7 @@ export async function isGlobalListCacheHealthy(
   listModel: ListModel,
   listBloomModel: ListBloomModel,
   maxDomains: number,
-  falsePositiveRate: number
+  falsePositiveRate: number,
 ): Promise<{
   healthy: boolean;
   meta: Awaited<ReturnType<ListModel["getGlobalListMetadata"]>>;
@@ -83,18 +83,14 @@ export async function isGlobalListCacheHealthy(
   const expectedDims = BloomFilter.computeDimensions(maxDomains, falsePositiveRate);
   // Hash count `k` depends only on target false-positive rate `p`, allowing heterogeneous
   // per-list dynamic capacities `m_i` while still invalidating stale filters when `p` changes.
-  const actualRuleCount =
-    (meta.stats.exact_rules || 0) + (meta.stats.subdomain_rules || 0);
+  const actualRuleCount = (meta.stats.exact_rules || 0) + (meta.stats.subdomain_rules || 0);
   const minExpectedItems = Math.max(100, actualRuleCount);
   const minDims = BloomFilter.computeDimensions(minExpectedItems, falsePositiveRate);
   const optimalCap = Math.min(maxDomains, Math.max(1000, Math.ceil(minExpectedItems * 1.5)));
   const optimalDims = BloomFilter.computeDimensions(optimalCap, falsePositiveRate);
   // Flag grossly oversized legacy fixed-dimension blooms (e.g. 50 rules inside a 5M / 11.4 MiB bloom)
   // so the next sync shrinks them and keeps the full Filter Ensemble well within its RAM budget.
-  const isGrosslyOversized =
-    optimalCap < maxDomains &&
-    actualRuleCount > 0 &&
-    headerDims.size > optimalDims.size * 4;
+  const isGrosslyOversized = optimalCap < maxDomains && actualRuleCount > 0 && headerDims.size > optimalDims.size * 4;
   const dimsHealthy =
     headerDims.hashes === expectedDims.hashes &&
     headerDims.size >= Math.floor(minDims.size * 0.95) &&
@@ -121,7 +117,7 @@ export async function syncGlobalList(
   listModel: ListModel,
   listBloomModel: ListBloomModel,
   now: number,
-  options?: GlobalListSyncOptions
+  options?: GlobalListSyncOptions,
 ): Promise<SingleListSyncResult> {
   const canonicalUrl = ListModel.normalizeUrl(url);
   const timeoutMs = Number(env.SYNC_TIMEOUT_MS) || 120000;
@@ -135,20 +131,20 @@ export async function syncGlobalList(
   const maxRewrites = Number(env.MAX_ADGUARD_REWRITES) || 50000;
 
   const allowPartial = options?.allowPartial === true;
-  const localExactDb = env?.DB as unknown as {
-    replaceExactDomainHashes?: (
-      listUrl: string,
-      flatHashes: Uint8Array,
-      ruleCount: number,
-      updatedAt: number
-    ) => void;
-  } | undefined;
+  const localExactDb = env?.DB as unknown as
+    | {
+        replaceExactDomainHashes?: (
+          listUrl: string,
+          flatHashes: Uint8Array,
+          ruleCount: number,
+          updatedAt: number,
+        ) => void;
+      }
+    | undefined;
   const exactCollector =
-    !allowPartial && typeof localExactDb?.replaceExactDomainHashes === "function"
-      ? new ExactHashCollector()
-      : null;
-  const maxRulesPerRun = allowPartial ? (Number(env.SYNC_MAX_DOMAINS_PER_RUN) || 0) : 0;
-  const maxBytesPerRun = allowPartial ? (Number(env.SYNC_MAX_BYTES_PER_RUN) || 0) : 0;
+    !allowPartial && typeof localExactDb?.replaceExactDomainHashes === "function" ? new ExactHashCollector() : null;
+  const maxRulesPerRun = allowPartial ? Number(env.SYNC_MAX_DOMAINS_PER_RUN) || 0 : 0;
+  const maxBytesPerRun = allowPartial ? Number(env.SYNC_MAX_BYTES_PER_RUN) || 0 : 0;
 
   // Cooperative scheduling parameters
   const yieldBatchSize = Number(env.SYNC_YIELD_BATCH_SIZE) || 5000;
@@ -159,12 +155,10 @@ export async function syncGlobalList(
     listModel,
     listBloomModel,
     maxDomains,
-    falsePositiveRate
+    falsePositiveRate,
   );
   const existingCheckpoint =
-    typeof listModel.getSyncState === "function"
-      ? await listModel.getSyncState(canonicalUrl)
-      : null;
+    typeof listModel.getSyncState === "function" ? await listModel.getSyncState(canonicalUrl) : null;
 
   let activeCheckpoint = options?.force ? null : existingCheckpoint;
 
@@ -187,7 +181,7 @@ export async function syncGlobalList(
   let adguardPayload: AdGuardPayload = {
     exceptions: [],
     rewrites: {},
-    patterns: []
+    patterns: [],
   };
   let rewriteCount = 0;
   let count = 0;
@@ -215,10 +209,7 @@ export async function syncGlobalList(
     if (stagingBuf) {
       try {
         const restoredBloom = BloomFilter.fromUint8Array(new Uint8Array(stagingBuf));
-        if (
-          restoredBloom.getSize() === listBloom.getSize() &&
-          restoredBloom.getHashes() === listBloom.getHashes()
-        ) {
+        if (restoredBloom.getSize() === listBloom.getSize() && restoredBloom.getHashes() === listBloom.getHashes()) {
           listBloom = restoredBloom;
           adguardPayload = activeCheckpoint.adguard_payload;
           rewriteCount = Object.keys(adguardPayload.rewrites).length;
@@ -227,8 +218,8 @@ export async function syncGlobalList(
           rehydrated = true;
           console.log(
             `[Sync Global] Resuming segmented sync for ${canonicalUrl} from segment #${activeCheckpoint.segment_index} (` +
-            `${activeCheckpoint.supports_range ? `byte=${activeCheckpoint.next_byte_offset}` : `skipRules=${activeCheckpoint.skip_rules}`}, ` +
-            `accumulated=${count} rules).`
+              `${activeCheckpoint.supports_range ? `byte=${activeCheckpoint.next_byte_offset}` : `skipRules=${activeCheckpoint.skip_rules}`}, ` +
+              `accumulated=${count} rules).`,
           );
         }
       } catch (restoreErr) {
@@ -276,7 +267,7 @@ export async function syncGlobalList(
     unsupportedLines,
     notModified,
     etag,
-    lastModified
+    lastModified,
   } = await fetchListContent(
     canonicalUrl,
     maxListBytes,
@@ -297,10 +288,7 @@ export async function syncGlobalList(
           stats.exact_rules++;
         }
         count++;
-        if (
-          activeBloomCapacity < maxDomains &&
-          stats.exact_rules + stats.subdomain_rules > activeBloomCapacity
-        ) {
+        if (activeBloomCapacity < maxDomains && stats.exact_rules + stats.subdomain_rules > activeBloomCapacity) {
           capacityOverflowed = true;
         }
       } else if (rule.kind === AdGuardRuleKind.EXCEPTION && rule.domain) {
@@ -308,7 +296,7 @@ export async function syncGlobalList(
           adguardPayload.exceptions.push({
             domain: rule.domain,
             includeSubdomains: Boolean(rule.includeSubdomains),
-            raw: rule.raw
+            raw: rule.raw,
           });
           stats.exception_rules++;
           count++;
@@ -321,7 +309,7 @@ export async function syncGlobalList(
           adguardPayload.rewrites[rule.domain] = {
             ...rule.rewrite,
             includeSubdomains: Boolean(rule.includeSubdomains),
-            raw: rule.raw
+            raw: rule.raw,
           };
           stats.rewrite_rules++;
           count++;
@@ -331,7 +319,7 @@ export async function syncGlobalList(
           adguardPayload.patterns.push({
             pattern: rule.patternRegex,
             apexIndex: rule.apexIndex,
-            raw: rule.raw
+            raw: rule.raw,
           });
           if (rule.raw.startsWith("/")) {
             stats.regex_rules++;
@@ -364,8 +352,8 @@ export async function syncGlobalList(
       onReset: () => {
         activeCheckpoint = null;
         resetAccumulator();
-      }
-    }
+      },
+    },
   );
 
   if (notModified) {
@@ -378,7 +366,7 @@ export async function syncGlobalList(
       now,
       etag ?? meta?.etag,
       lastModified ?? meta?.last_modified,
-      null
+      null,
     );
     return { syncError: null, notModified: true, partial: false };
   }
@@ -394,14 +382,15 @@ export async function syncGlobalList(
     const segNum = (activeCheckpoint?.segment_index ?? 0) + 1;
     stats.total_rules = count;
     stats.comment_lines = (activeCheckpoint?.supports_range ? stats.comment_lines : 0) + (commentLines ?? 0);
-    stats.unsupported_lines = (activeCheckpoint?.supports_range ? stats.unsupported_lines : 0) + (unsupportedLines ?? 0);
+    stats.unsupported_lines =
+      (activeCheckpoint?.supports_range ? stats.unsupported_lines : 0) + (unsupportedLines ?? 0);
     stats.total_bytes = totalBytes ?? stats.total_bytes;
     stats.truncated = false;
 
     const stagingSaved = await listBloomModel.upsertStagingListBloom(
       canonicalUrl,
       listBloom.toUint8Array().buffer as ArrayBuffer,
-      now
+      now,
     );
     const stateSaved = stagingSaved
       ? await listModel.saveSyncState({
@@ -421,7 +410,7 @@ export async function syncGlobalList(
 
     if (stateSaved) {
       console.log(
-        `[Sync Global] Segmented checkpoint #${segNum} saved for ${canonicalUrl} (${count} rules, ${stats.total_bytes ?? 0} bytes). Continuing in next pass.`
+        `[Sync Global] Segmented checkpoint #${segNum} saved for ${canonicalUrl} (${count} rules, ${stats.total_bytes ?? 0} bytes). Continuing in next pass.`,
       );
       return { syncError: null, notModified: false, partial: true };
     }
@@ -432,7 +421,8 @@ export async function syncGlobalList(
   if (!fetchError) {
     stats.total_rules = count;
     stats.comment_lines = (activeCheckpoint?.supports_range ? stats.comment_lines : 0) + (commentLines ?? 0);
-    stats.unsupported_lines = (activeCheckpoint?.supports_range ? stats.unsupported_lines : 0) + (unsupportedLines ?? 0);
+    stats.unsupported_lines =
+      (activeCheckpoint?.supports_range ? stats.unsupported_lines : 0) + (unsupportedLines ?? 0);
     stats.total_bytes = totalBytes;
     const hitRuleCap = count >= maxListDomains || truncationReason === "rules";
     stats.truncated = Boolean(truncated || hitRuleCap);
@@ -445,12 +435,12 @@ export async function syncGlobalList(
         syncError = `List truncated at ${maxListDomains.toLocaleString()} rules: Maximum rule capacity reached. Excess rules were omitted.`;
       }
       console.warn(
-        `[Sync Global] URL ${canonicalUrl} truncated (${truncationReason ?? "rules"}) with ${count} rules and ${totalBytes ?? 0} bytes. Warning: ${syncError}`
+        `[Sync Global] URL ${canonicalUrl} truncated (${truncationReason ?? "rules"}) with ${count} rules and ${totalBytes ?? 0} bytes. Warning: ${syncError}`,
       );
     }
 
     const saveOps: Promise<any>[] = [
-      listBloomModel.upsertListBloom(canonicalUrl, listBloom.toUint8Array().buffer as ArrayBuffer, now)
+      listBloomModel.upsertListBloom(canonicalUrl, listBloom.toUint8Array().buffer as ArrayBuffer, now),
     ];
     if (env?.DB) {
       saveOps.push(new AdguardRulesModel(env.DB).upsertListRules(canonicalUrl, adguardPayload, now));
@@ -467,16 +457,14 @@ export async function syncGlobalList(
           canonicalUrl,
           exactCollector.toUint8Array(),
           stats.exact_rules + stats.subdomain_rules,
-          now
+          now,
         );
       }
       if (existingCheckpoint) {
         await clearCheckpointArtifacts();
       }
       if (!truncated) {
-        console.log(
-          `[Sync Global] successfully updated global list ${canonicalUrl} with ${count} rules.`
-        );
+        console.log(`[Sync Global] successfully updated global list ${canonicalUrl} with ${count} rules.`);
       }
     } catch (saveErr: any) {
       const saveMsg = saveErr?.message || String(saveErr);
@@ -486,7 +474,7 @@ export async function syncGlobalList(
   } else {
     console.warn(
       `[Sync Global] failed to fetch/parse global list ${canonicalUrl}. ` +
-        `Skipping and keeping old bloom. Error: ${fetchError}`
+        `Skipping and keeping old bloom. Error: ${fetchError}`,
     );
   }
 
@@ -496,7 +484,7 @@ export async function syncGlobalList(
     capacityOverflowed ? null : (etag ?? meta?.etag),
     capacityOverflowed ? null : (lastModified ?? meta?.last_modified),
     syncError,
-    fetchError ? undefined : stats
+    fetchError ? undefined : stats,
   );
   return { syncError, notModified: false, partial: false };
 }
@@ -510,7 +498,7 @@ export async function syncSingleList(
   env: Env,
   listModel: ListModel,
   listBloomModel: ListBloomModel,
-  now: number
+  now: number,
 ): Promise<SingleListSyncResult> {
   return await syncGlobalList(list.url, env, listModel, listBloomModel, now);
 }

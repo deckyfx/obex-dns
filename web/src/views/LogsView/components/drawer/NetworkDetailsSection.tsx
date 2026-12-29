@@ -13,11 +13,7 @@ export interface NetworkDetailsSectionProps {
   loading: boolean;
 }
 
-export const NetworkDetailsSection: React.FC<NetworkDetailsSectionProps> = ({
-  selectedLog,
-  detailedLog,
-  loading,
-}) => {
+export const NetworkDetailsSection: React.FC<NetworkDetailsSectionProps> = ({ selectedLog, detailedLog, loading }) => {
   const { t, i18n } = useTranslation();
 
   const clientIp = detailedLog?.client_ip || selectedLog.client_ip;
@@ -42,9 +38,7 @@ export const NetworkDetailsSection: React.FC<NetworkDetailsSectionProps> = ({
         <div className="space-y-4">
           {/* Client (Source) */}
           <div>
-            <div className="text-[10px] uppercase font-bold opacity-50 mb-1">
-              {t("logs.clientSource")}
-            </div>
+            <div className="text-[10px] uppercase font-bold opacity-50 mb-1">{t("logs.clientSource")}</div>
             <div className="flex justify-between items-center">
               <span className="font-mono">
                 {clientIp || (loading ? <Skeleton className="h-3.5 w-28 inline-block" /> : "-")}
@@ -60,9 +54,7 @@ export const NetworkDetailsSection: React.FC<NetworkDetailsSectionProps> = ({
           {/* Destination */}
           <div>
             <div className="flex justify-between items-center mb-1">
-              <div className="text-[10px] uppercase font-bold opacity-50">
-                {t("logs.destination")}
-              </div>
+              <div className="text-[10px] uppercase font-bold opacity-50">{t("logs.destination")}</div>
               {(destCountryCode || loading) && (
                 <Tag minimal title={destCountry || destCountryCode || "Unknown"}>
                   {destCountryCode ? getFlagEmoji(destCountryCode) : "-"}
@@ -79,11 +71,7 @@ export const NetworkDetailsSection: React.FC<NetworkDetailsSectionProps> = ({
                 <div className="flex items-start gap-3">
                   <MapPin size={16} className="oklch(60.9% 0.126 221.723) mt-1 shrink-0" />
                   <div>
-                    {geoDetails.locationTitle && (
-                      <div className="font-bold text-sm">
-                        {geoDetails.locationTitle}
-                      </div>
-                    )}
+                    {geoDetails.locationTitle && <div className="font-bold text-sm">{geoDetails.locationTitle}</div>}
                     {(geoDetails.isp || geoDetails.as) && (
                       <div className="text-xs opacity-70 mt-1">
                         {geoDetails.isp}

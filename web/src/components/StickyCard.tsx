@@ -37,16 +37,14 @@ export const StickyCardHeader: React.FC<StickyCardHeaderProps> = ({
         "bp6-card-sticky-header flex flex-wrap items-center justify-between gap-3 px-6 py-3.5 rounded-t-md border-b",
         sticky && "sticky top-0 z-30 shadow-xs",
         onClick && "cursor-pointer select-none",
-        className
+        className,
       )}
     >
       <H4 className="flex items-center gap-2 text-base font-semibold m-0 min-w-0">
         {icon && <span className="shrink-0 flex items-center">{icon}</span>}
         <span className="truncate">{title}</span>
       </H4>
-      {actions && (
-        <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">{actions}</div>
-      )}
+      {actions && <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">{actions}</div>}
     </div>
   );
 };

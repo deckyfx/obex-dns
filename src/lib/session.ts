@@ -1,8 +1,8 @@
-import { Env, User } from '../types';
-import { SessionModel } from '../models/session';
-import { generateId } from '../utils/crypto';
-import { base64urlEncode, base64urlDecode } from './jwt';
-import { calculateDistanceInKm } from '../utils/geo';
+import { Env, User } from "../types";
+import { SessionModel } from "../models/session";
+import { generateId } from "../utils/crypto";
+import { base64urlEncode, base64urlDecode } from "./jwt";
+import { calculateDistanceInKm } from "../utils/geo";
 
 export interface Session {
   id: string;
@@ -32,7 +32,7 @@ export function createRefreshTokenString(sessionId: string, version: number): st
   const payload = {
     sid: sessionId,
     v: version,
-    ts: Date.now()
+    ts: Date.now(),
   };
   return base64urlEncode(JSON.stringify(payload));
 }
@@ -53,15 +53,10 @@ export function parseRefreshTokenString(token: string): { sid: string; v: number
  * Computes the immutable absolute expiration timestamp (Unix seconds) for a session
  * based on its creation time, preventing indefinite sliding-window extension (NIST SP 800-63B-4 § 7.2).
  */
-export function getAbsoluteSessionExpiry(
-  session: { id: string; created_at: number },
-  env: Env
-): number {
+export function getAbsoluteSessionExpiry(session: { id: string; created_at: number }, env: Env): number {
   const isKeepLoggedIn = session.id.startsWith("k_");
   if (isKeepLoggedIn) {
-    const maxDays =
-      Number(env.OPTIONAL_SESSION_ABSOLUTE_MAX_DAYS) ||
-      (Number(env.OPTIONAL_SESSION_EXPIRATION_DAYS) || 7);
+    const maxDays = Number(env.OPTIONAL_SESSION_ABSOLUTE_MAX_DAYS) || Number(env.OPTIONAL_SESSION_EXPIRATION_DAYS) || 7;
     return session.created_at + maxDays * 24 * 60 * 60;
   }
   const defaultMinutes = Number(env.DEFAULT_SESSION_EXPIRATION_MINUTES) || 1440;
@@ -79,7 +74,7 @@ export async function createSession(
   userAgent: string | null = null,
   latitude: number | null = null,
   longitude: number | null = null,
-  keepLoggedIn?: boolean
+  keepLoggedIn?: boolean,
 ): Promise<{ session: Session; refreshToken: string }> {
   const prefix = keepLoggedIn ? "k_" : "s_";
   const sessionId = prefix + generateId(SESSION_ID_LENGTH - 2);
@@ -102,7 +97,7 @@ export async function createSession(
     user_agent: userAgent,
     latitude: latitude,
     longitude: longitude,
-    last_active_at: now
+    last_active_at: now,
   };
 
   const sessionModel = new SessionModel(env.DB);
@@ -115,7 +110,7 @@ export async function createSession(
     session.user_agent,
     session.latitude,
     session.longitude,
-    session.last_active_at
+    session.last_active_at,
   );
 
   const refreshToken = createRefreshTokenString(session.id, 0);
@@ -131,7 +126,7 @@ export async function rotateSession(
   env: Env,
   refreshTokenString: string,
   currentLat: number | null = null,
-  currentLon: number | null = null
+  currentLon: number | null = null,
 ): Promise<{ session: Session | null; user: User | null; newRefreshToken: string | null; reason?: string }> {
   const parsed = parseRefreshTokenString(refreshTokenString);
   if (!parsed) {
@@ -156,15 +151,15 @@ export async function rotateSession(
     longitude: result.longitude,
     rotation_counter: result.rotation_counter,
     last_active_at: result.last_active_at,
-    is_paused: result.is_paused
+    is_paused: result.is_paused,
   };
 
   const user: User = {
     id: result.u_id,
     username: result.username,
-    role: result.role as 'admin' | 'user',
+    role: result.role as "admin" | "user",
     pin_hash: result.pin_hash,
-    session_lock_timeout: result.session_lock_timeout
+    session_lock_timeout: result.session_lock_timeout,
   };
 
   const now = Math.floor(Date.now() / 1000);
@@ -177,7 +172,7 @@ export async function rotateSession(
       session: null,
       user,
       newRefreshToken: null,
-      reason: now >= absoluteExpiresAt ? "absolute_timeout" : "expired"
+      reason: now >= absoluteExpiresAt ? "absolute_timeout" : "expired",
     };
   }
 
@@ -188,7 +183,7 @@ export async function rotateSession(
   const ROTATION_GRACE_PERIOD_SECONDS = 15;
 
   if (!isDirectMatch) {
-    if (isGraceMatch && (now - lastActive <= ROTATION_GRACE_PERIOD_SECONDS)) {
+    if (isGraceMatch && now - lastActive <= ROTATION_GRACE_PERIOD_SECONDS) {
       // Parallel / in-flight refresh request from the same client session within grace period.
       // Re-issue access token and current refresh token without advancing the rotation counter again.
       const currentRefreshToken = createRefreshTokenString(session.id, session.rotation_counter || 1);
@@ -206,21 +201,22 @@ export async function rotateSession(
     env.SERVERFULL_HOST !== undefined ||
     env.SERVERFULL_DOT_DOMAIN !== undefined ||
     env.SERVERFULL_HTTP_PORT !== undefined ||
-    env.SERVERFULL_HTTPS_PORT !== undefined
+    env.SERVERFULL_HTTPS_PORT !== undefined,
   );
 
   // In edge mode, never bypass geolocation validation using (0, 0) fallback coordinates
   // unless running in self-hosted Serverfull mode.
-  const hasServerfullFallbackCoords = isServerfull && (
-    (session.latitude === 0 && session.longitude === 0) ||
-    (currentLat === 0 && currentLon === 0)
-  );
+  const hasServerfullFallbackCoords =
+    isServerfull && ((session.latitude === 0 && session.longitude === 0) || (currentLat === 0 && currentLon === 0));
 
   if (!isServerfull && !hasServerfullFallbackCoords) {
     if (
-      session.latitude === null || session.latitude === undefined ||
-      session.longitude === null || session.longitude === undefined ||
-      currentLat === null || currentLon === null
+      session.latitude === null ||
+      session.latitude === undefined ||
+      session.longitude === null ||
+      session.longitude === undefined ||
+      currentLat === null ||
+      currentLon === null
     ) {
       await invalidateSession(env, session.id);
       return { session: null, user, newRefreshToken: null, reason: "geolocation_missing" };
@@ -270,7 +266,7 @@ export async function rotateSession(
   return { session, user, newRefreshToken };
 }
 
-import { invalidateAuthUserCache } from './middleware';
+import { invalidateAuthUserCache } from "./middleware";
 
 /**
  * Deletes a session from the database and evicts it from authUserMemoryCache.

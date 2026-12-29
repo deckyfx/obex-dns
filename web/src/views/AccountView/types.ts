@@ -1,7 +1,7 @@
 export interface UserInfo {
   id: string;
   username: string;
-  role: 'admin' | 'user';
+  role: "admin" | "user";
   created_at?: number;
   totp_enabled?: boolean;
   totp_skip_password?: boolean;

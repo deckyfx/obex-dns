@@ -16,13 +16,9 @@ export interface ProfilesToolDeps {
   updateProfileSettings: (
     profileId: string,
     settings: GlobalProfileSettings,
-    options?: ProfileFetchOptions
+    options?: ProfileFetchOptions,
   ) => Promise<void>;
-  renameProfile: (
-    profileId: string,
-    name: string,
-    options?: ProfileFetchOptions
-  ) => Promise<void>;
+  renameProfile: (profileId: string, name: string, options?: ProfileFetchOptions) => Promise<void>;
 }
 
 export interface GetProfileSettingsInput extends Record<string, unknown> {

@@ -1,23 +1,10 @@
 import React, { useRef } from "react";
-import {
-  H4,
-  Tag,
-  Button,
-  Intent,
-  Callout,
-  OverlayToaster
-} from "@blueprintjs/core";
+import { H4, Tag, Button, Intent, Callout, OverlayToaster } from "@blueprintjs/core";
 import { Key, Plus, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { VerifyIdentityDialog } from "./VerifyIdentityDialog";
 import type { UserInfo } from "../types";
-import {
-  usePasskeys,
-  PasskeyList,
-  AddPasskeyDialog,
-  RenamePasskeyDialog,
-  DeletePasskeyDialog
-} from "./passkey";
+import { usePasskeys, PasskeyList, AddPasskeyDialog, RenamePasskeyDialog, DeletePasskeyDialog } from "./passkey";
 
 export interface PasskeyCardProps {
   onRefresh?: () => void;
@@ -75,7 +62,7 @@ export const PasskeyCard: React.FC<PasskeyCardProps> = ({ onRefresh, user }) => 
     handleOpenDelete,
     handleDeleteSubmit,
     testingId,
-    handleTestPasskey
+    handleTestPasskey,
   } = usePasskeys({ onRefresh, toasterRef, user });
 
   return (
@@ -85,19 +72,12 @@ export const PasskeyCard: React.FC<PasskeyCardProps> = ({ onRefresh, user }) => 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2 flex-wrap">
           <Key size={20} className="text-purple-500" />
-          <H4 style={{ margin: 0 }}>
-            {t("account.passkey.title", "Passkeys")}
-          </H4>
-          <Tag
-            intent={passkeys.length > 0 ? Intent.SUCCESS : Intent.NONE}
-            minimal
-            round
-            className="whitespace-nowrap"
-          >
+          <H4 style={{ margin: 0 }}>{t("account.passkey.title", "Passkeys")}</H4>
+          <Tag intent={passkeys.length > 0 ? Intent.SUCCESS : Intent.NONE} minimal round className="whitespace-nowrap">
             {passkeys.length > 0
               ? t("account.passkey.count", {
                   count: passkeys.length,
-                  defaultValue: `${passkeys.length} configured`
+                  defaultValue: `${passkeys.length} configured`,
                 })
               : t("account.passkey.none", "None configured")}
           </Tag>
@@ -130,23 +110,16 @@ export const PasskeyCard: React.FC<PasskeyCardProps> = ({ onRefresh, user }) => 
       <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
         {t(
           "account.passkey.desc",
-          "Authenticate securely with biometrics (Touch ID, Face ID, Windows Hello) or a hardware security key (YubiKey) as an MFA factor."
+          "Authenticate securely with biometrics (Touch ID, Face ID, Windows Hello) or a hardware security key (YubiKey) as an MFA factor.",
         )}
       </p>
 
       {!supported && (
-        <Callout
-          intent={Intent.WARNING}
-          icon={null}
-          className="mb-4"
-        >
+        <Callout intent={Intent.WARNING} icon={null} className="mb-4">
           <div className="flex items-center gap-2 text-sm">
             <ShieldAlert className="w-4 h-4 shrink-0" />
             <span>
-              {t(
-                "account.passkey.notSupported",
-                "Your browser or device does not support Passkeys (WebAuthn)."
-              )}
+              {t("account.passkey.notSupported", "Your browser or device does not support Passkeys (WebAuthn).")}
             </span>
           </div>
         </Callout>

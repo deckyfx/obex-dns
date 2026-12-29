@@ -32,7 +32,7 @@ export function usePageMeta(options: UsePageMetaOptions = {}): PageMeta {
     let moduleName = "";
     let description = t(
       "meta.defaultDesc",
-      "Secure, fast, and customizable DNS resolution for all your devices. Based on Cloudflare Workers. Open-source and privacy-focused."
+      "Secure, fast, and customizable DNS resolution for all your devices. Based on Cloudflare Workers. Open-source and privacy-focused.",
     );
 
     if (options.isAuthPage || path === "/") {

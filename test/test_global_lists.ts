@@ -43,14 +43,14 @@ async function runGlobalListTests() {
     ASSETS: { fetch: async () => new Response("Not Found", { status: 404 }) },
     MAX_SYNC_DOMAINS: 100000,
     BLOOM_FALSE_POSITIVE_RATE: 0.001,
-    SYNC_PROFILE_INTERVAL_SEC: 3600
+    SYNC_PROFILE_INTERVAL_SEC: 3600,
   };
 
   const ctx = {
     waitUntil(promise: Promise<any>) {
       promise.catch(() => {});
     },
-    passThroughOnException() {}
+    passThroughOnException() {},
   } as unknown as ExecutionContext;
 
   const listModel = new ListModel(mockD1);
@@ -66,12 +66,16 @@ async function runGlobalListTests() {
   const aliceOnlyUrl = "http://93.184.216.34/alice_special.txt";
   const initNow = Math.floor(Date.now() / 1000);
 
-  rawDb.prepare("INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
-    "acc_alice", "alice", "hash", "user", initNow, "UTC", "en-US"
-  );
-  rawDb.prepare("INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
-    "acc_bob", "bob", "hash", "user", initNow, "UTC", "en-US"
-  );
+  rawDb
+    .prepare(
+      "INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    )
+    .run("acc_alice", "alice", "hash", "user", initNow, "UTC", "en-US");
+  rawDb
+    .prepare(
+      "INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    )
+    .run("acc_bob", "bob", "hash", "user", initNow, "UTC", "en-US");
 
   await profileModel.create({
     id: profileA,
@@ -81,8 +85,8 @@ async function runGlobalListTests() {
       upstream: ["1.1.1.1"],
       ecs: { enabled: false, use_client_ip: false },
       log_retention_days: 7,
-      default_policy: "ALLOW"
-    }
+      default_policy: "ALLOW",
+    },
   });
   await profileModel.create({
     id: profileB,
@@ -92,8 +96,8 @@ async function runGlobalListTests() {
       upstream: ["1.1.1.1"],
       ecs: { enabled: false, use_client_ip: false },
       log_retention_days: 7,
-      default_policy: "ALLOW"
-    }
+      default_policy: "ALLOW",
+    },
   });
 
   await listModel.addList(profileA, sharedUrl);
@@ -120,9 +124,9 @@ async function runGlobalListTests() {
         status: 200,
         headers: {
           "Content-Type": "text/plain",
-          "ETag": '"shared-etag-v1"',
-          "Last-Modified": "Wed, 01 Jan 2026 00:00:00 GMT"
-        }
+          ETag: '"shared-etag-v1"',
+          "Last-Modified": "Wed, 01 Jan 2026 00:00:00 GMT",
+        },
       });
     }
 
@@ -131,8 +135,8 @@ async function runGlobalListTests() {
         status: 200,
         headers: {
           "Content-Type": "text/plain",
-          "ETag": '"alice-etag-v1"'
-        }
+          ETag: '"alice-etag-v1"',
+        },
       });
     }
 
@@ -157,10 +161,16 @@ async function runGlobalListTests() {
   assert.ok(meta, "Global metadata row must exist");
   assert.strictEqual(meta?.etag, '"shared-etag-v1"', "ETag must be persisted globally");
   assert.strictEqual(meta?.sync_error, null);
-  assert.strictEqual(typeof meta?.last_modified, "number", "last_modified in global_list_metadata must be stored as Unix timestamp integer");
+  assert.strictEqual(
+    typeof meta?.last_modified,
+    "number",
+    "last_modified in global_list_metadata must be stored as Unix timestamp integer",
+  );
   assert.strictEqual(meta?.last_modified, Math.floor(Date.parse("Wed, 01 Jan 2026 00:00:00 GMT") / 1000));
 
-  const dbRow = rawDb.prepare("SELECT typeof(last_modified) as col_type, last_modified FROM global_list_metadata WHERE url = ?").get(sharedUrl) as { col_type: string; last_modified: number };
+  const dbRow = rawDb
+    .prepare("SELECT typeof(last_modified) as col_type, last_modified FROM global_list_metadata WHERE url = ?")
+    .get(sharedUrl) as { col_type: string; last_modified: number };
   assert.strictEqual(dbRow.col_type, "integer", "SQLite column storage type for last_modified must be integer");
   console.log("   ✓ global_list_metadata correctly persisted ETag and Unix timestamp (integer).\n");
 
@@ -180,7 +190,7 @@ async function runGlobalListTests() {
   assert.strictEqual(
     fetchCallCount,
     0,
-    "Option B Guarantee: user-side profile sync must NOT issue external HTTP requests when filters are cached"
+    "Option B Guarantee: user-side profile sync must NOT issue external HTTP requests when filters are cached",
   );
   console.log("   ✓ Option B verified: User profile sync performed fast local merge with 0 external HTTP requests.");
 
@@ -213,7 +223,7 @@ async function runGlobalListTests() {
     assert.strictEqual(
       headers?.["If-Modified-Since"],
       "Thu, 01 Jan 2026 00:00:00 GMT",
-      "If-Modified-Since must format Unix timestamp to RFC 7231 HTTP-date"
+      "If-Modified-Since must format Unix timestamp to RFC 7231 HTTP-date",
     );
     if (headers && headers["If-None-Match"] === '"shared-etag-v1"') {
       return new Response(null, { status: 304 });
@@ -229,10 +239,7 @@ async function runGlobalListTests() {
   assert.strictEqual(upstreamHits, 1, "Should have contacted upstream with ETag");
 
   const updatedMeta = await listModel.getGlobalListMetadata(sharedUrl);
-  assert.ok(
-    updatedMeta?.last_synced_at && updatedMeta.last_synced_at >= now - 2,
-    "last_synced_at updated on 304"
-  );
+  assert.ok(updatedMeta?.last_synced_at && updatedMeta.last_synced_at >= now - 2, "last_synced_at updated on 304");
   console.log("   ✓ HTTP 304 successfully handled: 0 recompilations and 0 profile merges.\n");
 
   // 6. Test Upstream Content Mutation & Multi-Profile Auto-Fanout
@@ -243,8 +250,8 @@ async function runGlobalListTests() {
       status: 200,
       headers: {
         "Content-Type": "text/plain",
-        "ETag": '"shared-etag-v2"'
-      }
+        ETag: '"shared-etag-v2"',
+      },
     });
   };
 
@@ -259,8 +266,16 @@ async function runGlobalListTests() {
   const newFilterA = BloomFilter.fromUint8Array(new Uint8Array(newBloomA!));
   const newFilterB = BloomFilter.fromUint8Array(new Uint8Array(newBloomB!));
 
-  assert.strictEqual(newFilterA.testPipePipe("new-zero-day-threat.com"), true, "Alice automatically updated with new threat");
-  assert.strictEqual(newFilterB.testPipePipe("new-zero-day-threat.com"), true, "Bob automatically updated with new threat");
+  assert.strictEqual(
+    newFilterA.testPipePipe("new-zero-day-threat.com"),
+    true,
+    "Alice automatically updated with new threat",
+  );
+  assert.strictEqual(
+    newFilterB.testPipePipe("new-zero-day-threat.com"),
+    true,
+    "Bob automatically updated with new threat",
+  );
   console.log("   ✓ Automatic subscriber fan-out verified: both profiles received upstream update.\n");
 
   // 7. Test Domain Check API Endpoint querying global bloom
@@ -270,18 +285,36 @@ async function runGlobalListTests() {
   const aliceSharedList = listsA.find((l) => l.url === sharedUrl)!;
 
   // Check malicious domain on shared list
-  const reqBlocked = new Request(`http://localhost/api/profiles/${profileA}/lists/${aliceSharedList.id}/check?domain=ad-tracker.com`);
-  const resBlocked = await handleProfileListsRequest(reqBlocked, env, aliceUser, profileA, ["api", "profiles", profileA, "lists", String(aliceSharedList.id), "check"], ctx);
+  const reqBlocked = new Request(
+    `http://localhost/api/profiles/${profileA}/lists/${aliceSharedList.id}/check?domain=ad-tracker.com`,
+  );
+  const resBlocked = await handleProfileListsRequest(
+    reqBlocked,
+    env,
+    aliceUser,
+    profileA,
+    ["api", "profiles", profileA, "lists", String(aliceSharedList.id), "check"],
+    ctx,
+  );
   assert.strictEqual(resBlocked.status, 200);
-  const dataBlocked = await resBlocked.json() as any;
+  const dataBlocked = (await resBlocked.json()) as any;
   assert.strictEqual(dataBlocked.blocked, true, "ad-tracker.com should be reported as blocked");
   assert.strictEqual(dataBlocked.synced, true);
 
   // Check safe domain on shared list
-  const reqSafe = new Request(`http://localhost/api/profiles/${profileA}/lists/${aliceSharedList.id}/check?domain=google.com`);
-  const resSafe = await handleProfileListsRequest(reqSafe, env, aliceUser, profileA, ["api", "profiles", profileA, "lists", String(aliceSharedList.id), "check"], ctx);
+  const reqSafe = new Request(
+    `http://localhost/api/profiles/${profileA}/lists/${aliceSharedList.id}/check?domain=google.com`,
+  );
+  const resSafe = await handleProfileListsRequest(
+    reqSafe,
+    env,
+    aliceUser,
+    profileA,
+    ["api", "profiles", profileA, "lists", String(aliceSharedList.id), "check"],
+    ctx,
+  );
   assert.strictEqual(resSafe.status, 200);
-  const dataSafe = await resSafe.json() as any;
+  const dataSafe = (await resSafe.json()) as any;
   assert.strictEqual(dataSafe.blocked, false, "google.com should NOT be reported as blocked");
   assert.strictEqual(dataSafe.synced, true);
   console.log("   ✓ /check endpoint verified against global list bloom successfully.\n");

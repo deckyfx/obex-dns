@@ -15,13 +15,13 @@ export function prefetchDomainIcons(logs: LogEntry[]): void {
         logs
           .filter((log) => !isEncryptedLogLocked(log))
           .map((log) => normalizeIconDomain(log.domain))
-          .filter((d): d is string => Boolean(d))
-      )
+          .filter((d): d is string => Boolean(d)),
+      ),
     );
     if (domains.length === 0) return;
     navigator.serviceWorker.controller.postMessage({
       type: "PREFETCH_ICONS",
-      domains
+      domains,
     });
   }
 }

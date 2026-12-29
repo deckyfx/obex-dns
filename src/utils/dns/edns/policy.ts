@@ -10,12 +10,7 @@ import {
   type ParsedWirePacket,
   type ParsedWireRR,
 } from "./types";
-import {
-  encodeWireDomainName,
-  parseEdns0,
-  parseWirePacket,
-  upsertEdns0Opt,
-} from "./wire";
+import { encodeWireDomainName, parseEdns0, parseWirePacket, upsertEdns0Opt } from "./wire";
 
 /**
  * Re-encodes an RR's RDATA with embedded compression pointers decompressed so removing
@@ -131,7 +126,7 @@ function rebuildPacketFromSections(
   parsed: ParsedWirePacket,
   answers: ParsedWireRR[],
   authorities: ParsedWireRR[],
-  additionals: ParsedWireRR[]
+  additionals: ParsedWireRR[],
 ): Uint8Array {
   const headerAndQuestion = originalPacket.slice(0, parsed.questionEnd);
   const serializedAnswers = answers.map((rr) => serializeDecompressedRr(originalPacket, rr));
@@ -173,16 +168,10 @@ function rebuildPacketFromSections(
  * Strips unsolicited DNSSEC records (`RRSIG`, `NSEC`, `NSEC3`) when the client query
  * did not request DNSSEC (`DO=0`) per RFC 4035 §3.2.1.
  */
-export function stripDnssecRecordsForNonDoClient(
-  packet: Uint8Array,
-  queryType: string
-): Uint8Array {
+export function stripDnssecRecordsForNonDoClient(packet: Uint8Array, queryType: string): Uint8Array {
   const upperType = queryType.toUpperCase();
   const explicitDnssecType =
-    upperType === "RRSIG" ||
-    upperType === "NSEC" ||
-    upperType === "NSEC3" ||
-    upperType === "ANY";
+    upperType === "RRSIG" || upperType === "NSEC" || upperType === "NSEC3" || upperType === "ANY";
 
   const parsed = parseWirePacket(packet);
   if (!parsed) return packet;
@@ -207,7 +196,7 @@ export function stripDnssecRecordsForNonDoClient(
     parsed,
     parsed.answers.filter(keepRr),
     parsed.authorities.filter(keepRr),
-    parsed.additionals.filter(keepRr)
+    parsed.additionals.filter(keepRr),
   );
 }
 
@@ -283,10 +272,7 @@ export function applyInboundDnssecResponsePolicy(params: {
  * @param maxUdpPayload - Maximum UDP payload allowed (512 without EDNS0, or client EDNS0 size capped safely).
  * @returns Response fitting within `maxUdpPayload`.
  */
-export function truncateUdpResponse(
-  responseRaw: Uint8Array,
-  maxUdpPayload: number
-): Uint8Array {
+export function truncateUdpResponse(responseRaw: Uint8Array, maxUdpPayload: number): Uint8Array {
   const effectiveMax = Math.max(512, maxUdpPayload);
   if (!responseRaw || responseRaw.length <= effectiveMax) {
     return responseRaw;
@@ -352,13 +338,7 @@ export function truncateUdpResponse(
     runningBytes += serializedLen;
   }
 
-  const rebuilt = rebuildPacketFromSections(
-    responseRaw,
-    parsed,
-    keptAnswers,
-    [],
-    optRr ? [optRr] : []
-  );
+  const rebuilt = rebuildPacketFromSections(responseRaw, parsed, keptAnswers, [], optRr ? [optRr] : []);
   rebuilt[2] |= DNS_FLAG_TC;
   return rebuilt;
 }

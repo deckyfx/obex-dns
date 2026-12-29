@@ -20,7 +20,7 @@ export class LogRetentionModel {
 
   constructor(
     private readonly db: D1Database,
-    settingsModel?: SystemSettingsModel
+    settingsModel?: SystemSettingsModel,
   ) {
     this.settingsModel = settingsModel ?? new SystemSettingsModel(db);
   }
@@ -42,15 +42,11 @@ export class LogRetentionModel {
    * @param batchLimit - Maximum total log rows deleted across all profiles in this run (default 1000).
    * @param dailyBudget - Maximum total log rows deleted across all profiles per day (default 20000).
    */
-  async cleanupGlobal(
-    maxRetentionDays = 30,
-    batchLimit = 1000,
-    dailyBudget = 20000
-  ): Promise<number> {
+  async cleanupGlobal(maxRetentionDays = 30, batchLimit = 1000, dailyBudget = 20000): Promise<number> {
     try {
-      const { results: profiles } = await this.db.prepare(
-        "SELECT id, settings FROM profiles"
-      ).all<{ id: string; settings: string }>();
+      const { results: profiles } = await this.db
+        .prepare("SELECT id, settings FROM profiles")
+        .all<{ id: string; settings: string }>();
 
       if (!profiles || profiles.length === 0) {
         return 0;
@@ -77,7 +73,7 @@ export class LogRetentionModel {
 
       if (dailyBudget > 0 && remainingBudget <= 0) {
         console.log(
-          `[LogRetentionModel] cleanupGlobal: daily budget reached (${deletedToday}/${dailyBudget}), skipping raw log deletion for today (${todayDate})`
+          `[LogRetentionModel] cleanupGlobal: daily budget reached (${deletedToday}/${dailyBudget}), skipping raw log deletion for today (${todayDate})`,
         );
       }
 
@@ -110,24 +106,19 @@ export class LogRetentionModel {
         // Specifying metric_type allows SQLite to utilize the composite primary key
         // (profile_id, metric_type, hour_timestamp) for instant index range seeks,
         // avoiding profile-wide table scans.
-        const METRIC_TYPES = ['action', 'client', 'dest', 'domain', 'isp'] as const;
+        const METRIC_TYPES = ["action", "client", "dest", "domain", "isp"] as const;
         for (const metric of METRIC_TYPES) {
           rollupStatements.push(
-            this.db.prepare(
-              "DELETE FROM hourly_rollups WHERE profile_id = ? AND metric_type = ? AND hour_timestamp < ?"
-            ).bind(profile.id, metric, threshold)
+            this.db
+              .prepare("DELETE FROM hourly_rollups WHERE profile_id = ? AND metric_type = ? AND hour_timestamp < ?")
+              .bind(profile.id, metric, threshold),
           );
         }
 
         // Delete bounded number of rows per profile per hourly cron run if budget remains
         if (canDeleteLogs && perProfileLimit > 0 && logCleanupIndex < maxProfilesForLogs) {
           logCleanupIndex++;
-          const deleteStmt = await prepareBoundedLogDeleteStatement(
-            this.db,
-            profile.id,
-            threshold,
-            perProfileLimit
-          );
+          const deleteStmt = await prepareBoundedLogDeleteStatement(this.db, profile.id, threshold, perProfileLimit);
           if (deleteStmt) {
             logDeleteStatements.push(deleteStmt);
           }
@@ -166,7 +157,7 @@ export class LogRetentionModel {
           try {
             await this.settingsModel.setMany({
               log_cleanup_daily_date: todayDate,
-              log_cleanup_daily_count: String(updatedTotal)
+              log_cleanup_daily_count: String(updatedTotal),
             });
           } catch (err) {
             console.warn("[LogRetentionModel] Failed to persist daily cleanup count:", err);
@@ -207,7 +198,7 @@ export class LogRetentionModel {
               cursor = next.profile_id;
               if (!validProfileIds.has(cursor)) {
                 orphanRollupDeletes.push(
-                  this.db.prepare("DELETE FROM hourly_rollups WHERE profile_id = ?").bind(cursor)
+                  this.db.prepare("DELETE FROM hourly_rollups WHERE profile_id = ?").bind(cursor),
                 );
               }
             }
@@ -229,7 +220,7 @@ export class LogRetentionModel {
           }
           if (deletedOrphanKeys > 0) {
             console.log(
-              `[LogRetentionModel] Cleaned up ${deletedOrphanKeys} orphaned kem_keys with zero referencing logs.`
+              `[LogRetentionModel] Cleaned up ${deletedOrphanKeys} orphaned kem_keys with zero referencing logs.`,
             );
           }
         } catch (kemErr) {
@@ -238,7 +229,7 @@ export class LogRetentionModel {
       }
 
       console.log(
-        `[LogRetentionModel] cleanupGlobal: processed ${profiles.length} profile(s), deleted=${newlyDeletedLogs}, maxRetentionDays=${maxRetentionDays}d, batchLimit=${batchLimit} (effective=${effectiveBatchLimit}, perProfile=${perProfileLimit}), dailyBudget=${dailyBudget} (today: ${deletedToday + newlyDeletedLogs}/${dailyBudget})`
+        `[LogRetentionModel] cleanupGlobal: processed ${profiles.length} profile(s), deleted=${newlyDeletedLogs}, maxRetentionDays=${maxRetentionDays}d, batchLimit=${batchLimit} (effective=${effectiveBatchLimit}, perProfile=${perProfileLimit}), dailyBudget=${dailyBudget} (today: ${deletedToday + newlyDeletedLogs}/${dailyBudget})`,
       );
       return newlyDeletedLogs;
     } catch (e: any) {
@@ -257,10 +248,7 @@ export class LogRetentionModel {
    * @param chunkSize - Maximum rows deleted per chunk (default 5000).
    * @returns Summary of evicted rows and cleaned-up orphan records.
    */
-  async evictOldestForLowDisk(
-    targetRows?: number,
-    chunkSize = 5000
-  ): Promise<LowDiskEvictionResult> {
+  async evictOldestForLowDisk(targetRows?: number, chunkSize = 5000): Promise<LowDiskEvictionResult> {
     const empty: LowDiskEvictionResult = {
       rowsLast24h: 0,
       deletedLogs: 0,
@@ -270,9 +258,7 @@ export class LogRetentionModel {
     };
 
     try {
-      const { results: profiles } = await this.db
-        .prepare("SELECT id FROM profiles")
-        .all<{ id: string }>();
+      const { results: profiles } = await this.db.prepare("SELECT id FROM profiles").all<{ id: string }>();
 
       const validProfileIds = new Set((profiles || []).map((p) => p.id));
       const nowSec = Math.floor(Date.now() / 1000);
@@ -293,9 +279,9 @@ export class LogRetentionModel {
       let evictedUpToTimestamp: number | null = null;
 
       const localDb = this.db as unknown as {
-        checkpoint?: (mode?: 'PASSIVE' | 'FULL' | 'RESTART' | 'TRUNCATE') => void;
+        checkpoint?: (mode?: "PASSIVE" | "FULL" | "RESTART" | "TRUNCATE") => void;
       };
-      const hasCheckpoint = typeof localDb.checkpoint === 'function';
+      const hasCheckpoint = typeof localDb.checkpoint === "function";
       const safeChunkSize = Math.max(100, Math.min(chunkSize, 10000));
 
       while (deletedLogs < rowsToEvict && validProfileIds.size > 0) {
@@ -307,7 +293,7 @@ export class LogRetentionModel {
         for (const profileId of validProfileIds) {
           const { results } = await this.db
             .prepare(
-              "SELECT profile_id, timestamp, id FROM logs WHERE profile_id = ? ORDER BY timestamp ASC, id ASC LIMIT ?"
+              "SELECT profile_id, timestamp, id FROM logs WHERE profile_id = ? ORDER BY timestamp ASC, id ASC LIMIT ?",
             )
             .bind(profileId, perBatchLimit)
             .all<{ profile_id: string; timestamp: number; id: number }>();
@@ -320,7 +306,7 @@ export class LogRetentionModel {
           break;
         }
 
-        candidates.sort((a, b) => (a.timestamp - b.timestamp) || (a.id - b.id));
+        candidates.sort((a, b) => a.timestamp - b.timestamp || a.id - b.id);
         const selected = candidates.slice(0, perBatchLimit);
 
         // Track maximum (timestamp, id) boundary per profile to execute PK range DELETEs.
@@ -335,9 +321,7 @@ export class LogRetentionModel {
         let deletedInChunk = 0;
         for (const [profileId, boundary] of boundaries.entries()) {
           const res = await this.db
-            .prepare(
-              "DELETE FROM logs WHERE profile_id = ? AND timestamp <= ? AND (timestamp < ? OR id <= ?)"
-            )
+            .prepare("DELETE FROM logs WHERE profile_id = ? AND timestamp <= ? AND (timestamp < ? OR id <= ?)")
             .bind(profileId, boundary.timestamp, boundary.timestamp, boundary.id)
             .run();
           deletedInChunk += res.meta?.changes ?? res.meta?.rows_written ?? 0;
@@ -345,7 +329,7 @@ export class LogRetentionModel {
 
         deletedLogs += deletedInChunk;
         if (hasCheckpoint && deletedInChunk > 0) {
-          localDb.checkpoint?.('TRUNCATE');
+          localDb.checkpoint?.("TRUNCATE");
         }
         if (deletedInChunk === 0) {
           break;
@@ -364,10 +348,7 @@ export class LogRetentionModel {
           if (!next?.profile_id) break;
           cursor = next.profile_id;
           if (!validProfileIds.has(cursor)) {
-            const delRes = await this.db
-              .prepare("DELETE FROM hourly_rollups WHERE profile_id = ?")
-              .bind(cursor)
-              .run();
+            const delRes = await this.db.prepare("DELETE FROM hourly_rollups WHERE profile_id = ?").bind(cursor).run();
             deletedOrphanRollups += delRes.meta?.changes ?? delRes.meta?.rows_written ?? 0;
           }
         }
@@ -392,7 +373,7 @@ export class LogRetentionModel {
       }
 
       if (hasCheckpoint && (deletedLogs > 0 || deletedOrphanKeys > 0 || deletedOrphanRollups > 0)) {
-        localDb.checkpoint?.('TRUNCATE');
+        localDb.checkpoint?.("TRUNCATE");
       }
 
       return {

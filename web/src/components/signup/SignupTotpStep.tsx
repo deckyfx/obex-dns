@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  Button,
-  FormGroup,
-  Callout,
-  Intent,
-  Divider
-} from "@blueprintjs/core";
+import { Button, FormGroup, Callout, Intent, Divider } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 import { QRCodeCanvas } from "../../views/AccountView/components/QRCodeCanvas";
 import { DigitInput } from "../DigitInput";
@@ -44,7 +38,7 @@ export const SignupTotpStep: React.FC<SignupTotpStepProps> = ({
   totpSetupError,
   totpSetupLoading,
   onSubmit,
-  onSkip
+  onSkip,
 }) => {
   const { t } = useTranslation();
 
@@ -62,19 +56,11 @@ export const SignupTotpStep: React.FC<SignupTotpStepProps> = ({
         </div>
       </div>
       <Divider />
-      {totpSetupError && (
-        <Callout intent={Intent.DANGER}>{totpSetupError}</Callout>
-      )}
+      {totpSetupError && <Callout intent={Intent.DANGER}>{totpSetupError}</Callout>}
       <form onSubmit={onSubmit} className="space-y-3">
         <FormGroup
-          label={t(
-            "account.totp.enterCode",
-            "Enter the 6-digit code to confirm:"
-          )}
-          helperText={t(
-            "account.totp.enterCodeHint",
-            "This verifies the key was scanned correctly."
-          )}
+          label={t("account.totp.enterCode", "Enter the 6-digit code to confirm:")}
+          helperText={t("account.totp.enterCodeHint", "This verifies the key was scanned correctly.")}
         >
           <DigitInput
             length={6}
@@ -85,11 +71,7 @@ export const SignupTotpStep: React.FC<SignupTotpStepProps> = ({
           />
         </FormGroup>
         <div className="flex gap-2 pt-2">
-          <Button
-            fill
-            text={t("auth.skip", "Skip")}
-            onClick={onSkip}
-          />
+          <Button fill text={t("auth.skip", "Skip")} onClick={onSkip} />
           <Button
             fill
             intent={Intent.SUCCESS}

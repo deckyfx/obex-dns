@@ -20,10 +20,7 @@ export function mergeUserAndSystemLists(rawLists: FilterList[]): FilterList[] {
         scopes: [itemScope],
       });
     } else {
-      const mergedScopes = new Set<"profile" | "user" | "system">([
-        ...(existing.scopes || []),
-        itemScope,
-      ]);
+      const mergedScopes = new Set<"profile" | "user" | "system">([...(existing.scopes || []), itemScope]);
       const orderedScopes: Array<"user" | "system"> = [];
       if (mergedScopes.has("user")) orderedScopes.push("user");
       if (mergedScopes.has("system")) orderedScopes.push("system");

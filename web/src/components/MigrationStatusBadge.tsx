@@ -2,11 +2,7 @@ import React, { useEffect, useState, useCallback } from "react";
 import { Button, Intent, PopoverNext, Spinner } from "@blueprintjs/core";
 import { AlertCircle, ArrowRight, RefreshCw, Terminal } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import {
-  getDatabaseStatus,
-  runDatabaseMigrations,
-  type DatabaseStatusResponse,
-} from "../services/admin";
+import { getDatabaseStatus, runDatabaseMigrations, type DatabaseStatusResponse } from "../services/admin";
 import type { UserInfo } from "../types/auth";
 
 export const DB_MIGRATION_UPDATED_EVENT = "db-migration-updated";
@@ -23,10 +19,7 @@ export interface MigrationStatusBadgeProps {
  * has pending database migrations. Clicking it reveals migration details and
  * mitigation actions (one-click migrate, link to /system, and CLI hint).
  */
-export const MigrationStatusBadge: React.FC<MigrationStatusBadgeProps> = ({
-  currentUser,
-  onNavigate,
-}) => {
+export const MigrationStatusBadge: React.FC<MigrationStatusBadgeProps> = ({ currentUser, onNavigate }) => {
   const { t } = useTranslation();
   const isAdmin = currentUser?.role === "admin";
   const [status, setStatus] = useState<DatabaseStatusResponse | null>(null);
@@ -158,9 +151,7 @@ export const MigrationStatusBadge: React.FC<MigrationStatusBadgeProps> = ({
         <Terminal className="w-3.5 h-3.5 shrink-0 mt-0.5" />
         <div className="space-y-0.5">
           <div>{t("migrationAlert.cliHint", "若在线迁移受限，可在终端运行：")}</div>
-          <code className="block font-mono select-all text-amber-900 dark:text-amber-200">
-            npm run db:migrate:prod
-          </code>
+          <code className="block font-mono select-all text-amber-900 dark:text-amber-200">npm run db:migrate:prod</code>
         </div>
       </div>
 
@@ -169,11 +160,7 @@ export const MigrationStatusBadge: React.FC<MigrationStatusBadgeProps> = ({
           size="small"
           intent={Intent.DANGER}
           icon={migrating ? <Spinner size={12} /> : <RefreshCw size={12} />}
-          text={
-            migrating
-              ? t("migrationAlert.migrating", "迁移中...")
-              : t("migrationAlert.runNow", "立即执行迁移")
-          }
+          text={migrating ? t("migrationAlert.migrating", "迁移中...") : t("migrationAlert.runNow", "立即执行迁移")}
           disabled={migrating}
           onClick={handleRunMigrate}
         />

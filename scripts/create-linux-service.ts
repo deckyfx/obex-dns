@@ -4,20 +4,18 @@
  * @description Generates and installs a systemd service for DNS Worker (Serverfull Mode) on Linux systems.
  */
 
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { execSync, spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
-import { isCompatibleBunVersion, probeRuntimeBinary } from '../src/serverfull/commands/checkEnv';
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execSync, spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { isCompatibleBunVersion, probeRuntimeBinary } from "../src/serverfull/commands/checkEnv";
 
 // Support both ESM and CJS path resolution
-const currentDir = typeof __dirname !== 'undefined'
-  ? __dirname
-  : path.dirname(fileURLToPath(import.meta.url));
+const currentDir = typeof __dirname !== "undefined" ? __dirname : path.dirname(fileURLToPath(import.meta.url));
 
-const PROJECT_DIR = path.resolve(currentDir, '..');
-const SERVICE_NAME = 'dns-worker.service';
+const PROJECT_DIR = path.resolve(currentDir, "..");
+const SERVICE_NAME = "dns-worker.service";
 const SERVICE_PATH = `/etc/systemd/system/${SERVICE_NAME}`;
 
 /**
@@ -26,15 +24,15 @@ const SERVICE_PATH = `/etc/systemd/system/${SERVICE_NAME}`;
  * @returns Executable path or command string for tsx
  */
 function findTsxCli(): string {
-  const localTsxMjs = path.join(PROJECT_DIR, 'node_modules', 'tsx', 'dist', 'cli.mjs');
+  const localTsxMjs = path.join(PROJECT_DIR, "node_modules", "tsx", "dist", "cli.mjs");
   if (fs.existsSync(localTsxMjs)) {
     return localTsxMjs;
   }
-  const localTsxBin = path.join(PROJECT_DIR, 'node_modules', '.bin', 'tsx');
+  const localTsxBin = path.join(PROJECT_DIR, "node_modules", ".bin", "tsx");
   if (fs.existsSync(localTsxBin)) {
     return localTsxBin;
   }
-  return 'npx tsx';
+  return "npx tsx";
 }
 
 /**
@@ -44,63 +42,67 @@ function findTsxCli(): string {
  * @returns Complete systemd unit file string
  */
 function generateServiceContent(): string {
-  const requestedRuntime = (process.env.DNS_WORKER_RUNTIME || process.env.SERVERFULL_RUNTIME || 'auto')
+  const requestedRuntime = (process.env.DNS_WORKER_RUNTIME || process.env.SERVERFULL_RUNTIME || "auto")
     .toLowerCase()
     .trim();
-  const rawWorkers = (process.env.SERVERFULL_WORKERS || '').toLowerCase().trim();
-  const explicitMultiWorker = rawWorkers !== '' && rawWorkers !== '1' && rawWorkers !== '0';
-  const forceNode = Boolean(process.env.DNS_WORKER_NODE_BIN) || requestedRuntime === 'node' || (requestedRuntime === 'auto' && explicitMultiWorker);
+  const rawWorkers = (process.env.SERVERFULL_WORKERS || "").toLowerCase().trim();
+  const explicitMultiWorker = rawWorkers !== "" && rawWorkers !== "1" && rawWorkers !== "0";
+  const forceNode =
+    Boolean(process.env.DNS_WORKER_NODE_BIN) ||
+    requestedRuntime === "node" ||
+    (requestedRuntime === "auto" && explicitMultiWorker);
 
   const currentBunVersion = (process.versions as Record<string, string | undefined>).bun;
   const bunProbe = forceNode
     ? null
-    : (currentBunVersion && isCompatibleBunVersion(currentBunVersion)
-        ? { executable: 'bun', version: currentBunVersion, compatible: true }
-        : probeRuntimeBinary('bun'));
+    : currentBunVersion && isCompatibleBunVersion(currentBunVersion)
+      ? { executable: "bun", version: currentBunVersion, compatible: true }
+      : probeRuntimeBinary("bun");
 
-  const envServerfullPath = path.join(PROJECT_DIR, '.env.serverfull');
-  const envPath = path.join(PROJECT_DIR, '.env');
-  const devVarsPath = path.join(PROJECT_DIR, '.dev.vars');
+  const envServerfullPath = path.join(PROJECT_DIR, ".env.serverfull");
+  const envPath = path.join(PROJECT_DIR, ".env");
+  const devVarsPath = path.join(PROJECT_DIR, ".dev.vars");
 
-  let execStart = '';
-  let runtimeEnvBlock = '';
+  let execStart = "";
+  let runtimeEnvBlock = "";
 
   if (bunProbe?.compatible) {
     const sudoUser = process.env.SUDO_USER;
-    const bunFallbackDir = sudoUser && /^[a-zA-Z0-9._-]+$/.test(sudoUser)
-      ? `/home/${sudoUser}/.bun/bin`
-      : `${os.homedir()}/.bun/bin`;
+    const bunFallbackDir =
+      sudoUser && /^[a-zA-Z0-9._-]+$/.test(sudoUser) ? `/home/${sudoUser}/.bun/bin` : `${os.homedir()}/.bun/bin`;
     const resolvedDir = path.isAbsolute(bunProbe.executable)
       ? path.posix.dirname(bunProbe.executable)
       : (() => {
           try {
-            const whichRes = spawnSync('which', ['bun'], { encoding: 'utf-8', stdio: ['ignore', 'pipe', 'ignore'] });
-            const found = whichRes.status === 0 ? whichRes.stdout.trim() : '';
+            const whichRes = spawnSync("which", ["bun"], { encoding: "utf-8", stdio: ["ignore", "pipe", "ignore"] });
+            const found = whichRes.status === 0 ? whichRes.stdout.trim() : "";
             return found ? path.posix.dirname(found) : bunFallbackDir;
           } catch {
             return bunFallbackDir;
           }
         })();
-    const servicePath = Array.from(new Set([
-      resolvedDir,
-      '/root/.bun/bin',
-      '/usr/local/sbin',
-      '/usr/local/bin',
-      '/usr/sbin',
-      '/usr/bin',
-      '/sbin',
-      '/bin'
-    ])).join(':');
+    const servicePath = Array.from(
+      new Set([
+        resolvedDir,
+        "/root/.bun/bin",
+        "/usr/local/sbin",
+        "/usr/local/bin",
+        "/usr/sbin",
+        "/usr/bin",
+        "/sbin",
+        "/bin",
+      ]),
+    ).join(":");
 
-    execStart = 'bun src/serverfull/index.ts';
+    execStart = "bun src/serverfull/index.ts";
     runtimeEnvBlock = `Environment="PATH=${servicePath}"\n# JavaScriptCore (Bun v${bunProbe.version}) runtime engine enabled`;
   } else {
     // Use 'node' directly from PATH (or DNS_WORKER_NODE_BIN override) so Node version upgrades
     // (e.g. system packages or symlinks) do not require regenerating the systemd service file.
-    const nodePath = process.env.DNS_WORKER_NODE_BIN || 'node';
+    const nodePath = process.env.DNS_WORKER_NODE_BIN || "node";
     const tsxCli = findTsxCli();
 
-    if (tsxCli.endsWith('.mjs') || tsxCli.endsWith('.js')) {
+    if (tsxCli.endsWith(".mjs") || tsxCli.endsWith(".js")) {
       execStart = `${nodePath} --experimental-quic ${tsxCli} src/serverfull/index.ts`;
     } else {
       execStart = `${tsxCli} src/serverfull/index.ts`;
@@ -143,59 +145,59 @@ WantedBy=multi-user.target
  * Main entry point for generating and installing the Linux systemd service.
  */
 function main(): void {
-  console.log('======================================================');
-  console.log('       DNS Worker - Linux Systemd Service Setup       ');
-  console.log('======================================================\n');
+  console.log("======================================================");
+  console.log("       DNS Worker - Linux Systemd Service Setup       ");
+  console.log("======================================================\n");
 
   const content = generateServiceContent();
-  const isLinux = process.platform === 'linux';
+  const isLinux = process.platform === "linux";
 
   console.log(`Target Service File: ${SERVICE_PATH}`);
   console.log(`Working Directory:   ${PROJECT_DIR}`);
-  if (process.execPath.includes('nvm') || process.execPath.includes('.nvm')) {
-    console.log('[Tip] Detected Node.js running via NVM. To ensure systemd finds `node`, create a symlink if needed:');
+  if (process.execPath.includes("nvm") || process.execPath.includes(".nvm")) {
+    console.log("[Tip] Detected Node.js running via NVM. To ensure systemd finds `node`, create a symlink if needed:");
     console.log(`      sudo ln -sf ${process.execPath} /usr/local/bin/node`);
   }
-  console.log('');
+  console.log("");
 
   if (!isLinux) {
-    console.log('[Notice] Current OS is not Linux. Displaying generated systemd service template below:\n');
-    console.log('------------------------------------------------------');
+    console.log("[Notice] Current OS is not Linux. Displaying generated systemd service template below:\n");
+    console.log("------------------------------------------------------");
     console.log(content);
-    console.log('------------------------------------------------------');
-    console.log('\nTo use this on a Linux server, save the content to /etc/systemd/system/dns-worker.service');
+    console.log("------------------------------------------------------");
+    console.log("\nTo use this on a Linux server, save the content to /etc/systemd/system/dns-worker.service");
     return;
   }
 
   try {
-    fs.writeFileSync(SERVICE_PATH, content, 'utf-8');
+    fs.writeFileSync(SERVICE_PATH, content, "utf-8");
     console.log(`[Success] Written service file to ${SERVICE_PATH}`);
 
     try {
-      execSync('systemctl daemon-reload');
-      console.log('[Success] Executed: systemctl daemon-reload');
+      execSync("systemctl daemon-reload");
+      console.log("[Success] Executed: systemctl daemon-reload");
       execSync(`systemctl enable ${SERVICE_NAME}`);
       console.log(`[Success] Enabled service: ${SERVICE_NAME}`);
 
-      console.log('\nService installed successfully! Useful commands:');
+      console.log("\nService installed successfully! Useful commands:");
       console.log(`  sudo systemctl start ${SERVICE_NAME}     # Start the service`);
       console.log(`  sudo systemctl status ${SERVICE_NAME}    # Check service status`);
       console.log(`  sudo systemctl restart ${SERVICE_NAME}   # Restart the service`);
       console.log(`  sudo journalctl -u ${SERVICE_NAME} -f    # Follow live logs`);
     } catch (cmdErr) {
-      console.warn('[Warning] Failed to run systemctl commands directly. You may need sudo:');
+      console.warn("[Warning] Failed to run systemctl commands directly. You may need sudo:");
       console.log(`  sudo systemctl daemon-reload`);
       console.log(`  sudo systemctl enable ${SERVICE_NAME}`);
       console.log(`  sudo systemctl start ${SERVICE_NAME}`);
     }
   } catch (writeErr) {
     console.error(`[Error] Permission denied writing to ${SERVICE_PATH}`);
-    console.log('Please run this command with sudo:');
-    console.log('  sudo npm run service-create:linux\n');
-    console.log('Or manually create the file with this content:\n');
-    console.log('------------------------------------------------------');
+    console.log("Please run this command with sudo:");
+    console.log("  sudo npm run service-create:linux\n");
+    console.log("Or manually create the file with this content:\n");
+    console.log("------------------------------------------------------");
     console.log(content);
-    console.log('------------------------------------------------------');
+    console.log("------------------------------------------------------");
   }
 }
 

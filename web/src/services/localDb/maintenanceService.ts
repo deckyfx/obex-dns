@@ -3,10 +3,10 @@
  * @description Storage maintenance service managing retention cleanup, physical inspection, and profile cache purging.
  */
 
-import type { LocalStorageInfo } from './types';
-import type { LocalDbWorkerBridge } from './workerBridge';
+import type { LocalStorageInfo } from "./types";
+import type { LocalDbWorkerBridge } from "./workerBridge";
 
-const LOCAL_RETENTION_KEY = 'dns_worker_local_log_retention';
+const LOCAL_RETENTION_KEY = "dns_worker_local_log_retention";
 const DEFAULT_RETENTION_DAYS = 90;
 
 /**
@@ -27,7 +27,7 @@ export class LocalDbMaintenanceService {
    */
   async cleanup(retentionDays: number): Promise<number> {
     await this.bridge.init();
-    const { deleted } = await this.bridge.sendRequest<{ deleted: number }>('CLEANUP', { retentionDays });
+    const { deleted } = await this.bridge.sendRequest<{ deleted: number }>("CLEANUP", { retentionDays });
     if (deleted > 0) {
       console.log(`[LocalDbMaintenanceService] Cleaned up ${deleted} expired local logs`);
     }
@@ -41,7 +41,7 @@ export class LocalDbMaintenanceService {
    */
   async getStorageInfo(): Promise<LocalStorageInfo> {
     await this.bridge.init();
-    return this.bridge.sendRequest<LocalStorageInfo>('GET_STORAGE_INFO');
+    return this.bridge.sendRequest<LocalStorageInfo>("GET_STORAGE_INFO");
   }
 
   /**
@@ -51,7 +51,7 @@ export class LocalDbMaintenanceService {
    */
   async clearProfile(profileId: string): Promise<void> {
     await this.bridge.init();
-    await this.bridge.sendRequest('CLEAR_PROFILE', { profileId });
+    await this.bridge.sendRequest("CLEAR_PROFILE", { profileId });
     try {
       localStorage.removeItem(`dns_worker_sync_checkpoint_${profileId}`);
     } catch {
@@ -65,7 +65,7 @@ export class LocalDbMaintenanceService {
   async clearAll(): Promise<void> {
     try {
       await this.bridge.init();
-      await this.bridge.sendRequest('CLEAR_ALL');
+      await this.bridge.sendRequest("CLEAR_ALL");
     } catch {
       // Best-effort worker purge even if OPFS is unavailable
     }
@@ -73,7 +73,7 @@ export class LocalDbMaintenanceService {
       const toRemove: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k?.startsWith('dns_worker_sync_checkpoint_')) {
+        if (k?.startsWith("dns_worker_sync_checkpoint_")) {
           toRemove.push(k);
         }
       }

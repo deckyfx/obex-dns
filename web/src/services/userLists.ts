@@ -23,7 +23,7 @@ export async function addUserList(url: string): Promise<{ success: boolean; list
   const res = await fetch("/api/account/user-lists", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url })
+    body: JSON.stringify({ url }),
   });
   if (!res.ok) {
     const errorText = await res.text();
@@ -41,14 +41,14 @@ export async function toggleUserList(id: number, enabled: boolean): Promise<void
   const res = await fetch(`/api/account/user-lists/${id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ enabled })
+    body: JSON.stringify({ enabled }),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
 }
 
 export async function deleteUserList(id: number): Promise<void> {
   const res = await fetch(`/api/account/user-lists/${id}`, {
-    method: "DELETE"
+    method: "DELETE",
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
 }

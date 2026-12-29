@@ -5,16 +5,12 @@
 
 import type { Rule } from "../../../services";
 import { sanitizeUntrustedString } from "../../sanitize";
-import {
-  validateOptionalRuleTarget,
-  validateRulePatternInput,
-  validateRuleTypeInput,
-} from "../validation";
+import { validateOptionalRuleTarget, validateRulePatternInput, validateRuleTypeInput } from "../validation";
 import type { RuleDraftPayload } from "./types";
 
 export function parseRuleDraft(
   raw: unknown,
-  labelPrefix: string = ""
+  labelPrefix: string = "",
 ): { ok: true; value: RuleDraftPayload } | { ok: false; error: string } {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
     return { ok: false, error: `${labelPrefix}rule must be an object.` };
@@ -85,7 +81,7 @@ export function projectRuleForOutput(rule: Rule): Record<string, unknown> {
 export function normalizeOptionalPatchTarget(
   raw: unknown,
   existingValue: string | undefined,
-  fieldName: string
+  fieldName: string,
 ): { ok: true; value: string | undefined } | { ok: false; error: string } {
   if (raw === undefined) {
     return { ok: true, value: existingValue };

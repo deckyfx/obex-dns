@@ -20,4 +20,3 @@ export const SetupHeader: React.FC<SetupHeaderProps> = () => {
     </div>
   );
 };
-

@@ -12,7 +12,7 @@ export const microRegions: Record<string, { name: string; coordinates: [number, 
   VA: { name: "Vatican City", coordinates: [12.4534, 41.9029] },
   MC: { name: "Monaco", coordinates: [7.4246, 43.7384] },
   SM: { name: "San Marino", coordinates: [12.4578, 43.9424] },
-  LI: { name: "Liechtenstein", coordinates: [9.5209, 47.1410] },
+  LI: { name: "Liechtenstein", coordinates: [9.5209, 47.141] },
   AD: { name: "Andorra", coordinates: [1.5218, 42.5063] },
   MT: { name: "Malta", coordinates: [14.3754, 35.9375] },
   GI: { name: "Gibraltar", coordinates: [-5.3536, 36.1408] },
@@ -71,7 +71,7 @@ export const MapMarkers: React.FC<MapMarkersProps> = ({
           const containerRect = containerRef.current?.getBoundingClientRect();
           const x = event.clientX - (containerRect?.left || 0);
           const y = event.clientY - (containerRect?.top || 0) - 15;
-          
+
           setHoveredCountry((prev) => {
             // Toggle pin if clicked same country
             if (prev?.code === code && prev?.isPinned) {
@@ -84,7 +84,7 @@ export const MapMarkers: React.FC<MapMarkersProps> = ({
               flag,
               x,
               y,
-              isPinned: true
+              isPinned: true,
             };
           });
         };
@@ -126,12 +126,7 @@ export const MapMarkers: React.FC<MapMarkersProps> = ({
                 />
               </>
             ) : (
-              <circle
-                r={r}
-                fill="var(--text-color)"
-                opacity={0.25}
-                style={{ pointerEvents: "none" }}
-              />
+              <circle r={r} fill="var(--text-color)" opacity={0.25} style={{ pointerEvents: "none" }} />
             )}
           </Marker>
         );

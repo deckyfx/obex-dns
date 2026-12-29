@@ -25,11 +25,7 @@ function readSnapshotParams(): { isServerfull: boolean; isDemoMode: boolean; dem
   return { isServerfull, isDemoMode, demoDomain };
 }
 
-function getCachedSnapshot(
-  isServerfull: boolean,
-  isDemoMode: boolean,
-  demoDomain: string
-): DeploymentModeResult {
+function getCachedSnapshot(isServerfull: boolean, isDemoMode: boolean, demoDomain: string): DeploymentModeResult {
   const key = `${isServerfull ? 1 : 0}|${isDemoMode ? 1 : 0}|${demoDomain}`;
   let cached = snapshotCache.get(key);
   if (!cached) {
@@ -66,8 +62,11 @@ export function getDisplayOrigin(isDemoMode?: boolean, demoDomain?: string): str
   const demo = isDemoMode ?? Boolean(typeof window !== "undefined" && window.DNS_WORKER_CONFIG?.isDemoMode);
   if (demo) {
     const domain =
-      (demoDomain ?? (typeof window !== "undefined" ? window.DNS_WORKER_CONFIG?.demoDomain : undefined) ?? DEFAULT_DEMO_DOMAIN)
-        .trim() || DEFAULT_DEMO_DOMAIN;
+      (
+        demoDomain ??
+        (typeof window !== "undefined" ? window.DNS_WORKER_CONFIG?.demoDomain : undefined) ??
+        DEFAULT_DEMO_DOMAIN
+      ).trim() || DEFAULT_DEMO_DOMAIN;
     return `https://${domain}`;
   }
   return typeof window !== "undefined" ? window.location.origin : "";
@@ -80,8 +79,11 @@ export function getDisplayHost(isDemoMode?: boolean, demoDomain?: string): strin
   const demo = isDemoMode ?? Boolean(typeof window !== "undefined" && window.DNS_WORKER_CONFIG?.isDemoMode);
   if (demo) {
     return (
-      (demoDomain ?? (typeof window !== "undefined" ? window.DNS_WORKER_CONFIG?.demoDomain : undefined) ?? DEFAULT_DEMO_DOMAIN)
-        .trim() || DEFAULT_DEMO_DOMAIN
+      (
+        demoDomain ??
+        (typeof window !== "undefined" ? window.DNS_WORKER_CONFIG?.demoDomain : undefined) ??
+        DEFAULT_DEMO_DOMAIN
+      ).trim() || DEFAULT_DEMO_DOMAIN
     );
   }
   return typeof window !== "undefined" ? window.location.host || window.location.hostname : "";
@@ -94,8 +96,11 @@ export function getDisplayHostname(isDemoMode?: boolean, demoDomain?: string): s
   const demo = isDemoMode ?? Boolean(typeof window !== "undefined" && window.DNS_WORKER_CONFIG?.isDemoMode);
   if (demo) {
     return (
-      (demoDomain ?? (typeof window !== "undefined" ? window.DNS_WORKER_CONFIG?.demoDomain : undefined) ?? DEFAULT_DEMO_DOMAIN)
-        .trim() || DEFAULT_DEMO_DOMAIN
+      (
+        demoDomain ??
+        (typeof window !== "undefined" ? window.DNS_WORKER_CONFIG?.demoDomain : undefined) ??
+        DEFAULT_DEMO_DOMAIN
+      ).trim() || DEFAULT_DEMO_DOMAIN
     );
   }
   return typeof window !== "undefined" ? window.location.hostname : "";
@@ -109,7 +114,7 @@ export function syncDeploymentModeFromClientInfo(
   isServerfull?: boolean,
   mode?: DeploymentMode,
   isDemoMode?: boolean,
-  demoDomain?: string
+  demoDomain?: string,
 ): void {
   if (typeof window === "undefined") {
     return;
@@ -125,8 +130,7 @@ export function syncDeploymentModeFromClientInfo(
       : Boolean(current?.isServerfull || current?.mode === "serverfull");
   const nextMode: DeploymentMode = nextIsServerfull ? "serverfull" : "cloudflare";
   const nextDemoMode = typeof isDemoMode === "boolean" ? isDemoMode : Boolean(current?.isDemoMode);
-  const nextDemoDomain =
-    demoDomain !== undefined ? demoDomain : current?.demoDomain;
+  const nextDemoDomain = demoDomain !== undefined ? demoDomain : current?.demoDomain;
 
   if (
     current &&
@@ -157,9 +161,5 @@ export function syncDeploymentModeFromClientInfo(
  * with runtime `/api/clientinfo` fallback detection.
  */
 export function useDeploymentMode(): DeploymentModeResult {
-  return useSyncExternalStore(
-    subscribeDeploymentMode,
-    getDeploymentModeSnapshot,
-    () => SERVER_FALLBACK_SNAPSHOT
-  );
+  return useSyncExternalStore(subscribeDeploymentMode, getDeploymentModeSnapshot, () => SERVER_FALLBACK_SNAPSHOT);
 }

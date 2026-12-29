@@ -4,14 +4,14 @@
  * Handles automatic reconnects, heartbeats, client-side E2EE decryption, and local SQLite ingestion.
  */
 
-import type { LogEntry } from '../views/LogsView/types';
-import { localDb } from './localDb';
-import { e2ee } from './e2ee';
-import { getAccessToken, setAccessToken } from '../utils/token';
-import { refresh } from './auth';
+import type { LogEntry } from "../views/LogsView/types";
+import { localDb } from "./localDb";
+import { e2ee } from "./e2ee";
+import { getAccessToken, setAccessToken } from "../utils/token";
+import { refresh } from "./auth";
 
 export interface LogWsMessage {
-  type: 'NEW_LOGS' | 'SYNC_DATA' | 'PONG' | 'ERROR';
+  type: "NEW_LOGS" | "SYNC_DATA" | "PONG" | "ERROR";
   logs?: LogEntry[];
   latestTimestamp?: number;
   latestId?: number;
@@ -73,9 +73,9 @@ class LogsWsService {
   private async openWithTicket(profileId: string, token: string): Promise<void> {
     try {
       const res = await fetch(`/api/profiles/${encodeURIComponent(profileId)}/logs/ws-ticket`, {
-        method: 'POST',
+        method: "POST",
         headers: { Authorization: `Bearer ${token}` },
-        credentials: 'include',
+        credentials: "include",
       });
       if (!res.ok) {
         this.scheduleReconnect();
@@ -86,12 +86,12 @@ class LogsWsService {
         this.scheduleReconnect();
         return;
       }
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
       const wsUrl = `${protocol}//${window.location.host}/api/profiles/${encodeURIComponent(profileId)}/logs/ws?ticket=${encodeURIComponent(ticket)}`;
       this.ws = new WebSocket(wsUrl);
       this.setupHandlers(this.ws, profileId);
     } catch (err: unknown) {
-      console.warn('[Logs WS] Connection creation failed:', err);
+      console.warn("[Logs WS] Connection creation failed:", err);
       this.scheduleReconnect();
     }
   }
@@ -134,10 +134,10 @@ class LogsWsService {
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send(
           JSON.stringify({
-            type: 'CHECK_NEW',
+            type: "CHECK_NEW",
             sinceTimestamp: this.lastTimestamp,
             lastId: this.lastId,
-          })
+          }),
         );
       }
     }
@@ -160,11 +160,11 @@ class LogsWsService {
       this.syncResolver = resolve;
       this.ws?.send(
         JSON.stringify({
-          type: 'SYNC_GAP',
+          type: "SYNC_GAP",
           since,
           until,
           limit,
-        })
+        }),
       );
 
       // 5-second timeout safeguard
@@ -220,17 +220,17 @@ class LogsWsService {
       // Subscribe with initial cursor
       ws.send(
         JSON.stringify({
-          type: 'SUBSCRIBE',
+          type: "SUBSCRIBE",
           sinceTimestamp: this.lastTimestamp,
           lastId: this.lastId,
-        })
+        }),
       );
 
       // Start 5-second probe interval to keep connection alive and trigger low-overhead checks
       if (this.pingInterval) clearInterval(this.pingInterval);
       this.pingInterval = setInterval(() => {
         if (ws.readyState === WebSocket.OPEN) {
-          ws.send(JSON.stringify({ type: 'CHECK_NEW', sinceTimestamp: this.lastTimestamp, lastId: this.lastId }));
+          ws.send(JSON.stringify({ type: "CHECK_NEW", sinceTimestamp: this.lastTimestamp, lastId: this.lastId }));
         }
       }, 5000);
     };
@@ -240,7 +240,7 @@ class LogsWsService {
       try {
         const msg = JSON.parse(event.data as string) as LogWsMessage;
 
-        if (msg.type === 'NEW_LOGS' && Array.isArray(msg.logs) && msg.logs.length > 0) {
+        if (msg.type === "NEW_LOGS" && Array.isArray(msg.logs) && msg.logs.length > 0) {
           // Decrypt any E2EE fields for RAM L0 and live UI
           const decryptedLogs = await e2ee.decryptLogsBatch(profileId, msg.logs);
 
@@ -257,7 +257,7 @@ class LogsWsService {
 
           // Notify UI listeners
           this.newLogsListeners.forEach((fn) => fn(decryptedLogs));
-        } else if (msg.type === 'SYNC_DATA' && Array.isArray(msg.logs)) {
+        } else if (msg.type === "SYNC_DATA" && Array.isArray(msg.logs)) {
           const decryptedLogs = await e2ee.decryptLogsBatch(profileId, msg.logs);
           await localDb.batchInsertLogs(profileId, msg.logs, decryptedLogs);
 
@@ -267,7 +267,7 @@ class LogsWsService {
           }
         }
       } catch (err: unknown) {
-        console.warn('[Logs WS] Message handling error:', err);
+        console.warn("[Logs WS] Message handling error:", err);
       }
     };
 
@@ -279,7 +279,7 @@ class LogsWsService {
 
     ws.onerror = (err: Event) => {
       if (this.ws !== ws) return;
-      console.warn('[Logs WS] Socket error:', err);
+      console.warn("[Logs WS] Socket error:", err);
       try {
         ws.close();
       } catch {

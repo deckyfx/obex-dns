@@ -1,15 +1,5 @@
 import React from "react";
-import {
-  Dialog,
-  Classes,
-  Callout,
-  Intent,
-  FormGroup,
-  Tooltip,
-  Position,
-  InputGroup,
-  Button
-} from "@blueprintjs/core";
+import { Dialog, Classes, Callout, Intent, FormGroup, Tooltip, Position, InputGroup, Button } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 import { validatePasskeyName } from "../../../../utils/auth";
 
@@ -55,7 +45,7 @@ export const RenamePasskeyDialog: React.FC<RenamePasskeyDialogProps> = ({
   renaming,
   renameError,
   setRenameError,
-  onSubmit
+  onSubmit,
 }) => {
   const { t } = useTranslation();
 
@@ -73,28 +63,15 @@ export const RenamePasskeyDialog: React.FC<RenamePasskeyDialogProps> = ({
               {renameError}
             </Callout>
           )}
-          <FormGroup
-            label={t("account.passkey.appNameLabel", "Application (Domain)")}
-          >
-            <InputGroup
-              readOnly
-              disabled
-              leftIcon="globe"
-              value={window.location.hostname}
-            />
+          <FormGroup label={t("account.passkey.appNameLabel", "Application (Domain)")}>
+            <InputGroup readOnly disabled leftIcon="globe" value={window.location.hostname} />
           </FormGroup>
           <FormGroup
             label={t("account.passkey.nameLabel", "Passkey Name")}
-            helperText={t(
-              "account.passkey.formatTip",
-              "Passkey name tip: 1-30 Unicode characters"
-            )}
+            helperText={t("account.passkey.formatTip", "Passkey name tip: 1-30 Unicode characters")}
           >
             <Tooltip
-              content={t(
-                "account.passkey.formatTip",
-                "Passkey name tip: 1-30 Unicode characters"
-              )}
+              content={t("account.passkey.formatTip", "Passkey name tip: 1-30 Unicode characters")}
               isOpen={renameFocused}
               position={Position.TOP}
               intent={Intent.PRIMARY}
@@ -103,10 +80,7 @@ export const RenamePasskeyDialog: React.FC<RenamePasskeyDialogProps> = ({
               <div className="w-full block">
                 <InputGroup
                   autoFocus
-                  placeholder={t(
-                    "account.passkey.namePlaceholder",
-                    "e.g. my_passkey"
-                  )}
+                  placeholder={t("account.passkey.namePlaceholder", "e.g. my_passkey")}
                   value={editName}
                   onChange={(e) => {
                     setEditName(e.target.value);
@@ -122,11 +96,7 @@ export const RenamePasskeyDialog: React.FC<RenamePasskeyDialogProps> = ({
         </div>
         <div className={Classes.DIALOG_FOOTER}>
           <div className={Classes.DIALOG_FOOTER_ACTIONS}>
-            <Button
-              text={t("common.cancel", "Cancel")}
-              onClick={onClose}
-              disabled={renaming}
-            />
+            <Button text={t("common.cancel", "Cancel")} onClick={onClose} disabled={renaming} />
             <Button
               intent={Intent.PRIMARY}
               type="submit"

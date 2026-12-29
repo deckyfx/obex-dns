@@ -31,13 +31,7 @@ interface UseRuleCrudResult {
 /**
  * Manages single-rule creation, editing, deletion, and domain pattern validation.
  */
-export function useRuleCrud({
-  profileId,
-  rules,
-  fetchRules,
-  toasterRef,
-  t,
-}: UseRuleCrudParams): UseRuleCrudResult {
+export function useRuleCrud({ profileId, rules, fetchRules, toasterRef, t }: UseRuleCrudParams): UseRuleCrudResult {
   const [isAdding, setIsAdding] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -59,7 +53,7 @@ export function useRuleCrud({
       }
       const normalizedPattern = trimmedPattern.toLowerCase();
       const duplicate = rules.some(
-        (r) => r.id !== excludeRuleId && r.pattern.trim().toLowerCase() === normalizedPattern
+        (r) => r.id !== excludeRuleId && r.pattern.trim().toLowerCase() === normalizedPattern,
       );
       if (duplicate) {
         toasterRef?.current?.show({
@@ -70,7 +64,7 @@ export function useRuleCrud({
       }
       return trimmedPattern;
     },
-    [rules, t, toasterRef]
+    [rules, t, toasterRef],
   );
 
   const addRule = useCallback(async (): Promise<void> => {
@@ -156,7 +150,7 @@ export function useRuleCrud({
       setEditRule(null);
       await fetchRules();
     },
-    [fetchRules, profileId]
+    [fetchRules, profileId],
   );
 
   return {

@@ -16,18 +16,14 @@ export interface UseE2eeCardStateProps {
   toasterRef: React.RefObject<OverlayToaster | null>;
 }
 
-export function useE2eeCardState({
-  user,
-  onRefresh,
-  toasterRef
-}: UseE2eeCardStateProps) {
+export function useE2eeCardState({ user, onRefresh, toasterRef }: UseE2eeCardStateProps) {
   const [processing, setProcessing] = useState<boolean>(false);
 
   const statusHook = useE2eeStatus({
     user,
     onRefresh,
     toasterRef,
-    setProcessing
+    setProcessing,
   });
 
   const recoveryHook = useE2eeRecoveryDialogs({
@@ -35,7 +31,7 @@ export function useE2eeCardState({
     loadStatus: statusHook.loadStatus,
     setIsUnlocked: statusHook.setIsUnlocked,
     toasterRef,
-    setProcessing
+    setProcessing,
   });
 
   const actionsHook = useE2eeActions({
@@ -45,7 +41,7 @@ export function useE2eeCardState({
     setIsUnlocked: statusHook.setIsUnlocked,
     setInitRecoveryDialogOpen: recoveryHook.setInitRecoveryDialogOpen,
     toasterRef,
-    setProcessing
+    setProcessing,
   });
 
   return {
@@ -87,6 +83,6 @@ export function useE2eeCardState({
     isResetAlertOpen: actionsHook.isResetAlertOpen,
     setIsResetAlertOpen: actionsHook.setIsResetAlertOpen,
     handleResetAndReinit: actionsHook.handleResetAndReinit,
-    handleEnrollPasskey: actionsHook.handleEnrollPasskey
+    handleEnrollPasskey: actionsHook.handleEnrollPasskey,
   };
 }

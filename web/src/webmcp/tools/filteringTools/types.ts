@@ -22,19 +22,11 @@ export interface FilteringToolDeps {
     profileId: string,
     listId: number,
     enabled: boolean,
-    options?: ProfileFetchOptions
+    options?: ProfileFetchOptions,
   ) => Promise<void>;
-  addCustomProfileList: (
-    profileId: string,
-    url: string,
-    options?: ProfileFetchOptions
-  ) => Promise<{ id?: number }>;
+  addCustomProfileList: (profileId: string, url: string, options?: ProfileFetchOptions) => Promise<{ id?: number }>;
   syncProfileLists: (profileId: string, options?: ProfileFetchOptions) => Promise<void>;
-  syncSingleProfileList: (
-    profileId: string,
-    listId: number,
-    options?: ProfileFetchOptions
-  ) => Promise<void>;
+  syncSingleProfileList: (profileId: string, listId: number, options?: ProfileFetchOptions) => Promise<void>;
   getUserLists: () => Promise<UserList[]>;
   addUserList: (url: string) => Promise<{ id?: number; list?: Pick<UserList, "id"> }>;
   toggleUserList: (id: number, enabled: boolean) => Promise<void>;

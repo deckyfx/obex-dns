@@ -170,11 +170,9 @@ async function runTests(): Promise<void> {
       assert.strictEqual(createRes.content[0].text.includes("created_secret_token"), false);
       assert.strictEqual(
         emittedEvents.some(
-          (e) =>
-            e.type === WEBMCP_DATA_CHANGED_EVENT &&
-            (e.detail as { scope?: string }).scope === "access_points"
+          (e) => e.type === WEBMCP_DATA_CHANGED_EVENT && (e.detail as { scope?: string }).scope === "access_points",
         ),
-        true
+        true,
       );
     } finally {
       (globalThis as { window?: unknown }).window = originalWindow;
@@ -247,7 +245,10 @@ async function runTests(): Promise<void> {
     assert.strictEqual(pauseData.enabled, true);
     assert.strictEqual(pauseData.duration_seconds, 600);
     assert.strictEqual(typeof pauseData.expires_at, "number");
-    assert.strictEqual(redirectFlags.every((f) => f === false), true);
+    assert.strictEqual(
+      redirectFlags.every((f) => f === false),
+      true,
+    );
     console.log("   ✓ Profiles WebMCP tool group passed.");
   }
 
@@ -318,7 +319,14 @@ async function runTests(): Promise<void> {
         webhook_api_key: "ANOTHER_SECRET_STRIPPED",
       }),
       getInviteCodes: async () => [
-        { code: "INV12345SECRET", max_uses: 5, remaining_uses: 3, expires_at: null, created_at: 1700000000, last_used_at: null },
+        {
+          code: "INV12345SECRET",
+          max_uses: 5,
+          remaining_uses: 3,
+          expires_at: null,
+          created_at: 1700000000,
+          last_used_at: null,
+        },
       ],
       getDistributedFilters: async () => [
         { url: "https://example.org/global.txt", profileCount: 2, userCount: 1, usernames: ["bob"] },

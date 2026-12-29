@@ -5,7 +5,7 @@ export async function getProfileLists(profileId: string, options?: ProfileFetchO
   const res = await profileFetch(
     `/api/profiles/${profileId}/lists`,
     { signal: options?.signal },
-    options?.redirectOn404 ?? true
+    options?.redirectOn404 ?? true,
   );
   if (!res.ok) throw new Error(`Failed to fetch lists (${res.status})`);
   return res.json();
@@ -35,12 +35,12 @@ export async function checkDomainAgainstList(
   profileId: string,
   listId: number,
   domain: string,
-  options?: ProfileFetchOptions
+  options?: ProfileFetchOptions,
 ): Promise<ListCheckResult> {
   const res = await profileFetch(
     `/api/profiles/${profileId}/lists/${listId}/check?domain=${encodeURIComponent(domain)}`,
     { signal: options?.signal },
-    options?.redirectOn404 ?? true
+    options?.redirectOn404 ?? true,
   );
   if (!res.ok) throw new Error(await res.text());
   return res.json();
@@ -55,7 +55,7 @@ export async function toggleProfileList(
   profileId: string,
   listId: number,
   enabled: boolean,
-  options?: ProfileFetchOptions
+  options?: ProfileFetchOptions,
 ): Promise<void> {
   const res = await profileFetch(
     `/api/profiles/${profileId}/lists/${listId}`,
@@ -65,7 +65,7 @@ export async function toggleProfileList(
       body: JSON.stringify({ enabled }),
       signal: options?.signal,
     },
-    options?.redirectOn404 ?? true
+    options?.redirectOn404 ?? true,
   );
   if (!res.ok) throw new Error(await res.text());
 }
@@ -74,11 +74,14 @@ export async function toggleProfileList(
  * Retains a system-distributed list as a user-level list, removing the system tag
  * so that subsequent administrator revocations will not remove it.
  */
-export async function keepProfileList(profileId: string, listId: number): Promise<{ success: boolean; id: number; is_system: number }> {
+export async function keepProfileList(
+  profileId: string,
+  listId: number,
+): Promise<{ success: boolean; id: number; is_system: number }> {
   const res = await profileFetch(`/api/profiles/${profileId}/lists/${listId}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "keep" })
+    body: JSON.stringify({ action: "keep" }),
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
@@ -87,7 +90,7 @@ export async function keepProfileList(profileId: string, listId: number): Promis
 export async function addCustomProfileList(
   profileId: string,
   url: string,
-  options?: ProfileFetchOptions
+  options?: ProfileFetchOptions,
 ): Promise<{ id?: number }> {
   const res = await profileFetch(
     `/api/profiles/${profileId}/lists`,
@@ -97,7 +100,7 @@ export async function addCustomProfileList(
       body: JSON.stringify({ url }),
       signal: options?.signal,
     },
-    options?.redirectOn404 ?? true
+    options?.redirectOn404 ?? true,
   );
   if (!res.ok) throw new Error(await res.text());
   try {
@@ -109,12 +112,12 @@ export async function addCustomProfileList(
 
 export async function addProfileListsBulk(
   profileId: string,
-  urls: (string | { url: string; enabled?: boolean | number })[]
+  urls: (string | { url: string; enabled?: boolean | number })[],
 ): Promise<{ count: number }> {
   const res = await profileFetch(`/api/profiles/${profileId}/lists`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(urls)
+    body: JSON.stringify(urls),
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
@@ -124,7 +127,7 @@ export async function deleteCustomProfileList(profileId: string, listId: number)
   const res = await profileFetch(`/api/profiles/${profileId}/lists`, {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ id: listId })
+    body: JSON.stringify({ id: listId }),
   });
   if (!res.ok) throw new Error(await res.text());
 }
@@ -136,7 +139,7 @@ export async function syncProfileLists(profileId: string, options?: ProfileFetch
       method: "POST",
       signal: options?.signal,
     },
-    options?.redirectOn404 ?? true
+    options?.redirectOn404 ?? true,
   );
   if (!res.ok) throw new Error(await res.text());
 }
@@ -151,14 +154,11 @@ export interface SyncProgress {
   percent: number;
 }
 
-export async function getProfileSyncStatus(
-  profileId: string,
-  options?: ProfileFetchOptions
-): Promise<SyncProgress> {
+export async function getProfileSyncStatus(profileId: string, options?: ProfileFetchOptions): Promise<SyncProgress> {
   const res = await profileFetch(
     `/api/profiles/${profileId}/lists/sync-status`,
     { signal: options?.signal },
-    options?.redirectOn404 ?? true
+    options?.redirectOn404 ?? true,
   );
   if (!res.ok) throw new Error(await res.text());
   return res.json();
@@ -167,7 +167,7 @@ export async function getProfileSyncStatus(
 export async function syncSingleProfileList(
   profileId: string,
   listId: number,
-  options?: ProfileFetchOptions
+  options?: ProfileFetchOptions,
 ): Promise<void> {
   const res = await profileFetch(
     `/api/profiles/${profileId}/lists/${listId}/sync`,
@@ -175,7 +175,7 @@ export async function syncSingleProfileList(
       method: "POST",
       signal: options?.signal,
     },
-    options?.redirectOn404 ?? true
+    options?.redirectOn404 ?? true,
   );
   if (!res.ok) throw new Error(await res.text());
 }

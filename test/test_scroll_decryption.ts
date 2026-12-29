@@ -85,7 +85,7 @@ async function main(): Promise<void> {
   });
 
   // Sort DESC by (timestamp, id) matching SQLite query behavior
-  localRows.sort((a, b) => (b.timestamp - a.timestamp) || (Number(b.id) - Number(a.id)));
+  localRows.sort((a, b) => b.timestamp - a.timestamp || Number(b.id) - Number(a.id));
 
   const mockBridge: LocalBridgeRequester = {
     async init() {
@@ -102,10 +102,7 @@ async function main(): Promise<void> {
         const filtered = localRows.filter((r) => {
           if ((r.encrypt_version ?? 0) <= 0) return false;
           if (p.beforeTimestamp !== undefined && p.beforeId !== undefined) {
-            return (
-              r.timestamp < p.beforeTimestamp ||
-              (r.timestamp === p.beforeTimestamp && Number(r.id) < p.beforeId)
-            );
+            return r.timestamp < p.beforeTimestamp || (r.timestamp === p.beforeTimestamp && Number(r.id) < p.beforeId);
           }
           return true;
         });
@@ -132,10 +129,7 @@ async function main(): Promise<void> {
   // 1. Verify runCursorReDecrypt decrypts all 1,250 valid rows (> 1,000) without stalling on poison row
   const updatedCount = await runCursorReDecrypt(mockBridge, cryptoProvider, profileId);
   assert.equal(updatedCount, 1250, "runCursorReDecrypt must decrypt all 1,250 rows across multiple batches");
-  assert.equal(
-    localRows.filter((r) => (r.encrypt_version ?? 0) === 0).length,
-    1250
-  );
+  assert.equal(localRows.filter((r) => (r.encrypt_version ?? 0) === 0).length, 1250);
 
   // 2. Inject an un-decrypted historical row deep in localRows and verify decryptRowsOnRead decrypts and persists it
   const deepRow = localRows[localRows.length - 1];
@@ -148,9 +142,7 @@ async function main(): Promise<void> {
     geo_country: "JP",
   });
 
-  const pageRows = await decryptRowsOnRead(mockBridge, cryptoProvider, profileId, [
-    { ...deepRow },
-  ]);
+  const pageRows = await decryptRowsOnRead(mockBridge, cryptoProvider, profileId, [{ ...deepRow }]);
   assert.equal(pageRows[0].domain, "deep-history.example.org", "decryptRowsOnRead must decrypt encrypted rows on read");
   assert.equal(pageRows[0].encrypt_version, 0);
 

@@ -54,9 +54,7 @@ export async function ensureDemoPasskeys(env: Env, userId: string): Promise<Pass
 
     const createdAt = Math.max(1, nowSec - spec.createdOffsetSec);
     const lastUsedAt = Math.max(createdAt, nowSec - spec.lastUsedOffsetSec);
-    await env.DB.prepare(
-      "UPDATE passkeys SET created_at = ?, last_used_at = ? WHERE id = ?"
-    )
+    await env.DB.prepare("UPDATE passkeys SET created_at = ?, last_used_at = ? WHERE id = ?")
       .bind(createdAt, lastUsedAt, created.id)
       .run();
 
@@ -68,12 +66,9 @@ export async function ensureDemoPasskeys(env: Env, userId: string): Promise<Pass
   }
 
   // Enable Passwordless Login by default for Demo accounts showcasing Passkeys
-  const onlyDemoPasskeys =
-    passkeys.length > 0 && passkeys.every((pk) => isDemoPasskeyCredentialId(pk.credential_id));
+  const onlyDemoPasskeys = passkeys.length > 0 && passkeys.every((pk) => isDemoPasskeyCredentialId(pk.credential_id));
   if (createdAny || onlyDemoPasskeys) {
-    await env.DB.prepare(
-      "UPDATE users SET totp_skip_password = 1 WHERE id = ? AND COALESCE(totp_skip_password, 0) = 0"
-    )
+    await env.DB.prepare("UPDATE users SET totp_skip_password = 1 WHERE id = ? AND COALESCE(totp_skip_password, 0) = 0")
       .bind(userId)
       .run();
   }
@@ -93,11 +88,7 @@ export async function ensureDemoPasskeys(env: Env, userId: string): Promise<Pass
  * @param profiles - User's profiles (primary profile listed first or included)
  * @param passkeys - User's current passkeys (including seeded Demo passkeys)
  */
-export async function ensureDemoE2ee(
-  env: Env,
-  profiles: Profile[],
-  passkeys: Passkey[]
-): Promise<void> {
+export async function ensureDemoE2ee(env: Env, profiles: Profile[], passkeys: Passkey[]): Promise<void> {
   if (profiles.length === 0) {
     return;
   }
@@ -108,14 +99,12 @@ export async function ensureDemoE2ee(
   const placeholders = profileIds.map(() => "?").join(", ");
 
   const existingKeysResult = await env.DB.prepare(
-    `SELECT profile_id, public_key FROM user_log_keys WHERE profile_id IN (${placeholders})`
+    `SELECT profile_id, public_key FROM user_log_keys WHERE profile_id IN (${placeholders})`,
   )
     .bind(...profileIds)
     .all<{ profile_id: string; public_key: string }>();
 
-  const existingKeyProfiles = new Set(
-    (existingKeysResult.results || []).map((r) => r.profile_id)
-  );
+  const existingKeyProfiles = new Set((existingKeysResult.results || []).map((r) => r.profile_id));
 
   // Only generate a fresh PQC keypair and enable E2EE if this user has no E2EE keys yet
   if (existingKeyProfiles.size === 0) {
@@ -130,19 +119,19 @@ export async function ensureDemoE2ee(
     for (const profile of profiles) {
       statements.push(
         env.DB.prepare(
-          "INSERT INTO user_log_keys (profile_id, public_key, created_at, is_active) VALUES (?, ?, ?, 1) ON CONFLICT(profile_id) DO NOTHING"
-        ).bind(profile.id, publicKeyJson, keyCreatedAt)
+          "INSERT INTO user_log_keys (profile_id, public_key, created_at, is_active) VALUES (?, ?, ?, 1) ON CONFLICT(profile_id) DO NOTHING",
+        ).bind(profile.id, publicKeyJson, keyCreatedAt),
       );
       statements.push(
         env.DB.prepare(
-          "INSERT INTO user_recovery_wrapped_keys (profile_id, encrypted_sk, iv, salt, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(profile_id) DO NOTHING"
+          "INSERT INTO user_recovery_wrapped_keys (profile_id, encrypted_sk, iv, salt, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(profile_id) DO NOTHING",
         ).bind(
           profile.id,
           buildSyntheticBase64(`demo-rec-sk-${profile.id}`, 64),
           buildSyntheticBase64(`demo-rec-iv-${profile.id}`, 12),
           buildSyntheticBase64(`demo-rec-salt-${profile.id}`, 16),
-          keyCreatedAt
-        )
+          keyCreatedAt,
+        ),
       );
     }
 
@@ -157,8 +146,8 @@ export async function ensureDemoE2ee(
       if (!existingKeyProfiles.has(profile.id)) {
         missingStatements.push(
           env.DB.prepare(
-            "INSERT INTO user_log_keys (profile_id, public_key, created_at, is_active) VALUES (?, ?, ?, 1) ON CONFLICT(profile_id) DO NOTHING"
-          ).bind(profile.id, referencePublicKey, nowSec)
+            "INSERT INTO user_log_keys (profile_id, public_key, created_at, is_active) VALUES (?, ?, ?, 1) ON CONFLICT(profile_id) DO NOTHING",
+          ).bind(profile.id, referencePublicKey, nowSec),
         );
       }
     }
@@ -174,7 +163,7 @@ export async function ensureDemoE2ee(
   }
 
   const wrappedResult = await env.DB.prepare(
-    `SELECT passkey_id FROM user_passkey_wrapped_keys WHERE profile_id IN (${placeholders})`
+    `SELECT passkey_id FROM user_passkey_wrapped_keys WHERE profile_id IN (${placeholders})`,
   )
     .bind(...profileIds)
     .all<{ passkey_id: string }>();
@@ -187,14 +176,14 @@ export async function ensureDemoE2ee(
     }
     wrapStatements.push(
       env.DB.prepare(
-        "INSERT INTO user_passkey_wrapped_keys (passkey_id, profile_id, encrypted_sk, iv, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(passkey_id) DO NOTHING"
+        "INSERT INTO user_passkey_wrapped_keys (passkey_id, profile_id, encrypted_sk, iv, created_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(passkey_id) DO NOTHING",
       ).bind(
         pk.id,
         primaryProfile.id,
         buildSyntheticBase64(`demo-pk-wrap-${pk.id}`, 64),
         buildSyntheticBase64(`demo-pk-iv-${pk.id}`, 12),
-        pk.created_at || nowSec
-      )
+        pk.created_at || nowSec,
+      ),
     );
   }
 
@@ -207,11 +196,7 @@ export async function ensureDemoE2ee(
  * Seeds Demo Passkeys and Post-Quantum E2EE keys together in sequence
  * (Passkeys must exist first so E2EE can link wrapped key rows to them).
  */
-export async function ensureDemoPasskeysAndE2ee(
-  env: Env,
-  userId: string,
-  profiles: Profile[]
-): Promise<void> {
+export async function ensureDemoPasskeysAndE2ee(env: Env, userId: string, profiles: Profile[]): Promise<void> {
   const passkeys = await ensureDemoPasskeys(env, userId);
   await ensureDemoE2ee(env, profiles, passkeys);
 }

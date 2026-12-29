@@ -3,10 +3,10 @@
  * @description Local SQLite and remote Turso database inspection utilities.
  */
 
-import fs from 'node:fs';
-import { DatabaseSync } from 'node:sqlite';
-import { createTursoClient } from '../../lib/turso';
-import { getTursoMigrationStats } from '../../lib/turso/migrate';
+import fs from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { createTursoClient } from "../../lib/turso";
+import { getTursoMigrationStats } from "../../lib/turso/migrate";
 
 /**
  * Information regarding SQLite or Turso database state.
@@ -30,15 +30,16 @@ export function inspectDatabase(dbPath: string): DbStatusInfo {
   if (!fs.existsSync(dbPath)) {
     return {
       exists: false,
-      statusText: 'Not Initialized (File does not exist yet; created on first start)'
+      statusText: "Not Initialized (File does not exist yet; created on first start)",
     };
   }
 
   try {
     const stats = fs.statSync(dbPath);
-    const sizeFormatted = stats.size > 1024 * 1024
-      ? `${(stats.size / (1024 * 1024)).toFixed(2)} MB`
-      : `${(stats.size / 1024).toFixed(1)} KB`;
+    const sizeFormatted =
+      stats.size > 1024 * 1024
+        ? `${(stats.size / (1024 * 1024)).toFixed(2)} MB`
+        : `${(stats.size / 1024).toFixed(1)} KB`;
 
     let migrationsCount = 0;
     let usersCount = 0;
@@ -47,21 +48,28 @@ export function inspectDatabase(dbPath: string): DbStatusInfo {
     try {
       const rawDb = new DatabaseSync(dbPath, { readOnly: true });
 
-      const migTable = rawDb.prepare("SELECT count(*) as cnt FROM sqlite_master WHERE type='table' AND name='d1_migrations'").get() as { cnt: number } | undefined;
+      const migTable = rawDb
+        .prepare("SELECT count(*) as cnt FROM sqlite_master WHERE type='table' AND name='d1_migrations'")
+        .get() as { cnt: number } | undefined;
       if (migTable && migTable.cnt > 0) {
-        const migRow = rawDb.prepare('SELECT count(*) as count FROM d1_migrations').get() as { count: number } | undefined;
+        const migRow = rawDb.prepare("SELECT count(*) as count FROM d1_migrations").get() as
+          { count: number } | undefined;
         migrationsCount = migRow?.count || 0;
       }
 
-      const usersTable = rawDb.prepare("SELECT count(*) as cnt FROM sqlite_master WHERE type='table' AND name='users'").get() as { cnt: number } | undefined;
+      const usersTable = rawDb
+        .prepare("SELECT count(*) as cnt FROM sqlite_master WHERE type='table' AND name='users'")
+        .get() as { cnt: number } | undefined;
       if (usersTable && usersTable.cnt > 0) {
-        const userRow = rawDb.prepare('SELECT count(*) as count FROM users').get() as { count: number } | undefined;
+        const userRow = rawDb.prepare("SELECT count(*) as count FROM users").get() as { count: number } | undefined;
         usersCount = userRow?.count || 0;
       }
 
-      const profTable = rawDb.prepare("SELECT count(*) as cnt FROM sqlite_master WHERE type='table' AND name='profiles'").get() as { cnt: number } | undefined;
+      const profTable = rawDb
+        .prepare("SELECT count(*) as cnt FROM sqlite_master WHERE type='table' AND name='profiles'")
+        .get() as { cnt: number } | undefined;
       if (profTable && profTable.cnt > 0) {
-        const profRow = rawDb.prepare('SELECT count(*) as count FROM profiles').get() as { count: number } | undefined;
+        const profRow = rawDb.prepare("SELECT count(*) as count FROM profiles").get() as { count: number } | undefined;
         profilesCount = profRow?.count || 0;
       }
 
@@ -74,8 +82,10 @@ export function inspectDatabase(dbPath: string): DbStatusInfo {
       sizeFormatted,
       migrationsCount > 0 ? `${migrationsCount} migrations` : null,
       usersCount > 0 ? `${usersCount} user(s)` : null,
-      profilesCount > 0 ? `${profilesCount} profile(s)` : null
-    ].filter(Boolean).join(', ');
+      profilesCount > 0 ? `${profilesCount} profile(s)` : null,
+    ]
+      .filter(Boolean)
+      .join(", ");
 
     return {
       exists: true,
@@ -83,13 +93,13 @@ export function inspectDatabase(dbPath: string): DbStatusInfo {
       migrationsCount,
       usersCount,
       profilesCount,
-      statusText: `Ready (${details})`
+      statusText: `Ready (${details})`,
     };
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     return {
       exists: true,
-      statusText: `Exists (Read warning: ${errorMsg})`
+      statusText: `Exists (Read warning: ${errorMsg})`,
     };
   }
 }
@@ -108,9 +118,9 @@ export async function inspectTursoDatabase(url: string, token: string): Promise<
     let usersCount = 0;
     let profilesCount = 0;
     try {
-      const userRes = await db.prepare('SELECT count(*) as count FROM users').first<{ count: number }>();
+      const userRes = await db.prepare("SELECT count(*) as count FROM users").first<{ count: number }>();
       usersCount = userRes?.count || 0;
-      const profRes = await db.prepare('SELECT count(*) as count FROM profiles').first<{ count: number }>();
+      const profRes = await db.prepare("SELECT count(*) as count FROM profiles").first<{ count: number }>();
       profilesCount = profRes?.count || 0;
     } catch {
       // Tables might not exist if migrations haven't run yet
@@ -119,21 +129,23 @@ export async function inspectTursoDatabase(url: string, token: string): Promise<
     const details = [
       migStats.count > 0 ? `${migStats.count} migrations` : null,
       usersCount > 0 ? `${usersCount} user(s)` : null,
-      profilesCount > 0 ? `${profilesCount} profile(s)` : null
-    ].filter(Boolean).join(', ');
+      profilesCount > 0 ? `${profilesCount} profile(s)` : null,
+    ]
+      .filter(Boolean)
+      .join(", ");
 
     return {
       exists: true,
       migrationsCount: migStats.count,
       usersCount,
       profilesCount,
-      statusText: `Ready (Connected${details ? `: ${details}` : ''})`
+      statusText: `Ready (Connected${details ? `: ${details}` : ""})`,
     };
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     return {
       exists: false,
-      statusText: `Connection Failed (${errorMsg})`
+      statusText: `Connection Failed (${errorMsg})`,
     };
   }
 }

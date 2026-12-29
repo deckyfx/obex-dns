@@ -8,10 +8,7 @@ import { DNS_TYPES } from "./constants";
  * @param offset - The byte offset where the name starts.
  * @returns An object containing the decoded domain name and the number of bytes read.
  */
-export function decodeName(
-  buffer: Uint8Array,
-  offset: number
-): { name: string; read: number } {
+export function decodeName(buffer: Uint8Array, offset: number): { name: string; read: number } {
   let name = "";
   let curr = offset;
   let jumped = false;
@@ -109,7 +106,7 @@ export function parseDNSQueryFromRaw(raw: Uint8Array): DNSQuery | null {
     return {
       name,
       type: getQTypeName(qtypeCode),
-      raw
+      raw,
     };
   } catch (e) {
     console.error("DNS Parse Error:", e);
@@ -123,9 +120,7 @@ export function parseDNSQueryFromRaw(raw: Uint8Array): DNSQuery | null {
  * @param request - The incoming Cloudflare Worker Request object.
  * @returns A promise resolving to the parsed DNSQuery or null if invalid.
  */
-export async function parseDNSQuery(
-  request: Request
-): Promise<DNSQuery | null> {
+export async function parseDNSQuery(request: Request): Promise<DNSQuery | null> {
   try {
     let raw: Uint8Array;
 
@@ -162,9 +157,7 @@ export async function parseDNSQuery(
  * @param raw - The raw DNS response packet buffer.
  * @returns An array of parsed DNS answer objects containing name, type, data, and ttl.
  */
-export function parseDNSAnswer(
-  raw: Uint8Array
-): { name: string; type: string; data: string; ttl: number }[] {
+export function parseDNSAnswer(raw: Uint8Array): { name: string; type: string; data: string; ttl: number }[] {
   if (raw.length < 12) return [];
   const ansCount = (raw[6] << 8) | raw[7];
   if (ansCount === 0) return [];
@@ -196,11 +189,7 @@ export function parseDNSAnswer(
     }
 
     const typeCode = (raw[offset] << 8) | raw[offset + 1];
-    const ttl =
-      (raw[offset + 4] << 24) |
-      (raw[offset + 5] << 16) |
-      (raw[offset + 6] << 8) |
-      raw[offset + 7];
+    const ttl = (raw[offset + 4] << 24) | (raw[offset + 5] << 16) | (raw[offset + 6] << 8) | raw[offset + 7];
     const rdLength = (raw[offset + 8] << 8) | raw[offset + 9];
     offset += 10;
 
@@ -221,9 +210,7 @@ export function parseDNSAnswer(
     } else if (type === "AAAA" && rdLength === 16) {
       const parts: string[] = [];
       for (let j = 0; j < 16; j += 2) {
-        parts.push(
-          ((raw[offset + j] << 8) | raw[offset + j + 1]).toString(16)
-        );
+        parts.push(((raw[offset + j] << 8) | raw[offset + j + 1]).toString(16));
       }
       // Locate the longest contiguous sequence of "0"s for IPv6 compression
       let bestStart = -1,
@@ -250,8 +237,7 @@ export function parseDNSAnswer(
 
       if (bestLen > 1) {
         // Replace the longest "0" sequence with "::"
-        const replacement =
-          bestStart === 0 || bestStart + bestLen === parts.length ? ":" : "";
+        const replacement = bestStart === 0 || bestStart + bestLen === parts.length ? ":" : "";
         parts.splice(bestStart, bestLen, replacement);
       }
       data = parts.join(":").replace(":::", "::");
@@ -265,11 +251,7 @@ export function parseDNSAnswer(
       while (txtOffset < txtEnd) {
         const len = raw[txtOffset];
         if (txtOffset + 1 + len > txtEnd) break;
-        txtParts.push(
-          String.fromCharCode(
-            ...raw.slice(txtOffset + 1, txtOffset + 1 + len)
-          )
-        );
+        txtParts.push(String.fromCharCode(...raw.slice(txtOffset + 1, txtOffset + 1 + len)));
         txtOffset += len + 1;
       }
       data = txtParts.join("");
@@ -289,7 +271,8 @@ export function parseDNSAnswer(
 
           if (curr + valLen > end) break;
 
-          if (key === 1) { // alpn
+          if (key === 1) {
+            // alpn
             let pCurr = curr;
             const pEnd = curr + valLen;
             const alpns: string[] = [];
@@ -304,22 +287,26 @@ export function parseDNSAnswer(
               pCurr += aLen + 1;
             }
             params.push(`alpn=${alpns.join(",")}`);
-          } else if (key === 3 && valLen === 2) { // port (RFC 9460)
+          } else if (key === 3 && valLen === 2) {
+            // port (RFC 9460)
             const port = (raw[curr] << 8) | raw[curr + 1];
             params.push(`port=${port}`);
-          } else if (key === 4) { // ipv4hint
+          } else if (key === 4) {
+            // ipv4hint
             const ips: string[] = [];
             for (let k = 0; k + 4 <= valLen; k += 4) {
               ips.push(`${raw[curr + k]}.${raw[curr + k + 1]}.${raw[curr + k + 2]}.${raw[curr + k + 3]}`);
             }
             params.push(`ipv4hint=${ips.join(",")}`);
-          } else if (key === 5) { // ech
+          } else if (key === 5) {
+            // ech
             let binStr = "";
             for (let k = 0; k < valLen; k++) {
               binStr += String.fromCharCode(raw[curr + k]);
             }
             params.push(`ech=${btoa(binStr)}`);
-          } else if (key === 6) { // ipv6hint
+          } else if (key === 6) {
+            // ipv6hint
             const ips: string[] = [];
             for (let k = 0; k + 16 <= valLen; k += 16) {
               const parts: string[] = [];

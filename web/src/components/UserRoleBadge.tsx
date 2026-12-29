@@ -14,18 +14,11 @@ export interface UserRoleBadgeProps {
 /**
  * Neutral pill badge displaying the user's account role, matching DeploymentModeBadge styling.
  */
-export const UserRoleBadge: React.FC<UserRoleBadgeProps> = ({
-  role,
-  size = "normal",
-  showIcon = true,
-  className,
-}) => {
+export const UserRoleBadge: React.FC<UserRoleBadgeProps> = ({ role, size = "normal", showIcon = true, className }) => {
   const { t } = useTranslation();
   const isSmall = size === "small";
   const isAdmin = role === "admin";
-  const label = isAdmin
-    ? t("account.roleAdmin", "管理员")
-    : t("account.roleUser", "普通账号");
+  const label = isAdmin ? t("account.roleAdmin", "管理员") : t("account.roleUser", "普通账号");
 
   return (
     <div
@@ -33,7 +26,7 @@ export const UserRoleBadge: React.FC<UserRoleBadgeProps> = ({
         "inline-flex items-center gap-1.5 font-medium rounded-full transition-colors select-none shrink-0 whitespace-nowrap",
         isSmall ? "px-2 py-0.5 text-[11px]" : "px-3 py-1 text-xs",
         "bg-white text-gray-700 border border-gray-200 dark:bg-gray-800 dark:text-gray-200 dark:border-gray-700",
-        className
+        className,
       )}
     >
       {showIcon &&

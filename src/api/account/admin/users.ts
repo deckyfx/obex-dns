@@ -31,19 +31,19 @@ export async function handleAdminUsersRequest(
   env: Env,
   user: User,
   pathParts: string[],
-  ctx: ExecutionContext
+  ctx: ExecutionContext,
 ): Promise<Response> {
   const userModel = new UserModel(env.DB, env);
   const profileModel = new ProfileModel(env.DB);
 
-  if (request.method === 'GET') {
+  if (request.method === "GET") {
     await ensureDemoDataSeeded(env, user.id);
     const users = await userModel.listAll();
-    return new Response(JSON.stringify(users), { headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify(users), { headers: { "Content-Type": "application/json" } });
   }
 
-  if (request.method === 'POST') {
-    const { username, password, role } = await request.json() as any;
+  if (request.method === "POST") {
+    const { username, password, role } = (await request.json()) as any;
     const trimmedUsername = typeof username === "string" ? username.trim() : "";
     if (!trimmedUsername || !USERNAME_REGEX.test(trimmedUsername)) {
       return new Response("Invalid username format", { status: 400 });
@@ -56,11 +56,10 @@ export async function handleAdminUsersRequest(
     }
 
     const systemSettings = new SystemSettingsModel(env.DB);
-    const maxUsersSetting = await systemSettings.get('max_users');
+    const maxUsersSetting = await systemSettings.get("max_users");
     const rawMaxUsers = maxUsersSetting !== null ? maxUsersSetting : env.MAX_USERS;
-    const maxUsers = rawMaxUsers !== undefined && rawMaxUsers !== null && rawMaxUsers !== ""
-      ? parseInt(String(rawMaxUsers), 10)
-      : 0;
+    const maxUsers =
+      rawMaxUsers !== undefined && rawMaxUsers !== null && rawMaxUsers !== "" ? parseInt(String(rawMaxUsers), 10) : 0;
     if (maxUsers > 0 && (await userModel.count()) >= maxUsers) {
       return new Response("max_users_reached", { status: 400 });
     }
@@ -72,8 +71,8 @@ export async function handleAdminUsersRequest(
         id: userId,
         username: trimmedUsername,
         passwordHash: hashedPassword,
-        role: role || 'user',
-        passwordVersion: 3
+        role: role || "user",
+        passwordVersion: 3,
       });
       return new Response(JSON.stringify({ id: userId }), { status: 201 });
     } catch (e: any) {
@@ -82,7 +81,7 @@ export async function handleAdminUsersRequest(
     }
   }
 
-  if (request.method === 'DELETE' && pathParts[3]) {
+  if (request.method === "DELETE" && pathParts[3]) {
     const targetId = pathParts[3];
     if (targetId === user.id) return new Response("Cannot delete yourself", { status: 400 });
     const { invalidateAuthUserCacheByUserId } = await import("../../../lib/middleware");
@@ -105,16 +104,16 @@ export async function handleAdminInviteCodesRequest(
   request: Request,
   env: Env,
   user: User,
-  pathParts: string[]
+  pathParts: string[],
 ): Promise<Response> {
   const inviteCodeModel = new InviteCodeModel(env.DB);
 
-  if (request.method === 'GET') {
+  if (request.method === "GET") {
     const codes = await inviteCodeModel.listAll();
-    return new Response(JSON.stringify(codes), { headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify(codes), { headers: { "Content-Type": "application/json" } });
   }
 
-  if (request.method === 'POST') {
+  if (request.method === "POST") {
     let body: { code?: string; max_uses?: number; expires_at?: number | null } = {};
     try {
       body = (await request.json()) as { code?: string; max_uses?: number; expires_at?: number | null };
@@ -123,7 +122,7 @@ export async function handleAdminInviteCodesRequest(
     }
 
     const maxUsesRaw = body.max_uses ?? 1;
-    const maxUses = typeof maxUsesRaw === 'number' ? Math.floor(maxUsesRaw) : parseInt(String(maxUsesRaw), 10);
+    const maxUses = typeof maxUsesRaw === "number" ? Math.floor(maxUsesRaw) : parseInt(String(maxUsesRaw), 10);
     if (!Number.isFinite(maxUses) || maxUses < 1) {
       return new Response("invalid_max_uses", { status: 400 });
     }
@@ -140,21 +139,21 @@ export async function handleAdminInviteCodesRequest(
 
     try {
       const created = await inviteCodeModel.create({
-        code: typeof body.code === 'string' ? body.code : undefined,
+        code: typeof body.code === "string" ? body.code : undefined,
         maxUses,
         expiresAt,
-        createdBy: user.id
+        createdBy: user.id,
       });
       return new Response(JSON.stringify(created), {
         status: 201,
-        headers: { 'Content-Type': 'application/json' }
+        headers: { "Content-Type": "application/json" },
       });
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : String(e);
-      if (msg === 'invite_code_exists') {
+      if (msg === "invite_code_exists") {
         return new Response("invite_code_exists", { status: 409 });
       }
-      if (msg === 'invalid_invite_code_format' || msg === 'invalid_max_uses' || msg === 'invalid_expires_at') {
+      if (msg === "invalid_invite_code_format" || msg === "invalid_max_uses" || msg === "invalid_expires_at") {
         return new Response(msg, { status: 400 });
       }
       console.error("[Admin API] Create invite code failed:", msg);
@@ -162,7 +161,7 @@ export async function handleAdminInviteCodesRequest(
     }
   }
 
-  if (request.method === 'DELETE' && pathParts[3]) {
+  if (request.method === "DELETE" && pathParts[3]) {
     const targetCode = decodePathSegment(pathParts[3]);
     if (!targetCode) return new Response("Invalid invite code", { status: 400 });
     const deleted = await inviteCodeModel.delete(targetCode);

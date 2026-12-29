@@ -18,9 +18,7 @@ const GITHUB_REPO_URL = "https://github.com/Oppidi/DNS-Worker";
  * @param props - Optional className overrides.
  * @returns React anchor element linking to the GitHub repository.
  */
-export const GitHubLinkButton: React.FC<GitHubLinkButtonProps> = ({
-  className,
-}): React.ReactElement => (
+export const GitHubLinkButton: React.FC<GitHubLinkButtonProps> = ({ className }): React.ReactElement => (
   <a
     href={GITHUB_REPO_URL}
     target="_blank"

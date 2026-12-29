@@ -51,9 +51,7 @@ export const ServerfullGuide: React.FC<ServerfullGuideProps> = ({
           </span>
           {t("deploymentGuide.serverfullStepEnvTitle")}
         </h3>
-        <p className="text-gray-600 dark:text-zinc-400 text-xs mb-2">
-          {t("deploymentGuide.serverfullStepEnvDesc")}
-        </p>
+        <p className="text-gray-600 dark:text-zinc-400 text-xs mb-2">{t("deploymentGuide.serverfullStepEnvDesc")}</p>
         <CodeBlock
           code={t("deploymentGuide.serverfullStepEnvCmd")}
           copyText={t("deploymentGuide.copy")}

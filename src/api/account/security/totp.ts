@@ -1,10 +1,6 @@
 import { Env, User, ExecutionContext } from "../../../types";
 import { generateSessionHash } from "../../../utils/crypto";
-import {
-  generateTOTPSecret,
-  getTOTPUri,
-  verifyTOTPWithStep
-} from "../../../lib/totp";
+import { generateTOTPSecret, getTOTPUri, verifyTOTPWithStep } from "../../../lib/totp";
 import { cacheUtils } from "../../../utils/cache";
 import { UserModel } from "../../../models/user";
 import { ActivityLogModel } from "../../../models/activityLog";
@@ -32,7 +28,7 @@ export async function handleTotpAndMfaRequest(
   env: Env,
   user: User,
   pathParts: string[],
-  _ctx: ExecutionContext
+  _ctx: ExecutionContext,
 ): Promise<Response> {
   const userModel = new UserModel(env.DB, env);
   const activityLog = new ActivityLogModel(env.DB);
@@ -55,7 +51,7 @@ export async function handleTotpAndMfaRequest(
       const host = new URL(request.url).hostname;
       const uri = getTOTPUri(secret, dbUser?.username || "user", host);
       return new Response(JSON.stringify({ secret, uri }), {
-        headers: { "Content-Type": "application/json" }
+        headers: { "Content-Type": "application/json" },
       });
     }
 
@@ -75,7 +71,9 @@ export async function handleTotpAndMfaRequest(
       if (!secret || !confirmCode) return new Response("Missing secret or token", { status: 400 });
 
       // Enforce Base32 secret with at least 160 bits (32 Base32 characters)
-      const normalizedSecret = String(secret).replace(/[\s=]+/g, "").toUpperCase();
+      const normalizedSecret = String(secret)
+        .replace(/[\s=]+/g, "")
+        .toUpperCase();
       if (!/^[A-Z2-7]{32,}$/.test(normalizedSecret)) {
         return new Response("Invalid or weak TOTP secret", { status: 400 });
       }
@@ -96,12 +94,19 @@ export async function handleTotpAndMfaRequest(
           ...(dbUser.totp_enabled && body.reauthTotpToken
             ? { totpToken: body.reauthTotpToken }
             : dbUser.totp_enabled && body.reauthTotpTokenHash
-            ? { totpTokenHash: body.reauthTotpTokenHash, totpSalt: body.reauthTotpSalt }
-            : {})
+              ? { totpTokenHash: body.reauthTotpTokenHash, totpSalt: body.reauthTotpSalt }
+              : {}),
         };
         const authResult = await verifyUserReauth(dbUser, reauthPayload, env, request, { sessionId: user.sessionId });
         if (!authResult.success) {
-          await activityLog.record(user.id, "totp_verify_fail", clientIp, userAgent, { flow: "totp_reenroll", reason: authResult.reason }, sessionHash);
+          await activityLog.record(
+            user.id,
+            "totp_verify_fail",
+            clientIp,
+            userAgent,
+            { flow: "totp_reenroll", reason: authResult.reason },
+            sessionHash,
+          );
           return new Response(authResult.error || "Re-authentication required to configure TOTP", { status: 403 });
         }
       }
@@ -120,7 +125,7 @@ export async function handleTotpAndMfaRequest(
       await activityLog.record(user.id, "totp_setup", clientIp, userAgent, undefined, sessionHash);
 
       return new Response(JSON.stringify({ success: true }), {
-        headers: { "Content-Type": "application/json" }
+        headers: { "Content-Type": "application/json" },
       });
     }
 
@@ -131,7 +136,7 @@ export async function handleTotpAndMfaRequest(
       if (await cacheUtils.isRateLimited(cache, rateLimitKey, 10, 900)) {
         return new Response(JSON.stringify({ success: false, message: "Too many failed attempts" }), {
           status: 429,
-          headers: { "Content-Type": "application/json" }
+          headers: { "Content-Type": "application/json" },
         });
       }
 
@@ -139,7 +144,7 @@ export async function handleTotpAndMfaRequest(
       if (!dbUser?.totp_enabled || !dbUser?.totp_secret) {
         return new Response(JSON.stringify({ success: false, message: "TOTP is not enabled" }), {
           status: 400,
-          headers: { "Content-Type": "application/json" }
+          headers: { "Content-Type": "application/json" },
         });
       }
 
@@ -155,7 +160,7 @@ export async function handleTotpAndMfaRequest(
       if (!codeToVerify) {
         return new Response(JSON.stringify({ success: false, message: "Missing token" }), {
           status: 400,
-          headers: { "Content-Type": "application/json" }
+          headers: { "Content-Type": "application/json" },
         });
       }
 
@@ -166,7 +171,7 @@ export async function handleTotpAndMfaRequest(
         await activityLog.record(user.id, "totp_verify_fail", clientIp, userAgent, { flow: "mfa_test" }, sessionHash);
         return new Response(JSON.stringify({ success: false, message: "Invalid TOTP code" }), {
           status: 400,
-          headers: { "Content-Type": "application/json" }
+          headers: { "Content-Type": "application/json" },
         });
       }
 
@@ -175,7 +180,7 @@ export async function handleTotpAndMfaRequest(
         if (await cacheUtils.get(cache, replayKey)) {
           return new Response(JSON.stringify({ success: false, message: "TOTP code has already been used" }), {
             status: 400,
-            headers: { "Content-Type": "application/json" }
+            headers: { "Content-Type": "application/json" },
           });
         }
         await cacheUtils.set(cache, replayKey, 1, 90);
@@ -185,7 +190,7 @@ export async function handleTotpAndMfaRequest(
       await activityLog.record(user.id, "totp_verify_success", clientIp, userAgent, { flow: "mfa_test" }, sessionHash);
 
       return new Response(JSON.stringify({ success: true }), {
-        headers: { "Content-Type": "application/json" }
+        headers: { "Content-Type": "application/json" },
       });
     }
 
@@ -202,7 +207,14 @@ export async function handleTotpAndMfaRequest(
 
       const authResult = await verifyUserReauth(dbUser, body, env, request, { sessionId: user.sessionId });
       if (!authResult.success) {
-        await activityLog.record(user.id, "totp_verify_fail", clientIp, userAgent, { reason: authResult.reason }, sessionHash);
+        await activityLog.record(
+          user.id,
+          "totp_verify_fail",
+          clientIp,
+          userAgent,
+          { reason: authResult.reason },
+          sessionHash,
+        );
         return new Response(authResult.error || "Authentication failed", { status: 400 });
       }
 
@@ -215,9 +227,16 @@ export async function handleTotpAndMfaRequest(
       }
 
       await userModel.removeTOTP(user.id, hasPasskey);
-      await activityLog.record(user.id, "totp_removed", clientIp, userAgent, { method: authResult.method }, sessionHash);
+      await activityLog.record(
+        user.id,
+        "totp_removed",
+        clientIp,
+        userAgent,
+        { method: authResult.method },
+        sessionHash,
+      );
       return new Response(JSON.stringify({ success: true }), {
-        headers: { "Content-Type": "application/json" }
+        headers: { "Content-Type": "application/json" },
       });
     }
   }
@@ -235,12 +254,7 @@ export async function handleTotpAndMfaRequest(
  * Requires MFA (TOTP or Passkey) to be configured and enforces step-up re-authentication
  * when enabling passwordless login (`skip_password = true`).
  */
-async function handleMfaSettingsPatch(
-  request: Request,
-  env: Env,
-  user: User,
-  userModel: UserModel
-): Promise<Response> {
+async function handleMfaSettingsPatch(request: Request, env: Env, user: User, userModel: UserModel): Promise<Response> {
   const dbUser = await userModel.getById(user.id);
   if (!dbUser) return new Response("User not found", { status: 404 });
   const passkeyModel = new PasskeyModel(env.DB);
@@ -260,6 +274,6 @@ async function handleMfaSettingsPatch(
   }
   await userModel.updateTOTPSettings(user.id, !!body.skip_password);
   return new Response(JSON.stringify({ success: true }), {
-    headers: { "Content-Type": "application/json" }
+    headers: { "Content-Type": "application/json" },
   });
 }

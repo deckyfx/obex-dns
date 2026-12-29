@@ -12,7 +12,7 @@ import { escapeLikePattern } from "../../../utils/sql";
 export class LogTrafficAnalytics {
   constructor(
     private readonly db: D1Database,
-    private readonly aggregation?: LogAggregationModel
+    private readonly aggregation?: LogAggregationModel,
   ) {}
 
   /**
@@ -38,7 +38,7 @@ export class LogTrafficAnalytics {
     destCountry?: string,
     isp?: string,
     status?: string,
-    exact?: boolean
+    exact?: boolean,
   ): Promise<ActionCountResult[]> {
     // Only fall back to raw logs when filters cannot be served by hourly_rollups (`action`, `access_point_id`).
     if (exact || search || destCountry || isp || !this.aggregation) {
@@ -121,7 +121,7 @@ export class LogTrafficAnalytics {
         }
         return {
           sql: `SELECT key as action, count FROM hourly_rollups WHERE ${where}`,
-          params
+          params,
         };
       },
       (fromTs, toTs) => {
@@ -137,9 +137,9 @@ export class LogTrafficAnalytics {
         }
         return {
           sql: `SELECT action, COUNT(*) as count FROM logs WHERE ${where} GROUP BY action`,
-          params
+          params,
         };
-      }
+      },
     );
 
     const { results } = await this.db
@@ -165,7 +165,7 @@ export class LogTrafficAnalytics {
     since: number,
     until: number,
     interval: string,
-    accessPointId?: string
+    accessPointId?: string,
   ): Promise<TimeSeriesTrendPoint[]> {
     const isHourly = interval.includes("3600");
     const isDaily = interval.includes("86400");
@@ -178,7 +178,7 @@ export class LogTrafficAnalytics {
         "(timestamp/300)*300",
         "(timestamp/900)*900",
         "(timestamp/3600)*3600",
-        "(timestamp/86400)*86400"
+        "(timestamp/86400)*86400",
       ]);
       const safeInterval = SAFE_INTERVALS.has(interval.trim()) ? interval.trim() : "(timestamp/3600)*3600";
 
@@ -229,7 +229,7 @@ export class LogTrafficAnalytics {
         }
         return {
           sql: `SELECT ${rollupInterval} as timestamp, key as action, count FROM hourly_rollups WHERE ${where}`,
-          params
+          params,
         };
       },
       (fromTs, toTs) => {
@@ -241,13 +241,15 @@ export class LogTrafficAnalytics {
         }
         return {
           sql: `SELECT ${logsInterval} as timestamp, action, COUNT(*) as count FROM logs WHERE ${where} GROUP BY ${logsInterval}, action`,
-          params
+          params,
         };
-      }
+      },
     );
 
     const { results } = await this.db
-      .prepare(`SELECT timestamp, action, SUM(count) as count FROM (${union.sql}) GROUP BY timestamp, action ORDER BY timestamp ASC`)
+      .prepare(
+        `SELECT timestamp, action, SUM(count) as count FROM (${union.sql}) GROUP BY timestamp, action ORDER BY timestamp ASC`,
+      )
       .bind(...union.params)
       .all<TimeSeriesTrendPoint>();
 

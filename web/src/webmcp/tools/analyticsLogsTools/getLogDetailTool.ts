@@ -15,9 +15,7 @@ import type { AnalyticsLogsToolDeps, GetLogDetailInput } from "./types";
  * @param deps Service dependencies providing log detail fetching.
  * @returns Configured `AppToolDefinition` typed with `GetLogDetailInput`.
  */
-export function createGetLogDetailTool(
-  deps: AnalyticsLogsToolDeps
-): AppToolDefinition<GetLogDetailInput> {
+export function createGetLogDetailTool(deps: AnalyticsLogsToolDeps): AppToolDefinition<GetLogDetailInput> {
   return {
     name: "dnsworker_get_log_detail",
     description:
@@ -57,10 +55,7 @@ export function createGetLogDetailTool(
       if (raw.profileId !== undefined && typeof raw.profileId !== "string") {
         return { ok: false, error: "profileId must be a string." };
       }
-      if (
-        raw.timestamp !== undefined &&
-        (typeof raw.timestamp !== "number" || !Number.isFinite(raw.timestamp))
-      ) {
+      if (raw.timestamp !== undefined && (typeof raw.timestamp !== "number" || !Number.isFinite(raw.timestamp))) {
         return { ok: false, error: "timestamp must be a finite Unix timestamp (seconds)." };
       }
       return {
@@ -77,12 +72,9 @@ export function createGetLogDetailTool(
       if (!profileCheck.ok) {
         throw new Error(profileCheck.error);
       }
-      const entry = await deps.getProfileLogDetails(
-        profileCheck.value,
-        input.logId,
-        input.timestamp,
-        { redirectOn404: false }
-      );
+      const entry = await deps.getProfileLogDetails(profileCheck.value, input.logId, input.timestamp, {
+        redirectOn404: false,
+      });
       return wrapUntrustedData("profile_log_detail", {
         profileId: profileCheck.value,
         entry: sanitizeLogRow(entry),

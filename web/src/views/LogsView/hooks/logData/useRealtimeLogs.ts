@@ -32,7 +32,7 @@ export function useRealtimeLogs({
   logsRef,
   setLogs,
   setStats,
-  setPrevLatestTimestamp
+  setPrevLatestTimestamp,
 }: UseRealtimeLogsParams): void {
   useEffect(() => {
     if (!realtimeRefresh) return;
@@ -43,11 +43,7 @@ export function useRealtimeLogs({
       const filteredNew = newLogs.filter((log) => {
         if (statusFilter && log.action !== statusFilter) return false;
         if (accessPointIdFilter && log.access_point_id !== accessPointIdFilter) return false;
-        if (
-          destCountryFilter &&
-          (log.dest_country_code || log.dest_country) !== destCountryFilter
-        )
-          return false;
+        if (destCountryFilter && (log.dest_country_code || log.dest_country) !== destCountryFilter) return false;
         if (ispFilter && log.dest_isp !== ispFilter) return false;
         if (searchQuery) {
           const q = searchQuery.toLowerCase();
@@ -85,7 +81,7 @@ export function useRealtimeLogs({
           total: prev.total + newLogs.length,
           pass: prev.pass + addedPass,
           block: prev.block + addedBlock,
-          redirect: prev.redirect + addedRedirect
+          redirect: prev.redirect + addedRedirect,
         };
       });
     });
@@ -102,6 +98,6 @@ export function useRealtimeLogs({
     logsRef,
     setLogs,
     setStats,
-    setPrevLatestTimestamp
+    setPrevLatestTimestamp,
   ]);
 }

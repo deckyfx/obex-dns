@@ -33,11 +33,11 @@ async function runTests(): Promise<void> {
   if (hasH3) {
     await assert.rejects(
       http3SessionPool.request(new URL("https://127.0.0.1:443/dns-query"), sampleQuery, 2000, false),
-      /Blocked non-public SSRF target IP/
+      /Blocked non-public SSRF target IP/,
     );
     await assert.rejects(
       http3SessionPool.request(new URL("http://dns.quad9.net/dns-query"), sampleQuery, 2000, true),
-      /FORCE_PQC=true/
+      /FORCE_PQC=true/,
     );
     console.log("2. ✓ Http3SessionPool SSRF loopback block & FORCE_PQC HTTPS guard passed.");
   }
@@ -62,28 +62,21 @@ async function runTests(): Promise<void> {
 
   // 4. Live end-to-end resolution via fetchFromUpstream using public DoH upstreams
   if (hasH3) {
-    const quad9Res = await fetchFromUpstream(
-      resolveUpstreamEndpoint("https://dns.quad9.net/dns-query"),
-      sampleQuery
-    );
+    const quad9Res = await fetchFromUpstream(resolveUpstreamEndpoint("https://dns.quad9.net/dns-query"), sampleQuery);
     assert.equal(quad9Res.diagMethod, "H3", "Quad9 DoH must negotiate native H3 on Bun/QUIC runtime");
     const quad9Parsed = parseDNSAnswer(quad9Res.answer);
     assert.ok(quad9Parsed.length > 0, "Quad9 H3 response must decode DNS answers");
-    console.log(`4a. ✓ Quad9 H3 live resolution succeeded (${quad9Res.latency}ms, ${quad9Res.answer.byteLength}B, diagMethod=${quad9Res.diagMethod})`);
+    console.log(
+      `4a. ✓ Quad9 H3 live resolution succeeded (${quad9Res.latency}ms, ${quad9Res.answer.byteLength}B, diagMethod=${quad9Res.diagMethod})`,
+    );
 
     // Reuse pooled H3 session for second Quad9 query
-    const quad9Res2 = await fetchFromUpstream(
-      resolveUpstreamEndpoint("https://dns.quad9.net/dns-query"),
-      sampleQuery
-    );
+    const quad9Res2 = await fetchFromUpstream(resolveUpstreamEndpoint("https://dns.quad9.net/dns-query"), sampleQuery);
     assert.equal(quad9Res2.diagMethod, "H3");
     console.log(`4b. ✓ Quad9 pooled H3 reuse succeeded (${quad9Res2.latency}ms)`);
 
     // Verify Cloudflare DoH over native H3
-    const cfRes = await fetchFromUpstream(
-      resolveUpstreamEndpoint("https://cloudflare-dns.com/dns-query"),
-      sampleQuery
-    );
+    const cfRes = await fetchFromUpstream(resolveUpstreamEndpoint("https://cloudflare-dns.com/dns-query"), sampleQuery);
     assert.equal(cfRes.diagMethod, "H3", "Cloudflare DoH must negotiate native H3");
     console.log(`4c. ✓ Cloudflare H3 live resolution succeeded (${cfRes.latency}ms)`);
 
@@ -91,7 +84,7 @@ async function runTests(): Promise<void> {
     http3SessionPool.markCooldown("https://dns.quad9.net", false, 30_000);
     const downgradedRes = await fetchFromUpstream(
       resolveUpstreamEndpoint("https://dns.quad9.net/dns-query"),
-      sampleQuery
+      sampleQuery,
     );
     assert.equal(downgradedRes.diagMethod, "H2", "Cooldown must smoothly degrade H3 -> H2");
     console.log(`4d. ✓ Quad9 H3 -> H2 graceful degradation verified (${downgradedRes.latency}ms)`);
@@ -101,7 +94,7 @@ async function runTests(): Promise<void> {
       resolveUpstreamEndpoint("https://cloudflare-dns.com/dns-query"),
       sampleQuery,
       undefined,
-      true
+      true,
     );
     assert.equal(strictPqcRes.diagMethod, "H3", "Strict FORCE_PQC on Cloudflare must negotiate PQC H3");
     console.log(`4e. ✓ FORCE_PQC=true succeeded over native H3 + X25519MLKEM768 (${strictPqcRes.latency}ms)`);
@@ -109,7 +102,12 @@ async function runTests(): Promise<void> {
     // Verify strict FORCE_PQC enforcement against Quad9 (rejects non-PQC fallback if node lacks ML-KEM)
     let quad9StrictThrew = false;
     try {
-      const q9Res = await fetchFromUpstream(resolveUpstreamEndpoint("https://dns.quad9.net/dns-query"), sampleQuery, undefined, true);
+      const q9Res = await fetchFromUpstream(
+        resolveUpstreamEndpoint("https://dns.quad9.net/dns-query"),
+        sampleQuery,
+        undefined,
+        true,
+      );
       console.log("4f. (note) dns.quad9.net accepted strict X25519MLKEM768 via", q9Res.diagMethod);
     } catch {
       quad9StrictThrew = true;
@@ -118,16 +116,13 @@ async function runTests(): Promise<void> {
       // Deterministic check: FORCE_PQC=true strictly rejects non-HTTPS H3/H2 calls
       await assert.rejects(
         http3SessionPool.request(new URL("http://dns.quad9.net/dns-query"), sampleQuery, 2000, true),
-        /FORCE_PQC=true/
+        /FORCE_PQC=true/,
       );
     }
     console.log(`4f. ✓ FORCE_PQC=true enforcement verified (quad9StrictThrew=${quad9StrictThrew})`);
   } else {
     // Node without compiled node:quic falls back cleanly to H2
-    const nodeRes = await fetchFromUpstream(
-      resolveUpstreamEndpoint("https://dns.quad9.net/dns-query"),
-      sampleQuery
-    );
+    const nodeRes = await fetchFromUpstream(resolveUpstreamEndpoint("https://dns.quad9.net/dns-query"), sampleQuery);
     assert.equal(nodeRes.diagMethod, "H2");
     console.log(`4. ✓ Node runtime without node:quic cleanly used H2 (${nodeRes.latency}ms)`);
   }

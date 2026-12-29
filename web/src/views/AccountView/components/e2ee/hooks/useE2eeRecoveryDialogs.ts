@@ -23,7 +23,7 @@ export function useE2eeRecoveryDialogs({
   loadStatus,
   setIsUnlocked,
   toasterRef,
-  setProcessing
+  setProcessing,
 }: UseE2eeRecoveryDialogsProps) {
   const { t } = useTranslation();
 
@@ -49,8 +49,8 @@ export function useE2eeRecoveryDialogs({
         validation.reason === "checksum_mismatch"
           ? t("auth.recoveryChecksumFailedSubmit", "恢复密钥校验码错误，请核对后重试")
           : validation.reason === "unknown_word"
-          ? t("auth.recoveryUnknownWordSubmit", "存在不在 BIP-39 词库中的助记词，请核对拼写")
-          : t("account.recoveryKey.keyRequired", "Recovery key is required")
+            ? t("auth.recoveryUnknownWordSubmit", "存在不在 BIP-39 词库中的助记词，请核对拼写")
+            : t("account.recoveryKey.keyRequired", "Recovery key is required"),
       );
       return;
     }
@@ -75,7 +75,7 @@ export function useE2eeRecoveryDialogs({
       toasterRef.current?.show({
         message: t("account.e2ee.unlockSuccess"),
         intent: Intent.SUCCESS,
-        icon: "tick"
+        icon: "tick",
       });
       await loadStatus();
       onRefresh?.();
@@ -95,8 +95,8 @@ export function useE2eeRecoveryDialogs({
         validation.reason === "checksum_mismatch"
           ? t("auth.recoveryChecksumFailedSubmit", "恢复密钥校验码错误，请核对后重试")
           : validation.reason === "unknown_word"
-          ? t("auth.recoveryUnknownWordSubmit", "存在不在 BIP-39 词库中的助记词，请核对拼写")
-          : t("account.recoveryKey.keyRequired", "Recovery key is required")
+            ? t("auth.recoveryUnknownWordSubmit", "存在不在 BIP-39 词库中的助记词，请核对拼写")
+            : t("account.recoveryKey.keyRequired", "Recovery key is required"),
       );
       return;
     }
@@ -121,7 +121,7 @@ export function useE2eeRecoveryDialogs({
       toasterRef.current?.show({
         message: t("account.e2ee.keypairGenSuccess"),
         intent: Intent.SUCCESS,
-        icon: "tick"
+        icon: "tick",
       });
       await loadStatus();
       onRefresh?.();
@@ -157,6 +157,6 @@ export function useE2eeRecoveryDialogs({
     copiedKey,
     handleUnlockWithRecoveryKey,
     handleInitWithRecoveryKey,
-    handleCopyRotatedKey
+    handleCopyRotatedKey,
   };
 }

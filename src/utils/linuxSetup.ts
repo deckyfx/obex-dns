@@ -1,9 +1,9 @@
 export function generateLinuxSetupScript(origin: string, key: string): string {
   if (!/^https?:\/\/[a-zA-Z0-9.-]+(:\d{1,5})?$/.test(origin)) {
-    throw new Error('Invalid origin for setup script');
+    throw new Error("Invalid origin for setup script");
   }
   if (!/^[a-zA-Z0-9_-]{1,64}$/.test(key)) {
-    throw new Error('Invalid profile key for setup script');
+    throw new Error("Invalid profile key for setup script");
   }
   const upstreamUrl = `${origin}/${key}`;
   return `#!/bin/bash

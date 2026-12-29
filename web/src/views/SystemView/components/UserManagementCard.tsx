@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  Button,
-  Intent,
-  HTMLTable,
-  Tag,
-  Switch,
-  type OverlayToaster,
-} from "@blueprintjs/core";
+import { Button, Intent, HTMLTable, Tag, Switch, type OverlayToaster } from "@blueprintjs/core";
 import { ShieldCheck, UserPlus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { formatDateTime } from "../../../utils/date";
@@ -73,7 +66,9 @@ export const UserManagementCard: React.FC<UserManagementCardProps> = ({
                 {users.length} / {actions.maxUsersLimit}
               </Tag>
             ) : (
-              <Tag minimal round>{users.length}</Tag>
+              <Tag minimal round>
+                {users.length}
+              </Tag>
             )}
           </span>
         }
@@ -110,7 +105,6 @@ export const UserManagementCard: React.FC<UserManagementCardProps> = ({
         }
         bodyClassName="space-y-4"
       >
-
         <div className="overflow-x-auto">
           <HTMLTable interactive striped className="w-full whitespace-nowrap">
             <thead>
@@ -151,12 +145,7 @@ export const UserManagementCard: React.FC<UserManagementCardProps> = ({
                         </Tag>
                       )}
                       {!u.totp_enabled && !(u.passkeys_count && u.passkeys_count > 0) && (
-                        <Tag
-                          minimal
-                          intent={Intent.NONE}
-                          style={{ color: "#8a9ba8" }}
-                          className="whitespace-nowrap"
-                        >
+                        <Tag minimal intent={Intent.NONE} style={{ color: "#8a9ba8" }} className="whitespace-nowrap">
                           {t("account.mfaNone", "无")}
                         </Tag>
                       )}
@@ -219,9 +208,7 @@ export const UserManagementCard: React.FC<UserManagementCardProps> = ({
         newUserRole={actions.newUserRole}
         onRoleChange={actions.setNewUserRole}
         showPassword={actions.showNewUserPassword}
-        onToggleShowPassword={() =>
-          actions.setShowNewUserPassword(!actions.showNewUserPassword)
-        }
+        onToggleShowPassword={() => actions.setShowNewUserPassword(!actions.showNewUserPassword)}
         createLoading={actions.createLoading}
         onSubmit={actions.handleCreateUser}
         t={t}

@@ -67,9 +67,7 @@ export function normalizeKemCtToBase64(value: unknown): string | null {
  * @param rows - Joined `logs` + `kem_keys` query result rows.
  * @returns The mutated row array with normalized Base64 `kem_ct` values.
  */
-export function normalizeLogBatchKemCt<T extends { kem_key_id?: string | null; kem_ct?: unknown }>(
-  rows: T[]
-): T[] {
+export function normalizeLogBatchKemCt<T extends { kem_key_id?: string | null; kem_ct?: unknown }>(rows: T[]): T[] {
   if (!rows || rows.length === 0) return rows;
   const encodedByKeyId = new Map<string, string>();
   for (const row of rows) {

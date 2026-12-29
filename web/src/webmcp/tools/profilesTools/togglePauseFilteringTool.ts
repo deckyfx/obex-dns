@@ -8,12 +8,7 @@ import { emitWebMcpDataChanged } from "../../events";
 import { defineWebMcpTool, type AppToolDefinition } from "../../types";
 import { resolveProfileIdInput } from "../validation";
 import { parseProfileSettingsSafe } from "./settingsHelpers";
-import {
-  MAX_PAUSE_SECONDS,
-  MIN_PAUSE_SECONDS,
-  type ProfilesToolDeps,
-  type TogglePauseFilteringInput,
-} from "./types";
+import { MAX_PAUSE_SECONDS, MIN_PAUSE_SECONDS, type ProfilesToolDeps, type TogglePauseFilteringInput } from "./types";
 
 /**
  * Creates the `dnsworker_toggle_pause_filtering` WebMCP tool definition.

@@ -16,14 +16,14 @@ export async function createUser(payload: CreateUserPayload): Promise<void> {
   const res = await fetch("/api/admin/users", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error(await res.text());
 }
 
 export async function deleteUser(id: string): Promise<void> {
   const res = await fetch(`/api/admin/users/${id}`, {
-    method: "DELETE"
+    method: "DELETE",
   });
   if (!res.ok) throw new Error(await res.text());
 }
@@ -54,7 +54,7 @@ export async function createInviteCode(payload: CreateInviteCodePayload): Promis
   const res = await fetch("/api/admin/invite-codes", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
@@ -62,7 +62,7 @@ export async function createInviteCode(payload: CreateInviteCodePayload): Promis
 
 export async function deleteInviteCode(code: string): Promise<void> {
   const res = await fetch(`/api/admin/invite-codes/${encodeURIComponent(code)}`, {
-    method: "DELETE"
+    method: "DELETE",
   });
   if (!res.ok) throw new Error(await res.text());
 }
@@ -88,7 +88,7 @@ export async function updateSystemSettings(settings: Record<string, string>): Pr
   const res = await fetch("/api/admin/settings", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(settings)
+    body: JSON.stringify(settings),
   });
   if (!res.ok) throw new Error(await res.text());
 }
@@ -176,7 +176,7 @@ export async function getDatabaseSnapshots(): Promise<DatabaseSnapshotOverview> 
 
 export async function startDatabaseSnapshot(): Promise<{ success: boolean; activeCapture: ActiveSnapshotCapture }> {
   const res = await fetch("/api/admin/database/snapshots", {
-    method: "POST"
+    method: "POST",
   });
   if (!res.ok) {
     const text = await res.text();
@@ -193,17 +193,19 @@ export async function startDatabaseSnapshot(): Promise<{ success: boolean; activ
 
 export async function abortDatabaseSnapshot(): Promise<{ success: boolean; aborted: boolean }> {
   const res = await fetch("/api/admin/database/snapshots/abort", {
-    method: "POST"
+    method: "POST",
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
 }
 
-export async function deleteDatabaseSnapshots(filenames: string[]): Promise<{ success: boolean; deletedCount: number }> {
+export async function deleteDatabaseSnapshots(
+  filenames: string[],
+): Promise<{ success: boolean; deletedCount: number }> {
   const res = await fetch("/api/admin/database/snapshots", {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ filenames })
+    body: JSON.stringify({ filenames }),
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
@@ -220,7 +222,7 @@ export function getSnapshotDownloadUrl(filename: string): string {
  */
 export async function downloadDatabaseSnapshot(filename: string): Promise<void> {
   const res = await fetch(`/api/admin/database/snapshots/${encodeURIComponent(filename)}/ticket`, {
-    method: "POST"
+    method: "POST",
   });
   if (!res.ok) {
     const errText = await res.text();
@@ -242,7 +244,7 @@ export async function runDatabaseMigrations(): Promise<RunMigrationsResponse> {
 
   for (let i = 0; i < maxBatches; i++) {
     const res = await fetch("/api/admin/database/migrate", {
-      method: "POST"
+      method: "POST",
     });
     if (!res.ok) throw new Error(await res.text());
     const data = (await res.json()) as RunMigrationsResponse;
@@ -258,7 +260,7 @@ export async function runDatabaseMigrations(): Promise<RunMigrationsResponse> {
     appliedCount: totalApplied,
     hasMore: lastRes?.hasMore ?? false,
     message: lastRes?.message,
-    stats: lastRes?.stats
+    stats: lastRes?.stats,
   };
 }
 
@@ -279,7 +281,7 @@ export async function distributeFilter(url: string): Promise<DistributeFilterRes
   const res = await fetch("/api/admin/distribute-filter", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url })
+    body: JSON.stringify({ url }),
   });
   if (!res.ok) {
     const text = await res.text();
@@ -312,7 +314,7 @@ export interface RevokeFilterResponse {
 
 export async function getDistributedFilters(): Promise<DistributedFilterItem[]> {
   const res = await fetch("/api/admin/distribute-filter", {
-    cache: "no-store"
+    cache: "no-store",
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
@@ -322,7 +324,7 @@ export async function revokeDistributedFilter(url: string): Promise<RevokeFilter
   const res = await fetch("/api/admin/distribute-filter", {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ url })
+    body: JSON.stringify({ url }),
   });
   if (!res.ok) {
     const text = await res.text();
@@ -394,7 +396,7 @@ export async function getRuntimeStatus(forceRefresh = false): Promise<Serverfull
  */
 export async function restartServerfullService(): Promise<ServerfullRestartResult> {
   const res = await fetch("/api/admin/runtime/restart", {
-    method: "POST"
+    method: "POST",
   });
   if (!res.ok) {
     const text = await res.text();

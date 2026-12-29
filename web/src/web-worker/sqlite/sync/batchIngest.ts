@@ -4,16 +4,16 @@
  * and volatile `mem_plain.decrypted_logs`, respecting E2EE ciphertext-at-rest mode.
  */
 
-import { getDatabase, isCiphertextAtRestMode } from '../database';
-import type { SyncBatchPayload, WorkerLogEntry } from '../types';
+import { getDatabase, isCiphertextAtRestMode } from "../database";
+import type { SyncBatchPayload, WorkerLogEntry } from "../types";
 import {
   buildDecryptedLookupKey,
   hasDecryptedSensitiveFields,
   resolveLogId,
   upsertMemPlainRows,
   type MemPlainEntry,
-} from './memPlain';
-import { advanceWatermarkAfterBatch } from './watermarks';
+} from "./memPlain";
+import { advanceWatermarkAfterBatch } from "./watermarks";
 
 /**
  * Inserts or replaces a batch of logs in a single atomic transaction and advances
@@ -48,7 +48,7 @@ export function handleSyncBatch(payload: SyncBatchPayload): { inserted: number }
   let batchMinTime = Infinity;
   let batchMaxTime = -Infinity;
 
-  db.exec('BEGIN TRANSACTION;');
+  db.exec("BEGIN TRANSACTION;");
   try {
     const insertStmt = db.prepare(`
       INSERT OR REPLACE INTO main.local_logs (
@@ -67,12 +67,11 @@ export function handleSyncBatch(payload: SyncBatchPayload): { inserted: number }
         if (ciphertextAtRest) {
           const hasPayload = Boolean(log.encrypted_payload);
           const candidateDecrypted =
-            decryptedMap.get(`${log.timestamp}:${rowId}`) ??
-            (hasDecryptedSensitiveFields(log) ? log : undefined);
+            decryptedMap.get(`${log.timestamp}:${rowId}`) ?? (hasDecryptedSensitiveFields(log) ? log : undefined);
 
           if (!hasPayload) {
             // Historical pre-E2EE unencrypted log: keep strictly in volatile RAM, never write plaintext to OPFS
-            if (candidateDecrypted || (log.domain && log.domain !== '[Encrypted]')) {
+            if (candidateDecrypted || (log.domain && log.domain !== "[Encrypted]")) {
               memEntries.push({
                 log: candidateDecrypted ?? log,
                 id: rowId,
@@ -84,23 +83,19 @@ export function handleSyncBatch(payload: SyncBatchPayload): { inserted: number }
           }
 
           const persistedEncryptVersion =
-            log.encrypt_version && log.encrypt_version > 0
-              ? log.encrypt_version
-              : log.kem_key_id
-                ? 3
-                : 1;
+            log.encrypt_version && log.encrypt_version > 0 ? log.encrypt_version : log.kem_key_id ? 3 : 1;
 
           insertStmt.bind([
             profileId,
             log.timestamp,
             rowId,
-            '[Encrypted]',
-            log.record_type || 'A',
+            "[Encrypted]",
+            log.record_type || "A",
             log.protocol || null,
-            log.action || 'PASS',
+            log.action || "PASS",
             null,
-            '[Encrypted]',
-            '',
+            "[Encrypted]",
+            "",
             null,
             null,
             null,
@@ -142,12 +137,12 @@ export function handleSyncBatch(payload: SyncBatchPayload): { inserted: number }
           profileId,
           log.timestamp,
           rowId,
-          log.domain || '',
-          log.record_type || 'A',
+          log.domain || "",
+          log.record_type || "A",
           log.protocol || null,
-          log.action || 'PASS',
+          log.action || "PASS",
           log.reason || null,
-          log.client_ip || '',
+          log.client_ip || "",
           log.geo_country || null,
           log.answer || null,
           log.dest_geoip || null,
@@ -183,10 +178,10 @@ export function handleSyncBatch(payload: SyncBatchPayload): { inserted: number }
       advanceWatermarkAfterBatch(db, profileId, batchMinTime, batchMaxTime, opfsPersistedCount, now);
     }
 
-    db.exec('COMMIT;');
+    db.exec("COMMIT;");
     return { inserted: insertedCount };
   } catch (err) {
-    db.exec('ROLLBACK;');
+    db.exec("ROLLBACK;");
     throw err;
   }
 }

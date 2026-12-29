@@ -1,5 +1,5 @@
-import app from './app';
+import app from "./app";
 
-export { AccessKeyRegistry } from './do/accessKeyRegistry';
+export { AccessKeyRegistry } from "./do/accessKeyRegistry";
 
 export default app;

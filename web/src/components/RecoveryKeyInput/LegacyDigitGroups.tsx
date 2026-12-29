@@ -134,11 +134,7 @@ export const LegacyDigitGroups: React.FC<LegacyDigitGroupsProps> = ({
               onPaste={(e) => handleLegacyPaste(idx, e)}
               className={`w-full min-w-0 text-center font-mono text-xs sm:text-sm tracking-wider py-2 sm:py-2.5 px-1 rounded-lg border transition-all duration-150 outline-none ${borderClass}`}
             />
-            {idx < 4 && (
-              <span className="text-gray-400 dark:text-gray-500 font-bold select-none text-xs">
-                -
-              </span>
-            )}
+            {idx < 4 && <span className="text-gray-400 dark:text-gray-500 font-bold select-none text-xs">-</span>}
           </React.Fragment>
         );
       })}

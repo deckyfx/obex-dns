@@ -31,11 +31,7 @@ export interface SqlPart {
  * @param latestRollupHour - Latest `hour_timestamp` present in `hourly_rollups`, or null.
  * @returns RollupWindow describing whether and how to combine rollups with raw logs.
  */
-export function computeRollupWindow(
-  since: number,
-  until: number,
-  latestRollupHour: number | null
-): RollupWindow {
+export function computeRollupWindow(since: number, until: number, latestRollupHour: number | null): RollupWindow {
   const cutoff = latestRollupHour !== null ? latestRollupHour + 3600 : since;
   const rollupStart = Math.ceil(since / 3600) * 3600;
   const untilFullHourEnd = Math.floor((until + 1) / 3600) * 3600;
@@ -76,7 +72,7 @@ export function buildRollupUnionParts(
   window: RollupWindow,
   buildRollupPart: (startHour: number, endHourExclusive: number) => SqlPart,
   buildLogPart: (fromTs: number, toTsInclusive: number) => SqlPart,
-  options?: { skipTailLogs?: boolean }
+  options?: { skipTailLogs?: boolean },
 ): SqlPart {
   const parts: SqlPart[] = [];
 
@@ -105,10 +101,7 @@ export function buildRollupUnionParts(
  * @param profileId - Profile identifier.
  * @returns True if the profile currently has an active E2EE public key.
  */
-export async function hasActiveE2eeKey(
-  db: D1Database,
-  profileId: string
-): Promise<boolean> {
+export async function hasActiveE2eeKey(db: D1Database, profileId: string): Promise<boolean> {
   try {
     const row = await db
       .prepare("SELECT 1 FROM user_log_keys WHERE profile_id = ? AND (is_active IS NULL OR is_active = 1) LIMIT 1")

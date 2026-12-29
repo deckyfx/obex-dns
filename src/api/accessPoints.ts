@@ -28,7 +28,7 @@ export async function handleAccessPointsRequest(
   request: Request,
   env: Env,
   user: User,
-  ctx: ExecutionContext
+  ctx: ExecutionContext,
 ): Promise<Response> {
   const url = new URL(request.url);
   const pathParts = url.pathname.split("/").filter(Boolean); // ['api', 'access_points', apId?, action?]
@@ -97,7 +97,7 @@ export async function handleAccessPointsRequest(
             accessPointName: created.name,
             updatedAt: created.updated_at,
           },
-        ])
+        ]),
       );
 
       return new Response(JSON.stringify(created), {
@@ -152,11 +152,7 @@ export async function handleAccessPointsRequest(
           return new Response("Invalid Access Point name format", { status: 400 });
         }
         const currentAps = await apModel.getAccessPointsByOwner(user.id);
-        if (
-          currentAps.some(
-            (ap) => ap.id !== apId && ap.name.toLowerCase() === trimmedName.toLowerCase()
-          )
-        ) {
+        if (currentAps.some((ap) => ap.id !== apId && ap.name.toLowerCase() === trimmedName.toLowerCase())) {
           return new Response("Access Point name already exists", { status: 400 });
         }
         updates.name = trimmedName;

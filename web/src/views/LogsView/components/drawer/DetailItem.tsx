@@ -11,8 +11,6 @@ export interface DetailItemProps {
 export const DetailItem: React.FC<DetailItemProps> = ({ label, value, bold, italic }) => (
   <div className="flex justify-between items-start gap-4">
     <span className="text-xs opacity-50 mt-1">{label}</span>
-    <span className={clsx("text-sm text-right", bold && "font-bold", italic && "italic")}>
-      {value}
-    </span>
+    <span className={clsx("text-sm text-right", bold && "font-bold", italic && "italic")}>{value}</span>
   </div>
 );

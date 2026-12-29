@@ -20,11 +20,7 @@ import {
   setCachedDnsEntry,
   sweepExpiredDnsCache,
 } from "../src/pipeline/cache";
-import {
-  enqueueLog,
-  flushLogBatch,
-  invalidateProfileLogKeyCache,
-} from "../src/pipeline/logBatcher";
+import { enqueueLog, flushLogBatch, invalidateProfileLogKeyCache } from "../src/pipeline/logBatcher";
 import { recordSuccessAndCache } from "../src/pipeline/resolver/observability";
 import { generatePqcLogKeyPair } from "../src/lib/crypto/e2ee/pqc";
 import { resolveDekLifetimeMs, DEFAULT_DEK_LIFETIME_SEC } from "../src/lib/crypto/dekManager";
@@ -217,7 +213,9 @@ async function main(): Promise<void> {
 
   // Verify binary BLOB storage (1568 B ML-KEM-1024) and default 4h DEK TTL (14400s)
   const rawKemMeta = await db
-    .prepare("SELECT typeof(kem_ct) as kem_type, length(kem_ct) as kem_len, created_at, expires_at FROM kem_keys WHERE id = ?")
+    .prepare(
+      "SELECT typeof(kem_ct) as kem_type, length(kem_ct) as kem_len, created_at, expires_at FROM kem_keys WHERE id = ?",
+    )
     .bind(persistedRow.kem_key_id)
     .first<{ kem_type: string; kem_len: number; created_at: number; expires_at: number }>();
   assert.ok(rawKemMeta);
@@ -244,7 +242,7 @@ async function main(): Promise<void> {
       },
       settings,
       env,
-      burstCtx.ctx
+      burstCtx.ctx,
     );
   }
   await Promise.race([
@@ -278,7 +276,7 @@ async function main(): Promise<void> {
     [{ name: "secret-query.example.com", type: "A", data: "93.184.216.34", ttl: 3600 }],
     sampleAnswer,
     3600,
-    "https://cloudflare-dns.com/dns-query"
+    "https://cloudflare-dns.com/dns-query",
   );
   await ctxE2ee.drain();
   assert.equal(dnsCache.size, 0, "E2EE profiles must not populate Worker in-memory dnsCache");
@@ -295,7 +293,7 @@ async function main(): Promise<void> {
     [{ name: "zero-ret.example.com", type: "A", data: "93.184.216.34", ttl: 3600 }],
     sampleAnswer,
     3600,
-    "https://cloudflare-dns.com/dns-query"
+    "https://cloudflare-dns.com/dns-query",
   );
   await ctxZero.drain();
   assert.equal(dnsCache.size, 0, "Zero-retention profiles must not populate Worker in-memory dnsCache");
@@ -312,7 +310,7 @@ async function main(): Promise<void> {
     [{ name: "normal.example.com", type: "A", data: "93.184.216.34", ttl: 3600 }],
     sampleAnswer,
     3600,
-    "https://cloudflare-dns.com/dns-query"
+    "https://cloudflare-dns.com/dns-query",
   );
   await ctxPlain.drain();
   assert.equal(dnsCache.size, 1);
@@ -338,7 +336,11 @@ async function main(): Promise<void> {
 
   const unlockedObj = { alg: "ML-KEM-1024" as const, seedBase64: pqcPair.secretKeyBase64 };
   keyStore.setPrivateKey("account", unlockedObj);
-  assert.equal(mockSession.getItem("dns_worker_e2ee_sk_account"), null, "KeyStore must never write private key to sessionStorage");
+  assert.equal(
+    mockSession.getItem("dns_worker_e2ee_sk_account"),
+    null,
+    "KeyStore must never write private key to sessionStorage",
+  );
   assert.equal(keyStore.isUnlocked(), true);
 
   // Idle expiration purges unlocked key and scrubs seedBase64
@@ -356,7 +358,9 @@ async function main(): Promise<void> {
   assert.ok(fetchedLogs.every((row) => row.kem_ct === fetchedKem.kem_ct));
 
   const decryptedBatch = await engine.decryptLogsBatch(e2eeProfileId, fetchedLogs as any);
-  assert.ok(decryptedBatch.some((row) => row.domain === "private-bank.example.com" && row.client_ip === "203.0.113.42"));
+  assert.ok(
+    decryptedBatch.some((row) => row.domain === "private-bank.example.com" && row.client_ip === "203.0.113.42"),
+  );
 
   const decrypted = await engine.decryptLogEntry(e2eeProfileId, {
     id: 1,

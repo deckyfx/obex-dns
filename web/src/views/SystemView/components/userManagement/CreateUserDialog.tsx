@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  Button,
-  Intent,
-  Dialog,
-  FormGroup,
-  InputGroup,
-  HTMLSelect,
-} from "@blueprintjs/core";
+import { Button, Intent, Dialog, FormGroup, InputGroup, HTMLSelect } from "@blueprintjs/core";
 import type { TFunction } from "i18next";
 import type { UserRole } from "./useUserManagementActions";
 
@@ -44,12 +37,7 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
   onSubmit,
   t,
 }) => (
-  <Dialog
-    isOpen={isOpen}
-    onClose={onClose}
-    title={t("account.createNewUser")}
-    icon="user"
-  >
+  <Dialog isOpen={isOpen} onClose={onClose} title={t("account.createNewUser")} icon="user">
     <form
       className="p-6 space-y-4"
       onSubmit={(e) => {
@@ -79,11 +67,7 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
               minimal={true}
               icon={showPassword ? "eye-open" : "eye-off"}
               onClick={onToggleShowPassword}
-              title={
-                showPassword
-                  ? t("auth.hidePassword", "Hide password")
-                  : t("auth.showPassword", "Show password")
-              }
+              title={showPassword ? t("auth.hidePassword", "Hide password") : t("auth.showPassword", "Show password")}
             />
           }
         />
@@ -101,12 +85,7 @@ export const CreateUserDialog: React.FC<CreateUserDialogProps> = ({
       </FormGroup>
       <div className="flex justify-end gap-2 mt-6">
         <Button type="button" text={t("account.cancel")} onClick={onClose} />
-        <Button
-          type="submit"
-          intent={Intent.PRIMARY}
-          text={t("account.createNow")}
-          loading={createLoading}
-        />
+        <Button type="submit" intent={Intent.PRIMARY} text={t("account.createNow")} loading={createLoading} />
       </div>
     </form>
   </Dialog>

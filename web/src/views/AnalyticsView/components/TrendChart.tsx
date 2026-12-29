@@ -1,7 +1,15 @@
 import React from "react";
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer } from "recharts";
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip as RechartsTooltip,
+  ResponsiveContainer,
+} from "recharts";
 import { formatDateTime } from "../../../utils/date";
-import type {  TimeRange  } from "../types";
+import type { TimeRange } from "../types";
 
 export interface TrendChartProps {
   chartData: any[];
@@ -38,7 +46,8 @@ export const TrendChart: React.FC<TrendChartProps> = ({ chartData, range }) => {
                 const num = Number(ts);
                 if (isNaN(num)) return "";
                 const d = new Date(num * 1000);
-                if (range === "10m" || range === "1h") return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                if (range === "10m" || range === "1h")
+                  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
                 if (range === "24h") return d.getHours() + ":00";
                 return d.toLocaleDateString([], { month: "short", day: "numeric" });
               }}
@@ -71,9 +80,30 @@ export const TrendChart: React.FC<TrendChartProps> = ({ chartData, range }) => {
                 backdropFilter: "blur(10px) saturate(180%)",
               }}
             />
-            <Area type="monotone" dataKey="allowed" stroke="#10b981" fillOpacity={1} fill="url(#colorAllowed)" strokeWidth={2} />
-            <Area type="monotone" dataKey="blocked" stroke="#ef4444" fillOpacity={1} fill="url(#colorBlocked)" strokeWidth={2} />
-            <Area type="monotone" dataKey="redirected" stroke="#f59e0b" fillOpacity={1} fill="url(#colorRedirected)" strokeWidth={2} />
+            <Area
+              type="monotone"
+              dataKey="allowed"
+              stroke="#10b981"
+              fillOpacity={1}
+              fill="url(#colorAllowed)"
+              strokeWidth={2}
+            />
+            <Area
+              type="monotone"
+              dataKey="blocked"
+              stroke="#ef4444"
+              fillOpacity={1}
+              fill="url(#colorBlocked)"
+              strokeWidth={2}
+            />
+            <Area
+              type="monotone"
+              dataKey="redirected"
+              stroke="#f59e0b"
+              fillOpacity={1}
+              fill="url(#colorRedirected)"
+              strokeWidth={2}
+            />
           </AreaChart>
         </ResponsiveContainer>
       ) : (

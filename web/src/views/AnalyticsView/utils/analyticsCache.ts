@@ -31,7 +31,7 @@ class AnalyticsClientCache {
     range: TimeRange,
     customStart?: string,
     customEnd?: string,
-    apIdFilter?: string | null
+    apIdFilter?: string | null,
   ): string {
     return `${profileId}|${range}|${customStart || ""}|${customEnd || ""}|${apIdFilter || "all"}`;
   }
@@ -50,7 +50,7 @@ class AnalyticsClientCache {
       if (now - endTs > 2 * 3600 * 1000) {
         return {
           staleAfterMs: 30 * 60 * 1000, // 30 minutes soft TTL
-          ttlMs: 60 * 60 * 1000         // 1 hour hard TTL
+          ttlMs: 60 * 60 * 1000, // 1 hour hard TTL
         };
       }
     }
@@ -60,23 +60,23 @@ class AnalyticsClientCache {
       case "1h":
         return {
           staleAfterMs: 30 * 1000, // 30s soft TTL
-          ttlMs: 60 * 1000         // 60s hard TTL
+          ttlMs: 60 * 1000, // 60s hard TTL
         };
       case "24h":
         return {
           staleAfterMs: 2 * 60 * 1000, // 2 minutes soft TTL
-          ttlMs: 5 * 60 * 1000         // 5 minutes hard TTL
+          ttlMs: 5 * 60 * 1000, // 5 minutes hard TTL
         };
       case "7d":
       case "30d":
         return {
-          staleAfterMs: 5 * 60 * 1000,  // 5 minutes soft TTL
-          ttlMs: 15 * 60 * 1000         // 15 minutes hard TTL
+          staleAfterMs: 5 * 60 * 1000, // 5 minutes soft TTL
+          ttlMs: 15 * 60 * 1000, // 15 minutes hard TTL
         };
       default:
         return {
           staleAfterMs: 60 * 1000,
-          ttlMs: 2 * 60 * 1000
+          ttlMs: 2 * 60 * 1000,
         };
     }
   }
@@ -100,19 +100,14 @@ class AnalyticsClientCache {
 
     return {
       data: entry.data,
-      isStale: age > entry.staleAfterMs
+      isStale: age > entry.staleAfterMs,
     };
   }
 
   /**
    * Stores an analytics response in cache with adaptive TTL.
    */
-  set(
-    key: string,
-    data: AnalyticsData,
-    range: TimeRange,
-    customEnd?: string
-  ): void {
+  set(key: string, data: AnalyticsData, range: TimeRange, customEnd?: string): void {
     // Evict oldest entries if cache limit reached
     if (this.cache.size >= this.MAX_ENTRIES) {
       const oldestKey = this.cache.keys().next().value;
@@ -124,7 +119,7 @@ class AnalyticsClientCache {
       data,
       timestamp: Date.now(),
       ttlMs,
-      staleAfterMs
+      staleAfterMs,
     });
   }
 

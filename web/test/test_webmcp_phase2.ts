@@ -79,7 +79,14 @@ async function runTests(): Promise<void> {
   console.log("2. Testing rules WebMCP tool group...");
   {
     let rulesDb: Rule[] = [
-      { id: 10, type: "BLOCK", pattern: "tracker\u202E.bad.example", include_subdomains: 1, enabled: 1, created_at: 1700000000 },
+      {
+        id: 10,
+        type: "BLOCK",
+        pattern: "tracker\u202E.bad.example",
+        include_subdomains: 1,
+        enabled: 1,
+        created_at: 1700000000,
+      },
       { id: 11, type: "ALLOW", pattern: "safe.example.com", include_subdomains: 0, enabled: 1, created_at: 1700000001 },
       { id: 12, type: "REDIRECT", pattern: "local.dev", v_a: "127.0.0.1", enabled: 0, created_at: 1700000002 },
     ];
@@ -174,9 +181,9 @@ async function runTests(): Promise<void> {
           (e) =>
             e.type === WEBMCP_DATA_CHANGED_EVENT &&
             (e.detail as { scope?: string; profileId?: string }).scope === "rules" &&
-            (e.detail as { profileId?: string }).profileId === "prof_main"
+            (e.detail as { profileId?: string }).profileId === "prof_main",
         ),
-        true
+        true,
       );
 
       // Partial update preserves existing target v_a on rule #12
@@ -198,8 +205,14 @@ async function runTests(): Promise<void> {
 
       const delRes = await registry.invokeTool("dnsworker_delete_rules", { ruleIds: [13] });
       assert.strictEqual(JSON.parse(delRes.content[0].text).data.count, 1);
-      assert.strictEqual(rulesDb.some((r) => r.id === 13), false);
-      assert.strictEqual(redirectFlags.every((flag) => flag === false), true);
+      assert.strictEqual(
+        rulesDb.some((r) => r.id === 13),
+        false,
+      );
+      assert.strictEqual(
+        redirectFlags.every((flag) => flag === false),
+        true,
+      );
 
       // Demo mode hides mutating rules tools & blocks direct invocation
       registry.setRuntimeState(createState({ isDemoMode: true }));
@@ -329,7 +342,10 @@ async function runTests(): Promise<void> {
     const syncRes = await registry.invokeTool("dnsworker_sync_filter_lists", { listId: 1 });
     assert.strictEqual(JSON.parse(syncRes.content[0].text).data.mode, "single");
     assert.strictEqual(lastSyncedMode, "single");
-    assert.strictEqual(redirectFlags.every((f) => f === false), true);
+    assert.strictEqual(
+      redirectFlags.every((f) => f === false),
+      true,
+    );
 
     console.log("   ✓ Filtering WebMCP tool group passed.");
   }

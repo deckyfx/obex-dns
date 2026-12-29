@@ -36,10 +36,7 @@ export class WorkerTransport {
   private readonly getIdleTtlMs: () => number;
   private readonly onUnexpectedWorkerFailure: () => void;
 
-  constructor(
-    getIdleTtlMs: () => number,
-    onUnexpectedWorkerFailure: () => void
-  ) {
+  constructor(getIdleTtlMs: () => number, onUnexpectedWorkerFailure: () => void) {
     this.getIdleTtlMs = getIdleTtlMs;
     this.onUnexpectedWorkerFailure = onUnexpectedWorkerFailure;
   }

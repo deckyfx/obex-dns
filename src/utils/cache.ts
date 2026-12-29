@@ -4,11 +4,14 @@ const rateLimitLocks = new Map<string, Promise<unknown>>();
 function withRateLimitLock<T>(key: string, fn: () => Promise<T>): Promise<T> {
   const prev = rateLimitLocks.get(key) || Promise.resolve();
   const next = prev.then(fn, fn);
-  const cleanup = next.then(() => {
-    if (rateLimitLocks.get(key) === cleanup) rateLimitLocks.delete(key);
-  }, () => {
-    if (rateLimitLocks.get(key) === cleanup) rateLimitLocks.delete(key);
-  });
+  const cleanup = next.then(
+    () => {
+      if (rateLimitLocks.get(key) === cleanup) rateLimitLocks.delete(key);
+    },
+    () => {
+      if (rateLimitLocks.get(key) === cleanup) rateLimitLocks.delete(key);
+    },
+  );
   rateLimitLocks.set(key, cleanup);
   return next;
 }
@@ -40,18 +43,24 @@ export const cacheUtils = {
     return response.json();
   },
 
-  async set(cache: Cache | null | undefined, key: string, data: any, ttlSeconds: number, tags: string[] = []): Promise<void> {
+  async set(
+    cache: Cache | null | undefined,
+    key: string,
+    data: any,
+    ttlSeconds: number,
+    tags: string[] = [],
+  ): Promise<void> {
     if (!cache) return;
     const url = this.generateCacheUrl(key);
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
-      "Cache-Control": `public, max-age=${ttlSeconds}`
+      "Cache-Control": `public, max-age=${ttlSeconds}`,
     };
     if (tags && tags.length > 0) {
       headers["Cache-Tag"] = tags.join(",");
     }
     const response = new Response(JSON.stringify(data), {
-      headers
+      headers,
     });
     return cache.put(url, response);
   },
@@ -65,11 +74,16 @@ export const cacheUtils = {
   /**
    * 速率限制检查 (滑动窗口，带本地并发队列锁)
    */
-  async isRateLimited(cache: Cache | null | undefined, key: string, limit: number, windowSec: number): Promise<boolean> {
+  async isRateLimited(
+    cache: Cache | null | undefined,
+    key: string,
+    limit: number,
+    windowSec: number,
+  ): Promise<boolean> {
     if (!cache) return false;
     const cacheKey = `ratelimit:${key}`;
     return withRateLimitLock(cacheKey, async () => {
-      const current = await this.get<{ count: number, reset: number }>(cache, cacheKey);
+      const current = await this.get<{ count: number; reset: number }>(cache, cacheKey);
 
       const now = Math.floor(Date.now() / 1000);
       if (!current || now > current.reset) {
@@ -79,8 +93,13 @@ export const cacheUtils = {
 
       if (current.count >= limit) return true;
 
-      await this.set(cache, cacheKey, { count: current.count + 1, reset: current.reset }, Math.max(1, current.reset - now));
+      await this.set(
+        cache,
+        cacheKey,
+        { count: current.count + 1, reset: current.reset },
+        Math.max(1, current.reset - now),
+      );
       return false;
     });
-  }
+  },
 };

@@ -31,14 +31,10 @@ export interface CreateInviteCodeOptions {
   createdBy?: string | null;
 }
 
-export type InviteCodeValidationError =
-  | "invite_code_invalid"
-  | "invite_code_expired"
-  | "invite_code_exhausted";
+export type InviteCodeValidationError = "invite_code_invalid" | "invite_code_expired" | "invite_code_exhausted";
 
 export type InviteCodeValidationResult =
-  | { valid: true; record: InviteCodeRecord }
-  | { valid: false; reason: InviteCodeValidationError };
+  { valid: true; record: InviteCodeRecord } | { valid: false; reason: InviteCodeValidationError };
 
 /**
  * Generates a cryptographically random 6-character uppercase alphanumeric invite code.
@@ -69,7 +65,7 @@ export class InviteCodeModel {
   async listAll(): Promise<InviteCodeRecord[]> {
     const { results } = await this.db
       .prepare(
-        "SELECT code, max_uses, remaining_uses, expires_at, last_used_at, created_at, created_by FROM invite_codes ORDER BY created_at DESC"
+        "SELECT code, max_uses, remaining_uses, expires_at, last_used_at, created_at, created_by FROM invite_codes ORDER BY created_at DESC",
       )
       .all<InviteCodeRecord>();
     return results;
@@ -88,7 +84,7 @@ export class InviteCodeModel {
     }
     return await this.db
       .prepare(
-        "SELECT code, max_uses, remaining_uses, expires_at, last_used_at, created_at, created_by FROM invite_codes WHERE code = ?"
+        "SELECT code, max_uses, remaining_uses, expires_at, last_used_at, created_at, created_by FROM invite_codes WHERE code = ?",
       )
       .bind(normalized)
       .first<InviteCodeRecord>();
@@ -127,7 +123,7 @@ export class InviteCodeModel {
       }
       await this.db
         .prepare(
-          "INSERT INTO invite_codes (code, max_uses, remaining_uses, expires_at, last_used_at, created_at, created_by) VALUES (?, ?, ?, ?, NULL, ?, ?)"
+          "INSERT INTO invite_codes (code, max_uses, remaining_uses, expires_at, last_used_at, created_at, created_by) VALUES (?, ?, ?, ?, NULL, ?, ?)",
         )
         .bind(normalized, maxUses, maxUses, expiresAt, now, options.createdBy ?? null)
         .run();
@@ -148,7 +144,7 @@ export class InviteCodeModel {
       try {
         const res = await this.db
           .prepare(
-            "INSERT INTO invite_codes (code, max_uses, remaining_uses, expires_at, last_used_at, created_at, created_by) VALUES (?, ?, ?, ?, NULL, ?, ?)"
+            "INSERT INTO invite_codes (code, max_uses, remaining_uses, expires_at, last_used_at, created_at, created_by) VALUES (?, ?, ?, ?, NULL, ?, ?)",
           )
           .bind(candidate, maxUses, maxUses, expiresAt, now, options.createdBy ?? null)
           .run();
@@ -184,7 +180,7 @@ export class InviteCodeModel {
    */
   async validateForSignup(
     code: string,
-    now: number = Math.floor(Date.now() / 1000)
+    now: number = Math.floor(Date.now() / 1000),
   ): Promise<InviteCodeValidationResult> {
     const normalized = normalizeInviteCode(code);
     if (!INVITE_CODE_REGEX.test(normalized)) {
@@ -212,10 +208,7 @@ export class InviteCodeModel {
    * @param now - Current Unix timestamp in seconds.
    * @returns True if 1 use was successfully consumed; false if exhausted, expired, or invalid.
    */
-  async consumeAtomically(
-    code: string,
-    now: number = Math.floor(Date.now() / 1000)
-  ): Promise<boolean> {
+  async consumeAtomically(code: string, now: number = Math.floor(Date.now() / 1000)): Promise<boolean> {
     const normalized = normalizeInviteCode(code);
     if (!INVITE_CODE_REGEX.test(normalized)) {
       return false;
@@ -225,7 +218,7 @@ export class InviteCodeModel {
       .prepare(
         "UPDATE invite_codes " +
           "SET remaining_uses = remaining_uses - 1, last_used_at = ? " +
-          "WHERE code = ? AND remaining_uses > 0 AND (expires_at IS NULL OR expires_at > ?)"
+          "WHERE code = ? AND remaining_uses > 0 AND (expires_at IS NULL OR expires_at > ?)",
       )
       .bind(now, normalized, now)
       .run();
@@ -242,9 +235,7 @@ export class InviteCodeModel {
     const normalized = normalizeInviteCode(code);
     if (!INVITE_CODE_REGEX.test(normalized)) return;
     await this.db
-      .prepare(
-        "UPDATE invite_codes SET remaining_uses = MIN(max_uses, remaining_uses + 1) WHERE code = ?"
-      )
+      .prepare("UPDATE invite_codes SET remaining_uses = MIN(max_uses, remaining_uses + 1) WHERE code = ?")
       .bind(normalized)
       .run();
   }
@@ -258,10 +249,7 @@ export class InviteCodeModel {
   async delete(code: string): Promise<boolean> {
     const normalized = normalizeInviteCode(code);
     if (!INVITE_CODE_REGEX.test(normalized)) return false;
-    const result = await this.db
-      .prepare("DELETE FROM invite_codes WHERE code = ?")
-      .bind(normalized)
-      .run();
+    const result = await this.db.prepare("DELETE FROM invite_codes WHERE code = ?").bind(normalized).run();
     return result.success && (result.meta?.changes ?? 0) > 0;
   }
 }

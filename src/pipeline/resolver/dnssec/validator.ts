@@ -1,8 +1,4 @@
-import {
-  decodeName,
-  parseWirePacket,
-  type ParsedWireRR,
-} from "../../../utils/dns";
+import { decodeName, parseWirePacket, type ParsedWireRR } from "../../../utils/dns";
 import { isDomainWithinZone, normalizeZoneName } from "./canonical";
 import { detectUnsignedZoneStatus, resolveValidatedZoneTrust } from "./chain";
 import { parseRrsigRdata, verifyRrsetWithDnskeys } from "./crypto";
@@ -23,7 +19,7 @@ import {
  */
 export function groupSectionRrsets(
   packet: Uint8Array,
-  sectionRrs: ParsedWireRR[]
+  sectionRrs: ParsedWireRR[],
 ): Array<{
   owner: string;
   typeCode: number;
@@ -65,11 +61,7 @@ export function groupSectionRrsets(
 /**
  * Computes the set of answer owners legitimately reachable from `qname` via CNAME/DNAME records.
  */
-function buildAllowedAnswerOwners(
-  raw: Uint8Array,
-  qname: string,
-  answers: ParsedWireRR[]
-): Set<string> {
+function buildAllowedAnswerOwners(raw: Uint8Array, qname: string, answers: ParsedWireRR[]): Set<string> {
   const allowed = new Set<string>([qname]);
   let changed = true;
   let iterations = 0;
@@ -123,7 +115,7 @@ export async function validateDnsResponseDnssec(
   responseRaw: Uint8Array,
   queryFn: DnsWireQueryFn,
   nowSec: number = Math.floor(Date.now() / 1000),
-  cacheScope: string = "default"
+  cacheScope: string = "default",
 ): Promise<DnssecValidationResult> {
   const parsed = parseWirePacket(responseRaw);
   if (!parsed) {
@@ -148,10 +140,7 @@ export async function validateDnsResponseDnssec(
   }
 
   // Bind response Question section to queried name
-  if (
-    parsed.questions.length === 0 ||
-    normalizeZoneName(parsed.questions[0].name) !== cleanName
-  ) {
+  if (parsed.questions.length === 0 || normalizeZoneName(parsed.questions[0].name) !== cleanName) {
     return { status: "BOGUS", reason: "Response question name does not match query" };
   }
 
@@ -177,10 +166,7 @@ export async function validateDnsResponseDnssec(
       answerGroups.length > 0
         ? answerGroups
         : authGroups.filter(
-            (g) =>
-              g.typeCode === RR_TYPE_SOA ||
-              g.typeCode === RR_TYPE_NSEC ||
-              g.typeCode === RR_TYPE_NSEC3
+            (g) => g.typeCode === RR_TYPE_SOA || g.typeCode === RR_TYPE_NSEC || g.typeCode === RR_TYPE_NSEC3,
           );
 
     if (groupsToVerify.length === 0) {
@@ -205,8 +191,8 @@ export async function validateDnsResponseDnssec(
 
       // Bind candidate signerName strictly to equal or ancestor of grp.owner
       const ownerLabels = grp.owner ? grp.owner.split(".") : [];
-      const candidateSigners = Array.from(new Set(grp.rrsigs.map((s) => s.signerName))).filter(
-        (signerZone) => isDomainWithinZone(grp.owner, signerZone)
+      const candidateSigners = Array.from(new Set(grp.rrsigs.map((s) => s.signerName))).filter((signerZone) =>
+        isDomainWithinZone(grp.owner, signerZone),
       );
       if (candidateSigners.length === 0) {
         return {
@@ -220,12 +206,7 @@ export async function validateDnsResponseDnssec(
       let sawInsecureSigner = false;
 
       for (const signerZone of candidateSigners) {
-        const zoneTrust = await resolveValidatedZoneTrust(
-          signerZone,
-          queryFn,
-          nowSec,
-          cacheScope
-        );
+        const zoneTrust = await resolveValidatedZoneTrust(signerZone, queryFn, nowSec, cacheScope);
         if (zoneTrust.status === "BOGUS") {
           lastReason = zoneTrust.reason || `Untrusted zone ${signerZone}`;
           continue;
@@ -242,7 +223,7 @@ export async function validateDnsResponseDnssec(
           grp.rrs,
           sigsForSigner.map((rrsig) => ({ rrsig })),
           zoneTrust.dnskeys,
-          nowSec
+          nowSec,
         );
         if (verdict === "VALID") {
           // RFC 4035 §5.3.4: wildcard expansion requires verified NSEC/NSEC3 proof in Authority
@@ -251,7 +232,7 @@ export async function validateDnsResponseDnssec(
             const hasDenialProof = authGroups.some(
               (a) =>
                 (a.typeCode === RR_TYPE_NSEC || a.typeCode === RR_TYPE_NSEC3) &&
-                a.rrsigs.some((s) => s.signerName === signerZone)
+                a.rrsigs.some((s) => s.signerName === signerZone),
             );
             if (!hasDenialProof) {
               lastReason = `Missing NSEC/NSEC3 non-existence proof for wildcard RRSIG on ${grp.owner}`;

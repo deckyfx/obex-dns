@@ -11,7 +11,7 @@ import type {
   EncryptedPayload,
   CompactEncryptedLogPayload,
   UnlockedPrivateKey,
-  SensitiveLogData
+  SensitiveLogData,
 } from "./types";
 import { E2eeCryptoSandbox } from "./cryptoSandbox";
 import { E2eeApi } from "./api";
@@ -20,7 +20,7 @@ import {
   deriveRecoveryKek,
   wrapPrivateKeyWithRecoveryKey,
   unwrapPrivateKeyWithRecoveryKey,
-  type WrappedRecoveryKey
+  type WrappedRecoveryKey,
 } from "./recoveryKek";
 
 export type {
@@ -30,7 +30,7 @@ export type {
   UnlockedPrivateKey,
   SensitiveLogData,
   DerivedPasskeyKek,
-  WrappedRecoveryKey
+  WrappedRecoveryKey,
 };
 
 export class E2eeService {
@@ -69,10 +69,7 @@ export class E2eeService {
         return "seedBase64" in sk && sk.alg === "ML-KEM-1024";
       }
       if (serverAlg === "P256-MLKEM768") {
-        return (
-          "seedBase64" in sk &&
-          (sk.alg === "P256-MLKEM768" || !sk.alg || Boolean(sk.legacyV2SeedBase64))
-        );
+        return "seedBase64" in sk && (sk.alg === "P256-MLKEM768" || !sk.alg || Boolean(sk.legacyV2SeedBase64));
       }
       return true;
     } catch {
@@ -94,10 +91,7 @@ export class E2eeService {
 
   // ── Key Derivation & Wrapping ──
 
-  async derivePasskeyKek(
-    saltScope: string = "account",
-    options?: DerivePasskeyKekOptions
-  ): Promise<DerivedPasskeyKek> {
+  async derivePasskeyKek(saltScope: string = "account", options?: DerivePasskeyKekOptions): Promise<DerivedPasskeyKek> {
     return derivePasskeyKek(saltScope, options);
   }
 
@@ -107,7 +101,7 @@ export class E2eeService {
 
   async wrapPrivateKeyWithRecoveryKey(
     privateKey: UnlockedPrivateKey,
-    plaintextRecoveryKey: string
+    plaintextRecoveryKey: string,
   ): Promise<WrappedRecoveryKey> {
     return wrapPrivateKeyWithRecoveryKey(privateKey, plaintextRecoveryKey);
   }
@@ -116,14 +110,9 @@ export class E2eeService {
     encryptedSkBase64: string,
     ivBase64: string,
     saltBase64: string,
-    plaintextRecoveryKey: string
+    plaintextRecoveryKey: string,
   ): Promise<UnlockedPrivateKey> {
-    return unwrapPrivateKeyWithRecoveryKey(
-      encryptedSkBase64,
-      ivBase64,
-      saltBase64,
-      plaintextRecoveryKey
-    );
+    return unwrapPrivateKeyWithRecoveryKey(encryptedSkBase64, ivBase64, saltBase64, plaintextRecoveryKey);
   }
 
   // ── Key Lifecycle & Enable / Disable ──

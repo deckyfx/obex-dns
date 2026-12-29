@@ -5,19 +5,19 @@
  * and filesystem-based migrations (Node.js Serverfull mode & CLI tools).
  */
 
-import { D1Database } from '@cloudflare/workers-types';
-import { TursoD1Database } from './index';
-import { EMBEDDED_MIGRATIONS } from './embeddedMigrations';
-import { splitSqlStatements } from './sql';
+import { D1Database } from "@cloudflare/workers-types";
+import { TursoD1Database } from "./index";
+import { EMBEDDED_MIGRATIONS } from "./embeddedMigrations";
+import { splitSqlStatements } from "./sql";
 
 let nodeFs: any = null;
 let nodePath: any = null;
 
 async function getFs() {
-  if (!nodeFs && typeof process !== 'undefined' && process.versions?.node) {
+  if (!nodeFs && typeof process !== "undefined" && process.versions?.node) {
     try {
-      nodeFs = await import('node:fs');
-      nodePath = await import('node:path');
+      nodeFs = await import("node:fs");
+      nodePath = await import("node:path");
     } catch {
       nodeFs = null;
       nodePath = null;
@@ -49,7 +49,7 @@ export async function ensureTursoMigrationsTable(db: D1Database | TursoD1Databas
   // Use prepare().run() with single-line SQL to prevent Cloudflare D1 multi-line exec parser bugs
   await db
     .prepare(
-      'CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL, applied_at INTEGER NOT NULL)'
+      "CREATE TABLE IF NOT EXISTS d1_migrations (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE NOT NULL, applied_at INTEGER NOT NULL)",
     )
     .run();
 
@@ -60,7 +60,9 @@ export async function ensureTursoMigrationsTable(db: D1Database | TursoD1Databas
       .first<{ name: string }>();
     if (legacyTable?.name) {
       await db
-        .prepare('INSERT OR IGNORE INTO d1_migrations (name, applied_at) SELECT name, applied_at FROM _cf_d1_migrations')
+        .prepare(
+          "INSERT OR IGNORE INTO d1_migrations (name, applied_at) SELECT name, applied_at FROM _cf_d1_migrations",
+        )
         .run();
     }
   } catch {
@@ -69,8 +71,9 @@ export async function ensureTursoMigrationsTable(db: D1Database | TursoD1Databas
 }
 
 function isIdempotentSchemaError(msgLower: string, stmtUpper: string): boolean {
-  const isDuplicateColumn = msgLower.includes('duplicate column name') && stmtUpper.startsWith('ALTER TABLE');
-  const isAlreadyExists = msgLower.includes('already exists') && (stmtUpper.startsWith('CREATE') || stmtUpper.startsWith('ALTER'));
+  const isDuplicateColumn = msgLower.includes("duplicate column name") && stmtUpper.startsWith("ALTER TABLE");
+  const isAlreadyExists =
+    msgLower.includes("already exists") && (stmtUpper.startsWith("CREATE") || stmtUpper.startsWith("ALTER"));
   return isDuplicateColumn || isAlreadyExists;
 }
 
@@ -78,13 +81,15 @@ function stripWithoutRowidClause(stmt: string): string | null {
   if (!/\)\s*WITHOUT\s+ROWID\s*;?\s*$/i.test(stmt)) {
     return null;
   }
-  return stmt.replace(/\)\s*WITHOUT\s+ROWID\s*;?\s*$/i, ')');
+  return stmt.replace(/\)\s*WITHOUT\s+ROWID\s*;?\s*$/i, ")");
 }
 
 function extractTableRebuildPairs(stmts: string[]): Array<{ tempTable: string; targetTable: string }> {
   const pairs: Array<{ tempTable: string; targetTable: string }> = [];
   for (const stmt of stmts) {
-    const match = stmt.match(/ALTER\s+TABLE\s+["'`]?([a-zA-Z0-9_]+)["'`]?\s+RENAME\s+TO\s+["'`]?([a-zA-Z0-9_]+)["'`]?/i);
+    const match = stmt.match(
+      /ALTER\s+TABLE\s+["'`]?([a-zA-Z0-9_]+)["'`]?\s+RENAME\s+TO\s+["'`]?([a-zA-Z0-9_]+)["'`]?/i,
+    );
     if (match && match[1] && match[2] && match[1] !== match[2]) {
       pairs.push({ tempTable: match[1], targetTable: match[2] });
     }
@@ -94,7 +99,7 @@ function extractTableRebuildPairs(stmts: string[]): Array<{ tempTable: string; t
 
 async function recoverInterruptedTableRebuilds(
   db: D1Database | TursoD1Database,
-  pairs: Array<{ tempTable: string; targetTable: string }>
+  pairs: Array<{ tempTable: string; targetTable: string }>,
 ): Promise<boolean> {
   let recovered = false;
   for (const { tempTable, targetTable } of pairs) {
@@ -120,21 +125,21 @@ async function runSingleMigrationStmt(
   db: D1Database | TursoD1Database,
   stmt: string,
   stmtIndex: number,
-  disableForeignKeys = false
+  disableForeignKeys = false,
 ): Promise<void> {
-  if ('executePipeline' in db && typeof (db as any).executePipeline === 'function') {
-    const pipelineReqs: Array<{ type: 'execute'; stmt: { sql: string } } | { type: 'close' }> = [];
+  if ("executePipeline" in db && typeof (db as any).executePipeline === "function") {
+    const pipelineReqs: Array<{ type: "execute"; stmt: { sql: string } } | { type: "close" }> = [];
     if (disableForeignKeys && !/^\s*PRAGMA\s+foreign_keys/i.test(stmt)) {
-      pipelineReqs.push({ type: 'execute', stmt: { sql: 'PRAGMA foreign_keys = OFF' } });
+      pipelineReqs.push({ type: "execute", stmt: { sql: "PRAGMA foreign_keys = OFF" } });
     }
-    pipelineReqs.push({ type: 'execute', stmt: { sql: stmt } });
-    pipelineReqs.push({ type: 'close' });
+    pipelineReqs.push({ type: "execute", stmt: { sql: stmt } });
+    pipelineReqs.push({ type: "close" });
 
     const results = await (db as any).executePipeline(pipelineReqs, 60000);
     const execIndex = pipelineReqs.length - 2;
     const first = results[execIndex];
-    if (first && (first.type === 'error' || first.error)) {
-      const errMsg = first.error?.message || 'Error';
+    if (first && (first.type === "error" || first.error)) {
+      const errMsg = first.error?.message || "Error";
       if (isIdempotentSchemaError(errMsg.toLowerCase(), stmt.toUpperCase())) {
         console.warn(`[Migrations] Tolerating idempotent schema state on statement ${stmtIndex + 1}: ${errMsg}`);
         return;
@@ -146,10 +151,13 @@ async function runSingleMigrationStmt(
 
   if (disableForeignKeys && !/^\s*PRAGMA\s+foreign_keys/i.test(stmt)) {
     try {
-      await db.prepare('PRAGMA foreign_keys = OFF').run();
+      await db.prepare("PRAGMA foreign_keys = OFF").run();
       await db.prepare(stmt).run();
     } finally {
-      await db.prepare('PRAGMA foreign_keys = ON').run().catch(() => {});
+      await db
+        .prepare("PRAGMA foreign_keys = ON")
+        .run()
+        .catch(() => {});
     }
     return;
   }
@@ -160,7 +168,7 @@ async function runSingleMigrationStmt(
 async function execStatementsIndividually(
   db: D1Database | TursoD1Database,
   stmts: string[],
-  tempTableNames: Set<string>
+  tempTableNames: Set<string>,
 ): Promise<void> {
   let disableForeignKeys = false;
   for (let i = 0; i < stmts.length; i++) {
@@ -176,10 +184,10 @@ async function execStatementsIndividually(
     try {
       await runSingleMigrationStmt(db, stmt, i, disableForeignKeys);
     } catch (err: any) {
-      const msg = (err?.message || '').toLowerCase();
+      const msg = (err?.message || "").toLowerCase();
       const stmtUpper = stmt.toUpperCase();
       const createsTempRebuildTable = Array.from(tempTableNames).some((name) =>
-        new RegExp(`^CREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?["'\`]?${name}["'\`]?\\b`, 'i').test(stmt)
+        new RegExp(`^CREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?["'\`]?${name}["'\`]?\\b`, "i").test(stmt),
       );
 
       if (!createsTempRebuildTable && isIdempotentSchemaError(msg, stmtUpper)) {
@@ -189,8 +197,16 @@ async function execStatementsIndividually(
 
       // TursoDB (Limbo) does not yet support `WITHOUT ROWID`; strip and retry cleanly
       const fallbackStmt = stripWithoutRowidClause(stmt);
-      if (fallbackStmt && (msg.includes('without rowid') || msg.includes('parse error') || msg.includes('syntax error') || msg.includes('not supported'))) {
-        console.warn(`[Migrations] Engine rejected WITHOUT ROWID on statement ${i + 1}; retrying as standard rowid table.`);
+      if (
+        fallbackStmt &&
+        (msg.includes("without rowid") ||
+          msg.includes("parse error") ||
+          msg.includes("syntax error") ||
+          msg.includes("not supported"))
+      ) {
+        console.warn(
+          `[Migrations] Engine rejected WITHOUT ROWID on statement ${i + 1}; retrying as standard rowid table.`,
+        );
         await runSingleMigrationStmt(db, fallbackStmt, i, disableForeignKeys);
         continue;
       }
@@ -210,67 +226,74 @@ async function execStatementsIndividually(
  * @param sql - Migration script containing one or more SQL statements.
  */
 export async function execMigrationSql(db: D1Database | TursoD1Database, sql: string): Promise<void> {
-  const stmts = splitSqlStatements(sql).map((s) => s.trim()).filter(Boolean);
+  const stmts = splitSqlStatements(sql)
+    .map((s) => s.trim())
+    .filter(Boolean);
   if (stmts.length === 0) return;
 
   const rebuildPairs = extractTableRebuildPairs(stmts);
   const tempTableNames = new Set(rebuildPairs.map((p) => p.tempTable));
 
   const buildPipelineRequests = (
-    scriptStmts: string[]
-  ): Array<{ type: 'execute'; stmt: { sql: string } } | { type: 'close' }> => {
+    scriptStmts: string[],
+  ): Array<{ type: "execute"; stmt: { sql: string } } | { type: "close" }> => {
     const prePragma = scriptStmts.filter((s) => /^\s*PRAGMA\s+foreign_keys\s*=\s*(?:off|0|false)\b/i.test(s));
     const postPragma = scriptStmts.filter((s) => /^\s*PRAGMA\s+foreign_keys\s*=\s*(?:on|1|true)\b/i.test(s));
     const bodyStmts = scriptStmts.filter((s) => !/^\s*PRAGMA\s+foreign_keys\s*=/i.test(s));
-    const wrapped = bodyStmts.length > 1
-      ? [...prePragma, 'BEGIN IMMEDIATE', ...bodyStmts, 'COMMIT', ...postPragma]
-      : scriptStmts;
-    return [
-      ...wrapped.map((s) => ({ type: 'execute' as const, stmt: { sql: s } })),
-      { type: 'close' as const }
-    ];
+    const wrapped =
+      bodyStmts.length > 1 ? [...prePragma, "BEGIN IMMEDIATE", ...bodyStmts, "COMMIT", ...postPragma] : scriptStmts;
+    return [...wrapped.map((s) => ({ type: "execute" as const, stmt: { sql: s } })), { type: "close" as const }];
   };
 
   const runOnce = async (): Promise<void> => {
-    if ('executePipeline' in db && typeof (db as any).executePipeline === 'function') {
+    if ("executePipeline" in db && typeof (db as any).executePipeline === "function") {
       const requests = buildPipelineRequests(stmts);
       const results = await (db as any).executePipeline(requests, 60000);
-      const errStepIndex = results.findIndex((r: any) => r && (r.type === 'error' || r.error));
+      const errStepIndex = results.findIndex((r: any) => r && (r.type === "error" || r.error));
       if (errStepIndex === -1) {
         return;
       }
 
       const errStep = results[errStepIndex];
-      const errMsg = errStep?.error?.message || 'Pipeline error';
+      const errMsg = errStep?.error?.message || "Pipeline error";
       const errMsgLower = errMsg.toLowerCase();
 
       // Roll back if BEGIN IMMEDIATE succeeded before failing inside the pipeline
       try {
-        await (db as any).executePipeline([
-          { type: 'execute', stmt: { sql: 'ROLLBACK' } },
-          { type: 'execute', stmt: { sql: 'PRAGMA foreign_keys = ON' } },
-          { type: 'close' }
-        ], 15000);
+        await (db as any).executePipeline(
+          [
+            { type: "execute", stmt: { sql: "ROLLBACK" } },
+            { type: "execute", stmt: { sql: "PRAGMA foreign_keys = ON" } },
+            { type: "close" },
+          ],
+          15000,
+        );
       } catch {}
 
       // If any statement failed due to unsupported WITHOUT ROWID, strip it across all statements and retry pipeline
       if (
-        (errMsgLower.includes('without rowid') || errMsgLower.includes('parse error') || errMsgLower.includes('syntax error') || errMsgLower.includes('not supported')) &&
+        (errMsgLower.includes("without rowid") ||
+          errMsgLower.includes("parse error") ||
+          errMsgLower.includes("syntax error") ||
+          errMsgLower.includes("not supported")) &&
         stmts.some((s) => stripWithoutRowidClause(s) !== null)
       ) {
         const stripped = stmts.map((s) => stripWithoutRowidClause(s) || s);
         const retryReqs = buildPipelineRequests(stripped);
         const retryResults = await (db as any).executePipeline(retryReqs, 60000);
-        const retryErr = retryResults.find((r: any) => r && (r.type === 'error' || r.error));
+        const retryErr = retryResults.find((r: any) => r && (r.type === "error" || r.error));
         if (!retryErr) {
           return;
         }
         try {
-          await (db as any).executePipeline([
-            { type: 'execute', stmt: { sql: 'ROLLBACK' } },
-            { type: 'execute', stmt: { sql: 'PRAGMA foreign_keys = ON' } },
-            { type: 'close' }
-          ], 15000);
+          await (db as any).executePipeline(
+            [
+              { type: "execute", stmt: { sql: "ROLLBACK" } },
+              { type: "execute", stmt: { sql: "PRAGMA foreign_keys = ON" } },
+              { type: "close" },
+            ],
+            15000,
+          );
         } catch {}
       }
 
@@ -285,10 +308,10 @@ export async function execMigrationSql(db: D1Database | TursoD1Database, sql: st
   try {
     await runOnce();
   } catch (err: any) {
-    const msg = (err?.message || '').toLowerCase();
+    const msg = (err?.message || "").toLowerCase();
     if (
       rebuildPairs.length > 0 &&
-      (msg.includes('already exists') || msg.includes('unique constraint') || msg.includes('no such table'))
+      (msg.includes("already exists") || msg.includes("unique constraint") || msg.includes("no such table"))
     ) {
       const didRecover = await recoverInterruptedTableRebuilds(db, rebuildPairs);
       if (didRecover) {
@@ -307,23 +330,23 @@ export async function execMigrationSql(db: D1Database | TursoD1Database, sql: st
  * In serverless environments (Cloudflare Workers) without filesystem access, falls back to EMBEDDED_MIGRATIONS.
  */
 export async function resolveMigrationsMap(
-  migrationsOrDir?: string | Record<string, string>
+  migrationsOrDir?: string | Record<string, string>,
 ): Promise<Record<string, string>> {
-  if (typeof migrationsOrDir === 'object' && migrationsOrDir !== null) {
+  if (typeof migrationsOrDir === "object" && migrationsOrDir !== null) {
     return migrationsOrDir;
   }
 
   const { fs: fsMod, path: pathMod } = await getFs();
 
-  if (typeof migrationsOrDir === 'string') {
+  if (typeof migrationsOrDir === "string") {
     if (fsMod && pathMod && fsMod.existsSync(migrationsOrDir)) {
       const files = fsMod
         .readdirSync(migrationsOrDir)
-        .filter((f: string) => f.endsWith('.sql'))
+        .filter((f: string) => f.endsWith(".sql"))
         .sort();
       const map: Record<string, string> = {};
       for (const file of files) {
-        map[file] = fsMod.readFileSync(pathMod.join(migrationsOrDir, file), 'utf-8');
+        map[file] = fsMod.readFileSync(pathMod.join(migrationsOrDir, file), "utf-8");
       }
       return map;
     }
@@ -332,16 +355,16 @@ export async function resolveMigrationsMap(
   // Dynamic filesystem read in Node.js runtime when migrationsOrDir is omitted
   if (fsMod && pathMod) {
     try {
-      const defaultDir = pathMod.join(process.cwd(), 'migrations');
+      const defaultDir = pathMod.join(process.cwd(), "migrations");
       if (fsMod.existsSync(defaultDir)) {
         const files = fsMod
           .readdirSync(defaultDir)
-          .filter((f: string) => f.endsWith('.sql'))
+          .filter((f: string) => f.endsWith(".sql"))
           .sort();
         if (files.length > 0) {
           const map: Record<string, string> = {};
           for (const file of files) {
-            map[file] = fsMod.readFileSync(pathMod.join(defaultDir, file), 'utf-8');
+            map[file] = fsMod.readFileSync(pathMod.join(defaultDir, file), "utf-8");
           }
           return map;
         }
@@ -363,21 +386,23 @@ export async function resolveMigrationsMap(
  */
 export async function getTursoMigrationStats(
   db: D1Database | TursoD1Database,
-  migrationsOrDir?: string | Record<string, string>
+  migrationsOrDir?: string | Record<string, string>,
 ): Promise<TursoMigrationStats> {
   const migrationsMap = await resolveMigrationsMap(migrationsOrDir);
   const files = Object.keys(migrationsMap).sort();
   try {
     await ensureTursoMigrationsTable(db);
-    const appliedQuery = await db
-      .prepare('SELECT name FROM d1_migrations')
-      .all<{ name: string }>();
+    const appliedQuery = await db.prepare("SELECT name FROM d1_migrations").all<{ name: string }>();
     const appliedSet = new Set((appliedQuery.results || []).map((r) => r.name));
     const pendingFiles = files.filter((f) => !appliedSet.has(f));
     const appliedCount = appliedSet.size;
-    const lastApplied = (appliedQuery.results || []).length > 0
-      ? (appliedQuery.results || []).map((r) => r.name).sort().pop() || null
-      : null;
+    const lastApplied =
+      (appliedQuery.results || []).length > 0
+        ? (appliedQuery.results || [])
+            .map((r) => r.name)
+            .sort()
+            .pop() || null
+        : null;
 
     return {
       count: appliedCount,
@@ -386,10 +411,10 @@ export async function getTursoMigrationStats(
       appliedCount,
       pendingCount: pendingFiles.length,
       lastApplied,
-      pendingFiles
+      pendingFiles,
     };
   } catch (err: any) {
-    console.warn('[Turso Migrations] Failed to retrieve migration stats:', err.message || err);
+    console.warn("[Turso Migrations] Failed to retrieve migration stats:", err.message || err);
     return {
       count: 0,
       completed: false,
@@ -397,7 +422,7 @@ export async function getTursoMigrationStats(
       appliedCount: 0,
       pendingCount: files.length,
       lastApplied: null,
-      pendingFiles: files
+      pendingFiles: files,
     };
   }
 }
@@ -420,14 +445,14 @@ export interface RunMigrationsOptions {
 export async function runTursoMigrations(
   db: D1Database | TursoD1Database,
   migrationsOrDir?: string | Record<string, string>,
-  options?: RunMigrationsOptions
+  options?: RunMigrationsOptions,
 ): Promise<number> {
   await ensureTursoMigrationsTable(db);
 
   const migrationsMap = await resolveMigrationsMap(migrationsOrDir);
   const files = Object.keys(migrationsMap).sort();
 
-  const appliedQuery = await db.prepare('SELECT name FROM d1_migrations').all<{ name: string }>();
+  const appliedQuery = await db.prepare("SELECT name FROM d1_migrations").all<{ name: string }>();
   const appliedSet = new Set((appliedQuery.results || []).map((r) => r.name));
   const maxMigrations = options?.maxMigrations && options.maxMigrations > 0 ? options.maxMigrations : Infinity;
 
@@ -444,7 +469,7 @@ export async function runTursoMigrations(
       await execMigrationSql(db, sql);
       const appliedAt = Math.floor(Date.now() / 1000);
       await db
-        .prepare('INSERT OR REPLACE INTO d1_migrations (name, applied_at) VALUES (?, ?)')
+        .prepare("INSERT OR REPLACE INTO d1_migrations (name, applied_at) VALUES (?, ?)")
         .bind(file, appliedAt)
         .run();
       appliedCount++;
@@ -457,7 +482,7 @@ export async function runTursoMigrations(
   if (appliedCount > 0) {
     console.log(`[Database Migrations] Successfully applied ${appliedCount} migration(s).`);
   } else {
-    console.log('[Database Migrations] Database schema is up-to-date.');
+    console.log("[Database Migrations] Database schema is up-to-date.");
   }
 
   return appliedCount;

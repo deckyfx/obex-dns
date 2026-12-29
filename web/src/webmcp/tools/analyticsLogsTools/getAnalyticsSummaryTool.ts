@@ -16,7 +16,7 @@ import type { AnalyticsLogsToolDeps, GetAnalyticsSummaryInput } from "./types";
  * @returns Configured `AppToolDefinition` typed with `GetAnalyticsSummaryInput`.
  */
 export function createGetAnalyticsSummaryTool(
-  deps: AnalyticsLogsToolDeps
+  deps: AnalyticsLogsToolDeps,
 ): AppToolDefinition<GetAnalyticsSummaryInput> {
   return {
     name: "dnsworker_get_analytics_summary",
@@ -87,20 +87,14 @@ export function createGetAnalyticsSummaryTool(
       let resolvedSource: "local" | "remote" = input.source === "remote" ? "remote" : "local";
       if (input.source === "auto") {
         const storage = await deps.localDb.getStorageInfo().catch(() => null);
-        const profileLocalRows =
-          storage?.profileStats.find((s) => s.profile_id === profileId)?.count ?? 0;
+        const profileLocalRows = storage?.profileStats.find((s) => s.profile_id === profileId)?.count ?? 0;
         resolvedSource = profileLocalRows > 0 || runtimeState.isE2eeEnabled ? "local" : "remote";
       }
 
       const data =
         resolvedSource === "local"
           ? await deps.localDb.queryAnalytics({ profileId, since, until, bucketSec })
-          : await deps.getProfileAnalytics(
-              profileId,
-              "",
-              `since=${since}&until=${until}`,
-              { redirectOn404: false }
-            );
+          : await deps.getProfileAnalytics(profileId, "", `since=${since}&until=${until}`, { redirectOn404: false });
 
       return wrapUntrustedData(`analytics_${resolvedSource}`, {
         profileId,

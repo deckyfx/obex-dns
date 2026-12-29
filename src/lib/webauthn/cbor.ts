@@ -38,26 +38,16 @@ export function decodeCbor(data: Uint8Array): CborDecodeResult {
       return val;
     }
     if (info === 26) {
-      const val =
-        ((data[offset] << 24) >>> 0) +
-        (data[offset + 1] << 16) +
-        (data[offset + 2] << 8) +
-        data[offset + 3];
+      const val = ((data[offset] << 24) >>> 0) + (data[offset + 1] << 16) + (data[offset + 2] << 8) + data[offset + 3];
       offset += 4;
       return val;
     }
     if (info === 27) {
       const hi = BigInt(
-        ((data[offset] << 24) >>> 0) +
-          (data[offset + 1] << 16) +
-          (data[offset + 2] << 8) +
-          data[offset + 3]
+        ((data[offset] << 24) >>> 0) + (data[offset + 1] << 16) + (data[offset + 2] << 8) + data[offset + 3],
       );
       const lo = BigInt(
-        ((data[offset + 4] << 24) >>> 0) +
-          (data[offset + 5] << 16) +
-          (data[offset + 6] << 8) +
-          data[offset + 7]
+        ((data[offset + 4] << 24) >>> 0) + (data[offset + 5] << 16) + (data[offset + 6] << 8) + data[offset + 7],
       );
       offset += 8;
       return (hi << 32n) | lo;

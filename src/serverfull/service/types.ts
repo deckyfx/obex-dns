@@ -7,15 +7,7 @@
  * Valid action verbs for background service operations.
  */
 export type ServiceAction =
-  | 'install'
-  | 'uninstall'
-  | 'start'
-  | 'stop'
-  | 'restart'
-  | 'enable'
-  | 'disable'
-  | 'status'
-  | 'logs';
+  "install" | "uninstall" | "start" | "stop" | "restart" | "enable" | "disable" | "status" | "logs";
 
 /**
  * Execution details resolved for generating background service scripts.

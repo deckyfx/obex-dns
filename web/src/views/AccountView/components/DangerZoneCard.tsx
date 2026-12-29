@@ -10,7 +10,7 @@ import {
   Classes,
   FormGroup,
   InputGroup,
-  Collapse
+  Collapse,
 } from "@blueprintjs/core";
 import { Trash2, ChevronDown } from "lucide-react";
 import { clsx } from "clsx";
@@ -103,7 +103,12 @@ export const DangerZoneCard: React.FC<DangerZoneCardProps> = ({ isAdmin, onLogsC
         </H4>
         <Button
           variant="minimal"
-          icon={<ChevronDown size={18} className={clsx("transition-transform duration-200 text-red-500", !isOpen && "-rotate-90")} />}
+          icon={
+            <ChevronDown
+              size={18}
+              className={clsx("transition-transform duration-200 text-red-500", !isOpen && "-rotate-90")}
+            />
+          }
           text={isOpen ? t("common.collapse", "收起") : t("common.expand", "展开")}
           className="text-red-500 hover:text-red-600 dark:hover:text-red-400"
           onClick={(e) => {
@@ -165,9 +170,7 @@ export const DangerZoneCard: React.FC<DangerZoneCardProps> = ({ isAdmin, onLogsC
       >
         <form onSubmit={handleDeleteSubmit}>
           <div className={Classes.DIALOG_BODY}>
-            <p className="text-sm opacity-80 mb-3 text-red-500 font-medium">
-              {t("account.confirmDeleteAccount")}
-            </p>
+            <p className="text-sm opacity-80 mb-3 text-red-500 font-medium">{t("account.confirmDeleteAccount")}</p>
             <FormGroup
               label={t("account.totp.enterPassword", "Enter your password to confirm:")}
               labelFor="delete-account-password"

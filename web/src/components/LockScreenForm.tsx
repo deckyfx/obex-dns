@@ -37,11 +37,12 @@ export const LockScreenForm: React.FC<LockScreenFormProps> = ({
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
   const [attemptsRemaining, setAttemptsRemaining] = useState<number | null>(null);
-  const [username, setUsername] = useState<string>(() =>
-    currentUser?.username ||
-    sessionStorage.getItem("dns_worker_username") ||
-    localStorage.getItem("dns_worker_username") ||
-    ""
+  const [username, setUsername] = useState<string>(
+    () =>
+      currentUser?.username ||
+      sessionStorage.getItem("dns_worker_username") ||
+      localStorage.getItem("dns_worker_username") ||
+      "",
   );
   const digitInputRef = useRef<DigitInputRef>(null);
 
@@ -56,11 +57,15 @@ export const LockScreenForm: React.FC<LockScreenFormProps> = ({
       .then((data) => {
         if (data.userId) {
           sessionStorage.setItem("dns_worker_user_id", data.userId);
-          try { localStorage.setItem("dns_worker_user_id", data.userId); } catch {}
+          try {
+            localStorage.setItem("dns_worker_user_id", data.userId);
+          } catch {}
         }
         if (data.username) {
           sessionStorage.setItem("dns_worker_username", data.username);
-          try { localStorage.setItem("dns_worker_username", data.username); } catch {}
+          try {
+            localStorage.setItem("dns_worker_username", data.username);
+          } catch {}
           setUsername(data.username);
         }
       })
@@ -96,11 +101,15 @@ export const LockScreenForm: React.FC<LockScreenFormProps> = ({
       if (nonceUsername && !username) {
         setUsername(nonceUsername);
         sessionStorage.setItem("dns_worker_username", nonceUsername);
-        try { localStorage.setItem("dns_worker_username", nonceUsername); } catch {}
+        try {
+          localStorage.setItem("dns_worker_username", nonceUsername);
+        } catch {}
       }
       if (nonceUserId) {
         sessionStorage.setItem("dns_worker_user_id", nonceUserId);
-        try { localStorage.setItem("dns_worker_user_id", nonceUserId); } catch {}
+        try {
+          localStorage.setItem("dns_worker_user_id", nonceUserId);
+        } catch {}
       }
 
       const userId =
@@ -181,17 +190,10 @@ export const LockScreenForm: React.FC<LockScreenFormProps> = ({
     "";
 
   return (
-    <div
-      className="flex flex-col items-center select-none"
-      onClick={() => digitInputRef.current?.focus()}
-    >
+    <div className="flex flex-col items-center select-none" onClick={() => digitInputRef.current?.focus()}>
       {/* Logo & Header */}
       <div className="flex flex-col items-center mb-8">
-        <img
-          src={LogoIcon}
-          alt="DNS Worker Logo"
-          className="w-20 h-20 object-contain"
-        />
+        <img src={LogoIcon} alt="DNS Worker Logo" className="w-20 h-20 object-contain" />
         {displayUsername && (
           <H3 className="font-bold tracking-tight text-2xl mt-4 text-slate-900 dark:text-slate-100">
             {displayUsername}
@@ -204,10 +206,7 @@ export const LockScreenForm: React.FC<LockScreenFormProps> = ({
 
       {/* Error / Attempts Remaining Callout */}
       {error && (
-        <Callout
-          intent={Intent.DANGER}
-          className="w-full mb-6 rounded-xl text-center"
-        >
+        <Callout intent={Intent.DANGER} className="w-full mb-6 rounded-xl text-center">
           <div className="text-sm font-medium">{error}</div>
           {attemptsRemaining !== null && (
             <div className="text-xs mt-1 opacity-80">

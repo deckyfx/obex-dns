@@ -118,7 +118,9 @@ export function useSnapshotActions({
     clearDemoTimers();
     abortedByUserRef.current = false;
     const startedAt = Math.floor(Date.now() / 1000);
-    const hex = Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, "0");
+    const hex = Math.floor(Math.random() * 0xffffff)
+      .toString(16)
+      .padStart(6, "0");
     const d = new Date(startedAt * 1000);
     const pad = (n: number) => String(n).padStart(2, "0");
     const id = `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z-${hex}`;
@@ -143,7 +145,7 @@ export function useSnapshotActions({
           ...overview,
           activeCapture: { id, startedAt, stage: step.stage, progress: step.progress },
         });
-      }, step.delayMs)
+      }, step.delayMs),
     );
 
     const finishTimer = setTimeout(() => {
@@ -343,11 +345,10 @@ export function useSnapshotActions({
     allSelected,
     partiallySelected,
     clearSelection: () => setSelectedFilenames([]),
-    handleToggleSelectAll: (checked: boolean) =>
-      setSelectedFilenames(checked ? snapshots.map((s) => s.filename) : []),
+    handleToggleSelectAll: (checked: boolean) => setSelectedFilenames(checked ? snapshots.map((s) => s.filename) : []),
     handleToggleSelectRow: (filename: string) =>
       setSelectedFilenames((prev) =>
-        prev.includes(filename) ? prev.filter((item) => item !== filename) : [...prev, filename]
+        prev.includes(filename) ? prev.filter((item) => item !== filename) : [...prev, filename],
       ),
     handleStartCapture,
     handleAbortCapture,

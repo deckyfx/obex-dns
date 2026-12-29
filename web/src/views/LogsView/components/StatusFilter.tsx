@@ -9,11 +9,7 @@ export interface StatusFilterProps {
   isMobile: boolean;
 }
 
-export const StatusFilter: React.FC<StatusFilterProps> = ({
-  statusFilter,
-  setStatusFilter,
-  isMobile,
-}) => {
+export const StatusFilter: React.FC<StatusFilterProps> = ({ statusFilter, setStatusFilter, isMobile }) => {
   const { t } = useTranslation();
 
   const filterMenu = (

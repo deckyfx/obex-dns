@@ -1,13 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useLocation } from "react-router-dom";
-import {
-  getProfiles,
-  createProfile,
-  renameProfile,
-  deleteProfile,
-  localDb
-} from "../services";
+import { getProfiles, createProfile, renameProfile, deleteProfile, localDb } from "../services";
 import { formatApiErrorMessage } from "../utils/auth";
 import type { Profile } from "../services";
 
@@ -69,12 +63,7 @@ export function useProfiles(isLoggedIn: boolean | null) {
   useEffect(() => {
     const prevPath = prevPathnameRef.current;
     prevPathnameRef.current = location.pathname;
-    if (
-      isLoggedIn === true &&
-      location.pathname === "/dash" &&
-      prevPath !== "/dash" &&
-      !lastFetchedOnAuthRef.current
-    ) {
+    if (isLoggedIn === true && location.pathname === "/dash" && prevPath !== "/dash" && !lastFetchedOnAuthRef.current) {
       void fetchProfiles();
     }
     if (lastFetchedOnAuthRef.current) {
@@ -122,11 +111,7 @@ export function useProfiles(isLoggedIn: boolean | null) {
     }
   };
 
-  const handleQuickAction = (
-    domain: string,
-    type: "ALLOW" | "BLOCK" | "REDIRECT",
-    recordType?: string
-  ) => {
+  const handleQuickAction = (domain: string, type: "ALLOW" | "BLOCK" | "REDIRECT", recordType?: string) => {
     const profileId = selectedProfile?.id || location.pathname.split("/")[2];
     if (profileId) {
       const params = new URLSearchParams();

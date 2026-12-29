@@ -25,7 +25,7 @@ export interface ForgotPasswordSuccessStepProps {
 export const ForgotPasswordSuccessStep: React.FC<ForgotPasswordSuccessStepProps> = ({
   username,
   onClose,
-  onSuccess
+  onSuccess,
 }) => {
   const { t } = useTranslation();
 
@@ -42,7 +42,7 @@ export const ForgotPasswordSuccessStep: React.FC<ForgotPasswordSuccessStepProps>
         <p className="text-sm text-gray-500">
           {t(
             "auth.resetSuccessDesc",
-            "Your password has been successfully updated. All previous sessions have been signed out."
+            "Your password has been successfully updated. All previous sessions have been signed out.",
           )}
         </p>
       </div>

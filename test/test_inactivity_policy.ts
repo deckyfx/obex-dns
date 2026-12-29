@@ -34,7 +34,7 @@ async function runInactivityPolicyTests() {
     DB: db,
     ASSETS: null,
     INACTIVITY_THRESHOLD_DAYS: 180,
-    INACTIVE_LOG_PURGE_DAYS: 30
+    INACTIVE_LOG_PURGE_DAYS: 30,
   };
 
   const userModel = new UserModel(db, env);
@@ -43,42 +43,62 @@ async function runInactivityPolicyTests() {
 
   // Helper to insert a user
   const insertUser = (id: string, username: string, role: string, createdAt: number, lastActiveAt: number | null) => {
-    rawDb.prepare(`
+    rawDb
+      .prepare(
+        `
       INSERT INTO users (id, username, hashed_password, role, created_at, last_active_at)
       VALUES (?, ?, 'hash', ?, ?, ?)
-    `).run(id, username, role, createdAt, lastActiveAt);
+    `,
+      )
+      .run(id, username, role, createdAt, lastActiveAt);
   };
 
   // Helper to insert a profile
   const insertProfile = (id: string, ownerId: string, name: string) => {
-    rawDb.prepare(`
+    rawDb
+      .prepare(
+        `
       INSERT INTO profiles (id, owner_id, name, settings, created_at, updated_at)
       VALUES (?, ?, ?, '{}', ?, ?)
-    `).run(id, ownerId, name, now, now);
+    `,
+      )
+      .run(id, ownerId, name, now, now);
   };
 
   // Helper to insert a log entry
   const insertLog = (id: number, profileId: string, timestamp: number) => {
-    rawDb.prepare(`
+    rawDb
+      .prepare(
+        `
       INSERT INTO logs (id, profile_id, timestamp, domain, record_type, action)
       VALUES (?, ?, ?, 'example.com', 'A', 'PASS')
-    `).run(id, profileId, timestamp);
+    `,
+      )
+      .run(id, profileId, timestamp);
   };
 
   // Helper to insert an hourly rollup
   const insertRollup = (profileId: string, hourTimestamp: number) => {
-    rawDb.prepare(`
+    rawDb
+      .prepare(
+        `
       INSERT INTO hourly_rollups (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id, count)
       VALUES (?, 'action', ?, 'PASS', '', '', 1)
-    `).run(profileId, hourTimestamp);
+    `,
+      )
+      .run(profileId, hourTimestamp);
   };
 
   // Helper to insert web activity
   const insertWebActivity = (userId: string, timestamp: number) => {
-    rawDb.prepare(`
+    rawDb
+      .prepare(
+        `
       INSERT INTO user_activity_log (user_id, action, timestamp, ip_address)
       VALUES (?, 'login_success', ?, '127.0.0.1')
-    `).run(userId, timestamp);
+    `,
+      )
+      .run(userId, timestamp);
   };
 
   console.log("1. Seeding test users, profiles, logs and rollups...");
@@ -138,7 +158,9 @@ async function runInactivityPolicyTests() {
   assert.ok(activeProfile, "Active profile must NOT be deleted");
   const activeLogs = rawDb.prepare("SELECT COUNT(*) as c FROM logs WHERE profile_id = 'prof_active'").get() as any;
   assert.strictEqual(activeLogs.c, 1, "Active user query logs must remain intact");
-  const activeRollups = rawDb.prepare("SELECT COUNT(*) as c FROM hourly_rollups WHERE profile_id = 'prof_active'").get() as any;
+  const activeRollups = rawDb
+    .prepare("SELECT COUNT(*) as c FROM hourly_rollups WHERE profile_id = 'prof_active'")
+    .get() as any;
   assert.strictEqual(activeRollups.c, 1, "Active user hourly rollups must remain intact");
   console.log("   ✓ Active user completely preserved.\n");
 
@@ -149,7 +171,9 @@ async function runInactivityPolicyTests() {
   assert.ok(idleProfile, "Idle (35d) profile must NOT be deleted (configs preserved!)");
   const idleLogs = rawDb.prepare("SELECT COUNT(*) as c FROM logs WHERE profile_id = 'prof_idle_35d'").get() as any;
   assert.strictEqual(idleLogs.c, 0, "Idle (35d) query logs MUST be purged");
-  const idleRollups = rawDb.prepare("SELECT COUNT(*) as c FROM hourly_rollups WHERE profile_id = 'prof_idle_35d'").get() as any;
+  const idleRollups = rawDb
+    .prepare("SELECT COUNT(*) as c FROM hourly_rollups WHERE profile_id = 'prof_idle_35d'")
+    .get() as any;
   assert.strictEqual(idleRollups.c, 0, "Idle (35d) hourly rollups MUST be purged");
   console.log("   ✓ Idle 35d: logs purged, profile & user preserved.\n");
 
@@ -158,7 +182,9 @@ async function runInactivityPolicyTests() {
   assert.strictEqual(abandonedUser, undefined, "Abandoned user (200d > 180d) MUST be deleted");
   const abandonedProfile = rawDb.prepare("SELECT * FROM profiles WHERE id = 'prof_abandoned_200d'").get();
   assert.strictEqual(abandonedProfile, undefined, "Abandoned profile MUST be deleted");
-  const abandonedLogs = rawDb.prepare("SELECT COUNT(*) as c FROM logs WHERE profile_id = 'prof_abandoned_200d'").get() as any;
+  const abandonedLogs = rawDb
+    .prepare("SELECT COUNT(*) as c FROM logs WHERE profile_id = 'prof_abandoned_200d'")
+    .get() as any;
   assert.strictEqual(abandonedLogs.c, 0, "Abandoned logs MUST be purged");
   console.log("   ✓ Abandoned 200d: account, profile and logs completely deleted.\n");
 
@@ -168,7 +194,7 @@ async function runInactivityPolicyTests() {
   assert.strictEqual(
     webOnlyUser,
     undefined,
-    "User with no DNS resolution for 200d must be deleted even if they logged in yesterday on Web"
+    "User with no DNS resolution for 200d must be deleted even if they logged in yesterday on Web",
   );
   const webOnlyProfile = rawDb.prepare("SELECT * FROM profiles WHERE id = 'prof_web_only'").get();
   assert.strictEqual(webOnlyProfile, undefined, "Web-only profile must be deleted with abandoned user");
@@ -195,7 +221,7 @@ async function runInactivityPolicyTests() {
   const customUserModel = new UserModel(db, {
     ...env,
     INACTIVITY_THRESHOLD_DAYS: "10",
-    INACTIVE_LOG_PURGE_DAYS: "3"
+    INACTIVE_LOG_PURGE_DAYS: "3",
   });
 
   // User 1 was active 5 days ago. With 3-day purge, its logs should now be purged!
@@ -215,18 +241,20 @@ async function runInactivityPolicyTests() {
   assert.strictEqual(beforeCount.c, 1, "Log row must exist before deletion");
 
   const req = new Request("https://example.com/api/profiles/prof_active/logs", {
-    method: "DELETE"
+    method: "DELETE",
   });
   const mockUser: User = { id: "user_active", username: "user_active", role: "user" };
   const mockCtx = { waitUntil: () => {}, passThroughOnException: () => {} } as unknown as ExecutionContext;
   const res = await handleProfilesRequest(req, env, mockUser, mockCtx);
   assert.strictEqual(res.status, 200, "DELETE /api/profiles/:id/logs should return 200 OK");
-  const resBody = await res.json() as any;
+  const resBody = (await res.json()) as any;
   assert.strictEqual(resBody.success, true, "Response should have success: true");
 
   const afterCount = rawDb.prepare("SELECT COUNT(*) as c FROM logs WHERE profile_id = 'prof_active'").get() as any;
   assert.strictEqual(afterCount.c, 0, "Log rows for profile must be deleted");
-  const afterRollups = rawDb.prepare("SELECT COUNT(*) as c FROM hourly_rollups WHERE profile_id = 'prof_active'").get() as any;
+  const afterRollups = rawDb
+    .prepare("SELECT COUNT(*) as c FROM hourly_rollups WHERE profile_id = 'prof_active'")
+    .get() as any;
   assert.strictEqual(afterRollups.c, 0, "Hourly rollups for profile must be deleted");
   const profileStillExists = rawDb.prepare("SELECT * FROM profiles WHERE id = 'prof_active'").get();
   assert.ok(profileStillExists, "Profile itself must NOT be deleted when clearing profile logs");

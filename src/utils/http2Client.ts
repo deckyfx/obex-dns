@@ -4,9 +4,9 @@
  * Supports connection multiplexing, automatic reconnects, and idle session cleanup.
  */
 
-import type { ClientHttp2Session } from 'node:http2';
-import { getAppUserAgent } from '../constants/version';
-import { isNodeRuntime, getPqcTlsOptionsSync, isForcePqcEnabled } from './tlsConfig';
+import type { ClientHttp2Session } from "node:http2";
+import { getAppUserAgent } from "../constants/version";
+import { isNodeRuntime, getPqcTlsOptionsSync, isForcePqcEnabled } from "./tlsConfig";
 
 /**
  * Result returned by an HTTP/2 query.
@@ -35,20 +35,20 @@ export function isHttp2Supported(): boolean {
  */
 export class Http2SessionPool {
   private sessions = new Map<string, ClientHttp2Session>();
-  private http2Module: typeof import('node:http2') | null = null;
+  private http2Module: typeof import("node:http2") | null = null;
 
   /**
    * Lazily loads the node:http2 module in Node.js environments.
    */
-  private async getHttp2Module(): Promise<typeof import('node:http2')> {
+  private async getHttp2Module(): Promise<typeof import("node:http2")> {
     if (!this.http2Module) {
-      this.http2Module = await import('node:http2');
+      this.http2Module = await import("node:http2");
     }
     return this.http2Module;
   }
 
   private getPoolKey(origin: string, strictPqc: boolean): string {
-    return `${origin}|${strictPqc ? 'strict' : 'pref'}`;
+    return `${origin}|${strictPqc ? "strict" : "pref"}`;
   }
 
   private evictSession(poolKey: string, expected?: ClientHttp2Session, destroySocket = true): void {
@@ -74,8 +74,8 @@ export class Http2SessionPool {
    */
   public async getSession(origin: string, forcePqc?: boolean): Promise<ClientHttp2Session> {
     const strictPqc = forcePqc ?? isForcePqcEnabled();
-    if (strictPqc && !origin.startsWith('https://')) {
-      throw new Error('FORCE_PQC=true forbids plaintext HTTP/2 DoH upstream connections');
+    if (strictPqc && !origin.startsWith("https://")) {
+      throw new Error("FORCE_PQC=true forbids plaintext HTTP/2 DoH upstream connections");
     }
 
     const poolKey = this.getPoolKey(origin, strictPqc);
@@ -88,33 +88,33 @@ export class Http2SessionPool {
     }
 
     const http2 = await this.getHttp2Module();
-    const { safeNodeDnsLookup } = await import('./validator');
-    let tlsConnectOpts: { ecdhCurve?: string; minVersion?: 'TLSv1.3' } = {};
-    if (origin.startsWith('https://')) {
-      const tlsModule = await import('node:tls');
+    const { safeNodeDnsLookup } = await import("./validator");
+    let tlsConnectOpts: { ecdhCurve?: string; minVersion?: "TLSv1.3" } = {};
+    if (origin.startsWith("https://")) {
+      const tlsModule = await import("node:tls");
       tlsConnectOpts = getPqcTlsOptionsSync(tlsModule, strictPqc);
     }
     const session = http2.connect(origin, {
       lookup: safeNodeDnsLookup,
-      ...tlsConnectOpts
+      ...tlsConnectOpts,
     } as any);
 
-    session.on('error', (_err: Error) => {
+    session.on("error", (_err: Error) => {
       // Evict and destroy session from pool on error to prevent socket/nghttp2 leaks
       this.evictSession(poolKey, session, true);
     });
 
-    session.on('goaway', () => {
+    session.on("goaway", () => {
       // Server asked to stop sending new streams on this session; recycle immediately
       this.evictSession(poolKey, session, true);
     });
 
-    session.on('close', () => {
+    session.on("close", () => {
       this.evictSession(poolKey, session, false);
     });
 
     // Unref socket so it does not prevent Node process termination
-    if (typeof session.unref === 'function') {
+    if (typeof session.unref === "function") {
       session.unref();
     }
 
@@ -138,7 +138,7 @@ export class Http2SessionPool {
 
     return new Promise<Http2Response>((resolve, reject) => {
       let isSettled = false;
-      let req: ReturnType<ClientHttp2Session['request']> | null = null;
+      let req: ReturnType<ClientHttp2Session["request"]> | null = null;
 
       const timer = setTimeout(() => {
         if (!isSettled) {
@@ -154,29 +154,29 @@ export class Http2SessionPool {
 
       try {
         req = session.request({
-          [http2.constants.HTTP2_HEADER_METHOD]: 'POST',
+          [http2.constants.HTTP2_HEADER_METHOD]: "POST",
           [http2.constants.HTTP2_HEADER_PATH]: url.pathname + url.search,
-          [http2.constants.HTTP2_HEADER_SCHEME]: url.protocol.replace(':', ''),
-          'accept': 'application/dns-message',
-          'content-type': 'application/dns-message',
-          'content-length': String(queryRaw.length),
-          'user-agent': getAppUserAgent()
+          [http2.constants.HTTP2_HEADER_SCHEME]: url.protocol.replace(":", ""),
+          accept: "application/dns-message",
+          "content-type": "application/dns-message",
+          "content-length": String(queryRaw.length),
+          "user-agent": getAppUserAgent(),
         });
 
         let status = 0;
         const chunks: Buffer[] = [];
         let responseHeaders: Record<string, string | string[] | undefined> = {};
 
-        req.on('response', (headers) => {
+        req.on("response", (headers) => {
           status = Number(headers[http2.constants.HTTP2_HEADER_STATUS]) || 0;
           responseHeaders = headers;
         });
 
-        req.on('data', (chunk: Buffer) => {
+        req.on("data", (chunk: Buffer) => {
           chunks.push(chunk);
         });
 
-        req.on('end', () => {
+        req.on("end", () => {
           if (!isSettled) {
             isSettled = true;
             clearTimeout(timer);
@@ -190,12 +190,12 @@ export class Http2SessionPool {
             resolve({
               status,
               answer: new Uint8Array(body.buffer, body.byteOffset, body.byteLength),
-              headers: responseHeaders
+              headers: responseHeaders,
             });
           }
         });
 
-        req.on('error', (err: Error) => {
+        req.on("error", (err: Error) => {
           if (!isSettled) {
             isSettled = true;
             clearTimeout(timer);

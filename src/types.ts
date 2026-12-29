@@ -30,7 +30,7 @@ export interface ActiveSnapshotCapture {
   id: string;
   /** Capture start Unix timestamp in seconds. */
   startedAt: number;
-  stage: 'vacuumming' | 'compressing' | 'cancelling';
+  stage: "vacuumming" | "compressing" | "cancelling";
   /** Overall capture completion percentage (0-100). */
   progress: number;
 }
@@ -52,7 +52,10 @@ export interface ServerfullSnapshotBridge {
   startCapture(): Promise<ActiveSnapshotCapture>;
   abortCapture(): Promise<{ aborted: boolean }>;
   deleteSnapshots(filenames: string[]): Promise<{ deletedCount: number }>;
-  openSnapshotDownload(filename: string, rangeHeader?: string | null): Promise<{
+  openSnapshotDownload(
+    filename: string,
+    rangeHeader?: string | null,
+  ): Promise<{
     stream: ReadableStream<Uint8Array> | null;
     status: 200 | 206 | 416;
     sizeBytes: number;
@@ -63,11 +66,11 @@ export interface ServerfullSnapshotBridge {
   } | null>;
 }
 
-export type ReleaseChannel = 'latest' | 'alpha' | 'canary';
+export type ReleaseChannel = "latest" | "alpha" | "canary";
 
-export type ServerfullInstallMethod = 'npm-global' | 'docker' | 'source' | 'npx' | 'unknown';
+export type ServerfullInstallMethod = "npm-global" | "docker" | "source" | "npx" | "unknown";
 
-export type ServerfullServiceManager = 'systemd' | 'docker' | 'schtasks' | 'none';
+export type ServerfullServiceManager = "systemd" | "docker" | "schtasks" | "none";
 
 export interface ReleaseChannelInfo {
   channel: ReleaseChannel;
@@ -180,7 +183,7 @@ export interface Env {
   TURSO_DATABASE_URL?: string;
   TURSO_URL?: string;
   TURSO_AUTH_TOKEN?: string;
-  DATABASE_SERVICE?: 'D1' | 'Turso' | 'File' | string;
+  DATABASE_SERVICE?: "D1" | "Turso" | "File" | string;
   DEMO_MODE?: string | boolean;
   DEMO_DOMAIN?: string;
   [key: string]: any;
@@ -189,9 +192,9 @@ export interface Env {
 export interface User {
   id: string;
   username: string;
-  role: 'admin' | 'user';
+  role: "admin" | "user";
   hashed_password?: string;
-  totp_enabled?: number;       // 0 | 1
+  totp_enabled?: number; // 0 | 1
   totp_skip_password?: number; // 0 | 1 — when 1, login skips password check
   passkeys_count?: number;
   created_at?: number;
@@ -246,8 +249,8 @@ export interface ProfileSettings {
   };
   log_retention_days: number;
   skip_log_on_pass?: boolean;
-  default_policy: 'ALLOW' | 'BLOCK';
-  block_mode?: 'NULL_IP' | 'NXDOMAIN' | 'NODATA' | 'CUSTOM_IP';
+  default_policy: "ALLOW" | "BLOCK";
+  block_mode?: "NULL_IP" | "NXDOMAIN" | "NODATA" | "CUSTOM_IP";
   custom_block_ipv4?: string;
   custom_block_ipv6?: string;
   best_effort_ech?: {
@@ -276,7 +279,7 @@ export interface Profile {
 export interface Rule {
   id: number;
   profile_id: string;
-  type: 'ALLOW' | 'BLOCK' | 'REDIRECT';
+  type: "ALLOW" | "BLOCK" | "REDIRECT";
   pattern: string;
   v_a?: string;
   v_aaaa?: string;
@@ -308,7 +311,7 @@ export interface List {
   url: string;
   enabled: boolean;
   is_system?: boolean | number;
-  scope?: 'profile' | 'user' | 'system';
+  scope?: "profile" | "user" | "system";
   user_list_id?: number;
   last_synced_at?: number;
   next_sync_at?: number | null;
@@ -340,7 +343,7 @@ export interface DNSQuery {
 export interface ResolutionResult {
   answer: Uint8Array;
   ttl: number;
-  action: 'PASS' | 'BLOCK' | 'REDIRECT' | 'FAIL';
+  action: "PASS" | "BLOCK" | "REDIRECT" | "FAIL";
   reason?: string;
   latency?: number;
   timings?: Record<string, number>;
@@ -396,7 +399,7 @@ export interface KemKeyRecord {
 
 export interface HourlyRollup {
   profile_id: string;
-  metric_type: 'action' | 'domain' | 'client' | 'dest' | string;
+  metric_type: "action" | "domain" | "client" | "dest" | string;
   hour_timestamp: number;
   key: string;
   sub_key?: string;
@@ -407,7 +410,7 @@ export interface HourlyRollup {
 export interface LogHourlyRollup {
   profile_id: string;
   hour_timestamp: number;
-  action: 'PASS' | 'BLOCK' | 'REDIRECT' | 'FAIL' | string;
+  action: "PASS" | "BLOCK" | "REDIRECT" | "FAIL" | string;
   count: number;
 }
 

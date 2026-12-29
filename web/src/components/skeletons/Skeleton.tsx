@@ -17,17 +17,13 @@ export interface SkeletonProps {
  * @param props - Component props.
  * @returns An animated placeholder element.
  */
-export const Skeleton: React.FC<SkeletonProps> = ({
-  className,
-  style,
-  circle = false,
-}) => (
+export const Skeleton: React.FC<SkeletonProps> = ({ className, style, circle = false }) => (
   <div
     aria-hidden="true"
     className={clsx(
       "animate-pulse bg-gray-200/85 dark:bg-gray-800/85 shrink-0",
       circle ? "rounded-full" : "rounded-md",
-      className
+      className,
     )}
     style={style}
   />
@@ -61,13 +57,7 @@ export const SkeletonText: React.FC<SkeletonTextProps> = ({
 }) => (
   <div className={clsx(gap, className)} aria-hidden="true">
     {Array.from({ length: lines }).map((_, idx) => (
-      <Skeleton
-        key={idx}
-        className={clsx(
-          lineHeight,
-          idx === lines - 1 && lines > 1 ? lastLineWidth : "w-full"
-        )}
-      />
+      <Skeleton key={idx} className={clsx(lineHeight, idx === lines - 1 && lines > 1 ? lastLineWidth : "w-full")} />
     ))}
   </div>
 );
@@ -85,15 +75,9 @@ export interface SkeletonPageHeaderProps {
  * @param props - Component props.
  * @returns Page header skeleton layout.
  */
-export const SkeletonPageHeader: React.FC<SkeletonPageHeaderProps> = ({
-  hasAction = false,
-  className,
-}) => (
+export const SkeletonPageHeader: React.FC<SkeletonPageHeaderProps> = ({ hasAction = false, className }) => (
   <div
-    className={clsx(
-      "flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4",
-      className
-    )}
+    className={clsx("flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4", className)}
     aria-hidden="true"
   >
     <div className="space-y-2.5 flex-1 min-w-0">
@@ -121,18 +105,10 @@ export interface SkeletonCardProps {
  * @param props - Component props.
  * @returns Card skeleton container.
  */
-export const SkeletonCard: React.FC<SkeletonCardProps> = ({
-  hasHeader = true,
-  lines = 3,
-  children,
-  className,
-}) => (
+export const SkeletonCard: React.FC<SkeletonCardProps> = ({ hasHeader = true, lines = 3, children, className }) => (
   <Card
     elevation={Elevation.ONE}
-    className={clsx(
-      "dark:bg-gray-900 dark:border-gray-800 space-y-4",
-      className
-    )}
+    className={clsx("dark:bg-gray-900 dark:border-gray-800 space-y-4", className)}
     aria-hidden="true"
   >
     {hasHeader && (
@@ -159,9 +135,7 @@ export interface SkeletonStatCardProps {
  * @param props - Component props.
  * @returns Metric card skeleton.
  */
-export const SkeletonStatCard: React.FC<SkeletonStatCardProps> = ({
-  className,
-}) => (
+export const SkeletonStatCard: React.FC<SkeletonStatCardProps> = ({ className }) => (
   <Card
     elevation={Elevation.ONE}
     className={clsx("dark:bg-gray-900 dark:border-gray-800 space-y-3", className)}
@@ -210,8 +184,7 @@ export const SkeletonTableRows: React.FC<SkeletonTableRowsProps> = ({
               <Skeleton
                 className={clsx(
                   "h-3.5",
-                  columnWidths?.[colIdx] ??
-                    defaultWidths[(rowIdx + colIdx) % defaultWidths.length]
+                  columnWidths?.[colIdx] ?? defaultWidths[(rowIdx + colIdx) % defaultWidths.length],
                 )}
               />
             </td>
@@ -256,7 +229,7 @@ export const SkeletonTable: React.FC<SkeletonTableProps> = ({
     className={clsx(
       "w-full overflow-hidden",
       bordered && "border border-gray-200 dark:border-gray-800 rounded-lg",
-      className
+      className,
     )}
   >
     <table className="w-full border-collapse">
@@ -265,20 +238,14 @@ export const SkeletonTable: React.FC<SkeletonTableProps> = ({
           <tr className="border-b border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-900/60">
             {Array.from({ length: columns }).map((_, idx) => (
               <th key={idx} className="py-2.5 px-3 text-left">
-                <Skeleton
-                  className={clsx("h-3", columnWidths?.[idx] ?? "w-20")}
-                />
+                <Skeleton className={clsx("h-3", columnWidths?.[idx] ?? "w-20")} />
               </th>
             ))}
           </tr>
         </thead>
       )}
       <tbody className="divide-y divide-gray-100 dark:divide-gray-800/80">
-        <SkeletonTableRows
-          columns={columns}
-          rows={rows}
-          columnWidths={columnWidths}
-        />
+        <SkeletonTableRows columns={columns} rows={rows} columnWidths={columnWidths} />
       </tbody>
     </table>
   </div>

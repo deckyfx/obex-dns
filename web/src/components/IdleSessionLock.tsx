@@ -51,9 +51,7 @@ export const IdleSessionLock: React.FC<IdleSessionLockProps> = ({
   // Synchronize E2EE idle residency TTL with session lock policy (or session lifetime when PIN lock is disabled)
   useEffect(() => {
     if (!currentUser) return;
-    const e2eeIdleMs = isPinSet
-      ? (timeoutMinutes * 60 + 30) * 1000
-      : 24 * 60 * 60 * 1000;
+    const e2eeIdleMs = isPinSet ? (timeoutMinutes * 60 + 30) * 1000 : 24 * 60 * 60 * 1000;
     e2ee.setIdleTtlMs(e2eeIdleMs);
   }, [currentUser, isPinSet, timeoutMinutes]);
 
@@ -80,24 +78,25 @@ export const IdleSessionLock: React.FC<IdleSessionLockProps> = ({
     document.addEventListener("visibilitychange", handleVisibility);
 
     // Inactivity check loop (only locks screen when PIN lock is configured)
-    const interval = isLockEnabled && isPinSet
-      ? setInterval(async () => {
-          const inactiveMs = Date.now() - lastActivityRef.current;
-          const timeoutMs = timeoutMinutes * 60 * 1000;
-          if (inactiveMs >= timeoutMs) {
-            e2ee.clearStorage();
-            void localDb.clearEphemeralPlaintext();
-            setIsLocked(true);
-            sessionStorage.setItem("dns_worker_session_locked", "true");
-            window.dispatchEvent(new CustomEvent("dns_worker_lock_changed", { detail: { locked: true } }));
-            try {
-              await lockSession();
-            } catch (e) {
-              console.warn("Failed to lock session on backend", e);
+    const interval =
+      isLockEnabled && isPinSet
+        ? setInterval(async () => {
+            const inactiveMs = Date.now() - lastActivityRef.current;
+            const timeoutMs = timeoutMinutes * 60 * 1000;
+            if (inactiveMs >= timeoutMs) {
+              e2ee.clearStorage();
+              void localDb.clearEphemeralPlaintext();
+              setIsLocked(true);
+              sessionStorage.setItem("dns_worker_session_locked", "true");
+              window.dispatchEvent(new CustomEvent("dns_worker_lock_changed", { detail: { locked: true } }));
+              try {
+                await lockSession();
+              } catch (e) {
+                console.warn("Failed to lock session on backend", e);
+              }
             }
-          }
-        }, 10000)
-      : null;
+          }, 10000)
+        : null;
 
     return () => {
       events.forEach((event) => {

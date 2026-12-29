@@ -1,12 +1,5 @@
 import React, { useState } from "react";
-import {
-  Dialog,
-  Classes,
-  Callout,
-  FormGroup,
-  Button,
-  Intent
-} from "@blueprintjs/core";
+import { Dialog, Classes, Callout, FormGroup, Button, Intent } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 import { RecoveryKeyInput } from "../../../components/RecoveryKeyInput";
 
@@ -30,7 +23,7 @@ export const UnlockWithRecoveryDialog: React.FC<UnlockWithRecoveryDialogProps> =
   setRecoveryKeyInput,
   recoveryError,
   unlocking,
-  onSubmit
+  onSubmit,
 }) => {
   const { t } = useTranslation();
   const [isValid, setIsValid] = useState<boolean>(false);
@@ -48,7 +41,7 @@ export const UnlockWithRecoveryDialog: React.FC<UnlockWithRecoveryDialogProps> =
           <p className="text-xs text-gray-500 dark:text-gray-400 mb-3">
             {t(
               "account.e2ee.unlockWithRecoveryDesc",
-              "请输入 12 词 BIP-39 紧急恢复助记词（或旧版 30 位数字恢复密钥）。注意：根据单次使用规则，恢复密钥验证成功后将立即自动轮换。"
+              "请输入 12 词 BIP-39 紧急恢复助记词（或旧版 30 位数字恢复密钥）。注意：根据单次使用规则，恢复密钥验证成功后将立即自动轮换。",
             )}
           </p>
           {recoveryError && (

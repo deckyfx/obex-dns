@@ -41,10 +41,8 @@ export const JwtGenerator: React.FC = () => {
         <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
         {t("deploymentGuide.jwtGeneratorTitle")}
       </h3>
-      <p className="text-gray-500 dark:text-zinc-400 text-xs mb-3">
-        {t("deploymentGuide.jwtGeneratorDesc")}
-      </p>
-      
+      <p className="text-gray-500 dark:text-zinc-400 text-xs mb-3">{t("deploymentGuide.jwtGeneratorDesc")}</p>
+
       <div className="flex gap-2 items-center">
         <div className="flex-1 font-mono text-xs p-3 bg-zinc-900 dark:bg-black text-zinc-100 rounded-lg select-all overflow-x-auto border border-zinc-800/80 shadow-inner leading-relaxed break-all whitespace-nowrap scrollbar-thin">
           {generatedSecret}
@@ -57,12 +55,7 @@ export const JwtGenerator: React.FC = () => {
             onClick={handleCopy}
             size="small"
           />
-          <Button
-            icon="refresh"
-            text={t("deploymentGuide.regenerate")}
-            onClick={handleRegenerate}
-            size="small"
-          />
+          <Button icon="refresh" text={t("deploymentGuide.regenerate")} onClick={handleRegenerate} size="small" />
         </div>
       </div>
     </div>

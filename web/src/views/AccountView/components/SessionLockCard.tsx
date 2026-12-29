@@ -1,11 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  Button,
-  HTMLSelect,
-  Intent,
-  type OverlayToaster
-} from "@blueprintjs/core";
+import { Button, HTMLSelect, Intent, type OverlayToaster } from "@blueprintjs/core";
 import { ShieldCheck } from "lucide-react";
 import { StickyCard } from "../../../components/StickyCard";
 import { updateMe, lockSession } from "../../../services";
@@ -21,12 +16,7 @@ interface SessionLockCardProps {
   toasterRef?: React.RefObject<OverlayToaster | null>;
 }
 
-export const SessionLockCard: React.FC<SessionLockCardProps> = ({
-  user,
-  onRefresh,
-  onSavingChange,
-  toasterRef,
-}) => {
+export const SessionLockCard: React.FC<SessionLockCardProps> = ({ user, onRefresh, onSavingChange, toasterRef }) => {
   const { t } = useTranslation();
 
   const [loading, setLoading] = useState<boolean>(false);
@@ -109,7 +99,13 @@ export const SessionLockCard: React.FC<SessionLockCardProps> = ({
       title={t("auth.sessionLockTitle", "Idle Session Lock")}
       actions={
         !isPinEnabled ? (
-          <Button icon="key" intent={Intent.PRIMARY} onClick={handleOpenSetup} disabled={loading} className="whitespace-nowrap">
+          <Button
+            icon="key"
+            intent={Intent.PRIMARY}
+            onClick={handleOpenSetup}
+            disabled={loading}
+            className="whitespace-nowrap"
+          >
             {t("auth.configurePin", "Configure 4-Digit PIN")}
           </Button>
         ) : undefined
@@ -118,7 +114,7 @@ export const SessionLockCard: React.FC<SessionLockCardProps> = ({
       <p className="text-gray-500 text-sm mb-4">
         {t(
           "auth.sessionLockDesc",
-          "Lock the interface with a 4-digit PIN when the application is idle to protect active sessions from unauthorized physical access."
+          "Lock the interface with a 4-digit PIN when the application is idle to protect active sessions from unauthorized physical access.",
         )}
       </p>
 
@@ -136,7 +132,7 @@ export const SessionLockCard: React.FC<SessionLockCardProps> = ({
               { label: t("auth.timeout5m", "5 Minutes"), value: 5 },
               { label: t("auth.timeout15m", "15 Minutes"), value: 15 },
               { label: t("auth.timeout30m", "30 Minutes"), value: 30 },
-              { label: t("auth.timeout60m", "60 Minutes"), value: 60 }
+              { label: t("auth.timeout60m", "60 Minutes"), value: 60 },
             ]}
           />
         </div>

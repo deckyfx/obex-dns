@@ -53,7 +53,7 @@ export function useRecoveryKeyState({
   });
 
   const [touchedWords, setTouchedWords] = useState<boolean[]>(() =>
-    Array.from({ length: MNEMONIC_WORD_COUNT }, () => false)
+    Array.from({ length: MNEMONIC_WORD_COUNT }, () => false),
   );
 
   const [validation, setValidation] = useState<RecoveryKeyValidationResult>({
@@ -138,7 +138,7 @@ export function useRecoveryKeyState({
   const allSlotsFilled = wordSlots.every((w) => w.length > 0);
   const invalidMnemonicWords = wordSlots
     .map((word, idx) =>
-      word.length > 0 && (touchedWords[idx] || allSlotsFilled) && !isWordInBip39List(word) ? idx : -1
+      word.length > 0 && (touchedWords[idx] || allSlotsFilled) && !isWordInBip39List(word) ? idx : -1,
     )
     .filter((idx) => idx !== -1);
 

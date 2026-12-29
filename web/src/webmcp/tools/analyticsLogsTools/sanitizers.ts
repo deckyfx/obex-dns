@@ -23,9 +23,7 @@ export function sanitizeLogRow(row: LogEntry): Record<string, unknown> {
     clientIp: sanitizeUntrustedString(row.client_ip, 64),
     geoCountry: row.geo_country ? sanitizeUntrustedString(row.geo_country, 32) : null,
     answer: row.answer ? sanitizeUntrustedString(row.answer, 180) : null,
-    accessPointName: row.access_point_name
-      ? sanitizeUntrustedString(row.access_point_name, 80)
-      : null,
+    accessPointName: row.access_point_name ? sanitizeUntrustedString(row.access_point_name, 80) : null,
     upstream: row.upstream ? sanitizeUntrustedString(row.upstream, 128) : null,
     latencyMs: row.latency ?? null,
     destCountry: row.dest_country ? sanitizeUntrustedString(row.dest_country, 64) : null,
@@ -48,14 +46,14 @@ export function sanitizeAnalyticsData(data: AnalyticsData): Record<string, unkno
         domain: sanitizeUntrustedString(item.domain, 253),
         count: item.count,
       })),
-      15
+      15,
     ),
     topAllowed: boundResultList(
       (data.top_allowed ?? []).map((item) => ({
         domain: sanitizeUntrustedString(item.domain, 253),
         count: item.count,
       })),
-      15
+      15,
     ),
     topClients: boundResultList(
       (data.clients ?? []).map((item) => ({
@@ -63,7 +61,7 @@ export function sanitizeAnalyticsData(data: AnalyticsData): Record<string, unkno
         geoCountry: sanitizeUntrustedString(item.geo_country, 32),
         count: item.count,
       })),
-      10
+      10,
     ),
     destinations: boundResultList(
       (data.destinations ?? []).map((item) => ({
@@ -71,7 +69,7 @@ export function sanitizeAnalyticsData(data: AnalyticsData): Record<string, unkno
         country: sanitizeUntrustedString(item.country, 64),
         count: item.count,
       })),
-      15
+      15,
     ),
     trendBucketsCount: Array.isArray(data.trend) ? data.trend.length : 0,
   };

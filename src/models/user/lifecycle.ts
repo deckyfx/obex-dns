@@ -8,7 +8,10 @@ import { prepareBoundedLogDeleteStatement } from "../log/core";
  * Single Responsibility: Account resolution activity tracking and periodic inactivity retention enforcement.
  */
 export class UserLifecycleModel {
-  constructor(private db: D1Database, private env?: unknown) {}
+  constructor(
+    private db: D1Database,
+    private env?: unknown,
+  ) {}
 
   /**
    * Updates the `last_active_at` timestamp of the user who owns the specified profile.
@@ -28,12 +31,12 @@ export class UserLifecycleModel {
 
   /**
    * Applies the inactivity retention policies strictly based on DNS resolution activity:
-   * 
+   *
    * 1. Inactivity Log Purge (INACTIVE_LOG_PURGE_DAYS, default 30 days):
    *    Cleans up all query logs and pre-aggregated hourly rollups for non-admin accounts that have had no DNS
    *    resolution traffic for consecutive days. All DNS profiles, custom lists, access points, and routing keys
    *    are completely preserved.
-   * 
+   *
    * 2. Account Abandonment Cleanup (INACTIVITY_THRESHOLD_DAYS, default 180 days):
    *    Deletes abandoned non-admin user accounts that have had no DNS resolution activity for consecutive days.
    *    Judged strictly by resolution activity (last_active_at, or created_at if no queries ever resolved),
@@ -45,31 +48,25 @@ export class UserLifecycleModel {
    */
   async applyInactivityPolicy(
     now: number,
-    options?: { inactivityDays?: number; inactiveLogPurgeDays?: number; maxLogDeleteRows?: number }
+    options?: { inactivityDays?: number; inactiveLogPurgeDays?: number; maxLogDeleteRows?: number },
   ): Promise<InactivityPolicyResult> {
     const envObj = (this.env || {}) as Record<string, unknown>;
 
     // 1. Resolve INACTIVITY_THRESHOLD_DAYS (Default: 180 days)
     const rawInactivityDays = options?.inactivityDays ?? envObj.INACTIVITY_THRESHOLD_DAYS;
-    const parsedInactivityDays = rawInactivityDays !== undefined && rawInactivityDays !== ''
-      ? Number(rawInactivityDays)
-      : 180;
-    const inactivityDays = Number.isFinite(parsedInactivityDays) && parsedInactivityDays > 0
-      ? parsedInactivityDays
-      : 180;
+    const parsedInactivityDays =
+      rawInactivityDays !== undefined && rawInactivityDays !== "" ? Number(rawInactivityDays) : 180;
+    const inactivityDays =
+      Number.isFinite(parsedInactivityDays) && parsedInactivityDays > 0 ? parsedInactivityDays : 180;
 
     // 2. Resolve INACTIVE_LOG_PURGE_DAYS (Default: 30 days, aliases: INACTIVE_LOG_CLEANUP_DAYS)
-    const rawPurgeDays = options?.inactiveLogPurgeDays ?? envObj.INACTIVE_LOG_PURGE_DAYS ?? envObj.INACTIVE_LOG_CLEANUP_DAYS;
-    const parsedPurgeDays = rawPurgeDays !== undefined && rawPurgeDays !== ''
-      ? Number(rawPurgeDays)
-      : 30;
-    const inactiveLogPurgeDays = Number.isFinite(parsedPurgeDays) && parsedPurgeDays > 0
-      ? parsedPurgeDays
-      : 30;
+    const rawPurgeDays =
+      options?.inactiveLogPurgeDays ?? envObj.INACTIVE_LOG_PURGE_DAYS ?? envObj.INACTIVE_LOG_CLEANUP_DAYS;
+    const parsedPurgeDays = rawPurgeDays !== undefined && rawPurgeDays !== "" ? Number(rawPurgeDays) : 30;
+    const inactiveLogPurgeDays = Number.isFinite(parsedPurgeDays) && parsedPurgeDays > 0 ? parsedPurgeDays : 30;
 
-    const maxLogDeleteRows = options?.maxLogDeleteRows && options.maxLogDeleteRows > 0
-      ? options.maxLogDeleteRows
-      : 5000;
+    const maxLogDeleteRows =
+      options?.maxLogDeleteRows && options.maxLogDeleteRows > 0 ? options.maxLogDeleteRows : 5000;
 
     const purgeCutoff = now - inactiveLogPurgeDays * 24 * 3600;
     const abandonCutoff = now - inactivityDays * 24 * 3600;
@@ -77,22 +74,27 @@ export class UserLifecycleModel {
     const logPurgeCutoff = Math.max(purgeCutoff, abandonCutoff);
 
     // 1. 清理闲置账号的历史查询日志与预聚合时序（使用有界批量删除，防止单一高流量废弃账号击穿写配额）
-    const { results: logPurgeProfiles } = await this.db.prepare(`
+    const { results: logPurgeProfiles } = await this.db
+      .prepare(
+        `
       SELECT p.id
       FROM profiles p
       JOIN users u ON p.owner_id = u.id
       WHERE u.role = 'user'
         AND (u.last_active_at < ? OR (u.last_active_at IS NULL AND u.created_at < ?))
-    `).bind(logPurgeCutoff, logPurgeCutoff).all<{ id: string }>();
+    `,
+      )
+      .bind(logPurgeCutoff, logPurgeCutoff)
+      .all<{ id: string }>();
 
     let purgedLogsCount = 0;
-    const METRIC_TYPES = ['action', 'client', 'dest', 'domain', 'isp'] as const;
+    const METRIC_TYPES = ["action", "client", "dest", "domain", "isp"] as const;
 
     if (logPurgeProfiles && logPurgeProfiles.length > 0) {
       const rollupDeleteStmts = logPurgeProfiles.flatMap((p) =>
         METRIC_TYPES.map((metric) =>
-          this.db.prepare("DELETE FROM hourly_rollups WHERE profile_id = ? AND metric_type = ?").bind(p.id, metric)
-        )
+          this.db.prepare("DELETE FROM hourly_rollups WHERE profile_id = ? AND metric_type = ?").bind(p.id, metric),
+        ),
       );
       for (let i = 0; i < rollupDeleteStmts.length; i += 50) {
         await this.db.batch(rollupDeleteStmts.slice(i, i + 50));
@@ -112,7 +114,9 @@ export class UserLifecycleModel {
 
     // 2. 判定长期废弃休眠账号 (根据解析活动判断，而非登录时间)：
     //    仅当名下所有 Profile 的 logs 已清空时再删除 Profile 与 User，避免孤儿日志残留或大事务锁表。
-    const deleteAbandonedProfilesStmt = this.db.prepare(`
+    const deleteAbandonedProfilesStmt = this.db
+      .prepare(
+        `
       DELETE FROM profiles 
       WHERE owner_id IN (
         SELECT id FROM users 
@@ -120,14 +124,20 @@ export class UserLifecycleModel {
           AND (last_active_at < ? OR (last_active_at IS NULL AND created_at < ?))
       )
       AND NOT EXISTS (SELECT 1 FROM logs l WHERE l.profile_id = profiles.id LIMIT 1)
-    `).bind(abandonCutoff, abandonCutoff);
+    `,
+      )
+      .bind(abandonCutoff, abandonCutoff);
 
-    const deleteAbandonedUsersStmt = this.db.prepare(`
+    const deleteAbandonedUsersStmt = this.db
+      .prepare(
+        `
       DELETE FROM users
       WHERE role = 'user'
         AND (last_active_at < ? OR (last_active_at IS NULL AND created_at < ?))
         AND NOT EXISTS (SELECT 1 FROM profiles p WHERE p.owner_id = users.id LIMIT 1)
-    `).bind(abandonCutoff, abandonCutoff);
+    `,
+      )
+      .bind(abandonCutoff, abandonCutoff);
 
     const profRes = await deleteAbandonedProfilesStmt.run();
     const userRes = await deleteAbandonedUsersStmt.run();
@@ -135,7 +145,7 @@ export class UserLifecycleModel {
     return {
       clearedProfiles: profRes.meta?.changes || 0,
       deletedUsers: userRes.meta?.changes || 0,
-      purgedLogsCount
+      purgedLogsCount,
     };
   }
 }

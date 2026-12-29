@@ -97,7 +97,7 @@ export function extractEchPublicName(rawBase64: string): string | null {
  */
 export function rebuildEchWithFronting(
   rawBase64: string,
-  newFrontingDomain: string = DEFAULT_ECH_FRONTING_DOMAIN
+  newFrontingDomain: string = DEFAULT_ECH_FRONTING_DOMAIN,
 ): string {
   try {
     const parsed = parseEchConfigV13(rawBase64);
@@ -129,24 +129,14 @@ export function rebuildEchWithFronting(
       ...Array.from(nameBytes),
       (parsed.extensions.length >> 8) & 0xff,
       parsed.extensions.length & 0xff,
-      ...Array.from(parsed.extensions)
+      ...Array.from(parsed.extensions),
     ];
 
     // ECHConfig
-    const config: number[] = [
-      0xfe,
-      0x0d,
-      (contents.length >> 8) & 0xff,
-      contents.length & 0xff,
-      ...contents
-    ];
+    const config: number[] = [0xfe, 0x0d, (contents.length >> 8) & 0xff, contents.length & 0xff, ...contents];
 
     // ECHConfigList
-    const list: number[] = [
-      (config.length >> 8) & 0xff,
-      config.length & 0xff,
-      ...config
-    ];
+    const list: number[] = [(config.length >> 8) & 0xff, config.length & 0xff, ...config];
 
     let resultBinary = "";
     for (let i = 0; i < list.length; i++) {
@@ -169,7 +159,7 @@ export function rebuildEchWithFronting(
  */
 export function buildCloudflareEchConfig(
   publicName: string = DEFAULT_ECH_FRONTING_DOMAIN,
-  sourceEchBase64?: string
+  sourceEchBase64?: string,
 ): string {
   const base = sourceEchBase64 || getActiveCfEchConfig() || CLOUDFLARE_DEFAULT_ECH_BASE64;
   return rebuildEchWithFronting(base, publicName);

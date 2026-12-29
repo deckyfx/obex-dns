@@ -39,7 +39,7 @@ export const LoginUsernameStep: React.FC<LoginUsernameStepProps> = ({
   loading,
   turnstileStatus,
   onSubmit,
-  onOpenFindUsername
+  onOpenFindUsername,
 }) => {
   const { t } = useTranslation();
 
@@ -53,9 +53,7 @@ export const LoginUsernameStep: React.FC<LoginUsernameStepProps> = ({
           size="large"
           className="rounded-xl w-full"
           value={username}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-            setUsername(e.target.value)
-          }
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setUsername(e.target.value)}
           autoFocus
           required
         />
@@ -73,14 +71,10 @@ export const LoginUsernameStep: React.FC<LoginUsernameStepProps> = ({
         intent={Intent.PRIMARY}
         type="submit"
         loading={loading || turnstileStatus === "verifying"}
-        disabled={
-          !!isTurnstileEnabled && turnstileStatus !== "success"
-        }
+        disabled={!!isTurnstileEnabled && turnstileStatus !== "success"}
         className="mt-6 font-bold py-6 rounded-xl shadow-lg shadow-blue-500/20"
       >
-        {turnstileStatus === "verifying"
-          ? t("auth.verifying")
-          : t("auth.next", "Next")}
+        {turnstileStatus === "verifying" ? t("auth.verifying") : t("auth.next", "Next")}
       </Button>
 
       {onOpenFindUsername && (

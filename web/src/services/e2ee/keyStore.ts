@@ -116,8 +116,8 @@ export class KeyStore {
         parsed.alg === "ML-KEM-1024"
           ? "ML-KEM-1024"
           : parsed.alg === "P256-MLKEM768" || Boolean(parsed.pqc_pk)
-          ? "P256-MLKEM768"
-          : "ECDH-P256";
+            ? "P256-MLKEM768"
+            : "ECDH-P256";
 
       if (!("seedBase64" in sk)) {
         return serverAlg === "ECDH-P256";

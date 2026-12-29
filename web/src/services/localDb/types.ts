@@ -3,7 +3,7 @@
  * @description Type definitions and query parameter interfaces for Local Database Service.
  */
 
-import type { LogEntry } from '../../views/LogsView/types';
+import type { LogEntry } from "../../views/LogsView/types";
 
 /**
  * Telemetry and storage metrics for physical SQLite / OPFS storage.

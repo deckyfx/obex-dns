@@ -3,7 +3,7 @@ import { Card, Tag, Intent } from "@blueprintjs/core";
 import { clsx } from "clsx";
 import { useTranslation } from "react-i18next";
 import { Lock } from "lucide-react";
-import type {  LogEntry  } from "../types";
+import type { LogEntry } from "../types";
 import { RequestProtocolBadge } from "./RequestProtocolBadge";
 import { DomainIcon } from "../../../components/DomainIcon";
 
@@ -44,58 +44,52 @@ export const LogsList: React.FC<LogsListProps> = ({
             }}
             className={clsx(
               "p-3 dark:bg-gray-900 rounded-xl border border-gray-200 dark:border-gray-800 shadow-sm overflow-hidden",
-              { "animate-row-glow": isNew }
+              { "animate-row-glow": isNew },
             )}
             ref={idx === logs.length - 1 ? lastLogElementRef : null}
           >
-          <div className="flex justify-between items-start mb-2">
-            <div className="flex items-center gap-2 min-w-0">
-              {isEncryptedLocked ? (
-                <Lock size={14} className="text-amber-500 shrink-0" />
-              ) : (
-                <DomainIcon domain={log.domain} fallbackMode="hide" />
-              )}
-              <span className={clsx("font-bold text-sm truncate", { "italic text-gray-400 dark:text-gray-500": isEncryptedLocked })}>
-                {isEncryptedLocked ? t("logs.encryptedRecord", "[加密记录]") : log.domain}
-              </span>
-              {isEncryptedUnlocked && (
-                <Lock size={12} className="text-emerald-500 shrink-0 opacity-80" />
-              )}
-            </div>
-            <Tag
-              minimal
-              round
-              intent={
-                log.action === "PASS"
-                  ? Intent.SUCCESS
-                  : log.action === "BLOCK"
-                  ? Intent.DANGER
-                  : Intent.WARNING
-              }
-              className="text-[10px] shrink-0"
-            >
-              {log.action}
-            </Tag>
-          </div>
-          <div className="flex justify-between items-center">
-            <div className="flex gap-2 items-center">
-              <span className="text-[10px] font-mono opacity-50">
-                {new Date(log.timestamp * 1000).toLocaleTimeString([], { hour12: false })}
-              </span>
-              <span className="text-[10px] bg-gray-100 dark:bg-gray-800 px-1 rounded opacity-60">
-                {log.record_type}
-              </span>
-              {log.access_point_name && (
-                <span className="text-[10px] opacity-50 truncate max-w-25">
-                  {log.access_point_name}
+            <div className="flex justify-between items-start mb-2">
+              <div className="flex items-center gap-2 min-w-0">
+                {isEncryptedLocked ? (
+                  <Lock size={14} className="text-amber-500 shrink-0" />
+                ) : (
+                  <DomainIcon domain={log.domain} fallbackMode="hide" />
+                )}
+                <span
+                  className={clsx("font-bold text-sm truncate", {
+                    "italic text-gray-400 dark:text-gray-500": isEncryptedLocked,
+                  })}
+                >
+                  {isEncryptedLocked ? t("logs.encryptedRecord", "[加密记录]") : log.domain}
                 </span>
-              )}
-              {log.protocol && <RequestProtocolBadge protocol={log.protocol} />}
+                {isEncryptedUnlocked && <Lock size={12} className="text-emerald-500 shrink-0 opacity-80" />}
+              </div>
+              <Tag
+                minimal
+                round
+                intent={
+                  log.action === "PASS" ? Intent.SUCCESS : log.action === "BLOCK" ? Intent.DANGER : Intent.WARNING
+                }
+                className="text-[10px] shrink-0"
+              >
+                {log.action}
+              </Tag>
             </div>
-            <div className="text-[10px] opacity-40 font-mono italic">
-              {log.latency ? `${log.latency}ms` : ""}
+            <div className="flex justify-between items-center">
+              <div className="flex gap-2 items-center">
+                <span className="text-[10px] font-mono opacity-50">
+                  {new Date(log.timestamp * 1000).toLocaleTimeString([], { hour12: false })}
+                </span>
+                <span className="text-[10px] bg-gray-100 dark:bg-gray-800 px-1 rounded opacity-60">
+                  {log.record_type}
+                </span>
+                {log.access_point_name && (
+                  <span className="text-[10px] opacity-50 truncate max-w-25">{log.access_point_name}</span>
+                )}
+                {log.protocol && <RequestProtocolBadge protocol={log.protocol} />}
+              </div>
+              <div className="text-[10px] opacity-40 font-mono italic">{log.latency ? `${log.latency}ms` : ""}</div>
             </div>
-          </div>
           </Card>
         );
       })}

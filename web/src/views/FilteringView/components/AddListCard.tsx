@@ -2,7 +2,7 @@ import React from "react";
 import { Card, Elevation, InputGroup, Button, PopoverNext, Intent, Menu, MenuItem } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 import { usePresetLists } from "../hooks";
-import type {  FilterList  } from "../types";
+import type { FilterList } from "../types";
 
 export interface AddListCardProps {
   newUrl: string;
@@ -15,7 +15,16 @@ export interface AddListCardProps {
   onDisabledClick?: () => void;
 }
 
-export const AddListCard: React.FC<AddListCardProps> = ({ newUrl, setNewUrl, onAddList, syncing, loading, lists, systemListsOnly = false, onDisabledClick }) => {
+export const AddListCard: React.FC<AddListCardProps> = ({
+  newUrl,
+  setNewUrl,
+  onAddList,
+  syncing,
+  loading,
+  lists,
+  systemListsOnly = false,
+  onDisabledClick,
+}) => {
   const { t } = useTranslation();
   const PRESET_LISTS = usePresetLists();
 
@@ -72,7 +81,14 @@ export const AddListCard: React.FC<AddListCardProps> = ({ newUrl, setNewUrl, onA
             disabled={systemListsOnly}
             leftIcon="globe"
             rightElement={
-              <PopoverNext content={presetMenu} placement="bottom-end" animation="minimal" arrow={false} usePortal={true} disabled={systemListsOnly}>
+              <PopoverNext
+                content={presetMenu}
+                placement="bottom-end"
+                animation="minimal"
+                arrow={false}
+                usePortal={true}
+                disabled={systemListsOnly}
+              >
                 <Button type="button" variant="minimal" icon="chevron-down" disabled={systemListsOnly} />
               </PopoverNext>
             }

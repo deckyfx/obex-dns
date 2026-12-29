@@ -79,11 +79,11 @@ export const PresetListEditor: React.FC<PresetListEditorProps> = ({
 
   const kvEntries = useMemo(
     () => (mode === "keyValue" ? parseKeyValueEntries(effectiveRaw) : null),
-    [mode, effectiveRaw]
+    [mode, effectiveRaw],
   );
   const strEntries = useMemo(
     () => (mode === "stringList" ? parseStringEntries(effectiveRaw) : null),
-    [mode, effectiveRaw]
+    [mode, effectiveRaw],
   );
 
   const parseFailed = mode === "keyValue" ? kvEntries === null : strEntries === null;
@@ -97,33 +97,39 @@ export const PresetListEditor: React.FC<PresetListEditorProps> = ({
     onChange(JSON.stringify(entries, null, 2));
   };
 
-  const handleDragStart = (index: number) => (e: React.DragEvent<HTMLDivElement>): void => {
-    setDragIndex(index);
-    e.dataTransfer.effectAllowed = "move";
-    e.dataTransfer.setData("text/plain", String(index));
-  };
+  const handleDragStart =
+    (index: number) =>
+    (e: React.DragEvent<HTMLDivElement>): void => {
+      setDragIndex(index);
+      e.dataTransfer.effectAllowed = "move";
+      e.dataTransfer.setData("text/plain", String(index));
+    };
 
-  const handleDragOver = (index: number) => (e: React.DragEvent<HTMLDivElement>): void => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = "move";
-    if (dragOverIndex !== index) {
-      setDragOverIndex(index);
-    }
-  };
+  const handleDragOver =
+    (index: number) =>
+    (e: React.DragEvent<HTMLDivElement>): void => {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = "move";
+      if (dragOverIndex !== index) {
+        setDragOverIndex(index);
+      }
+    };
 
-  const handleDrop = (targetIndex: number) => (e: React.DragEvent<HTMLDivElement>): void => {
-    e.preventDefault();
-    const fromIndex = dragIndex ?? Number(e.dataTransfer.getData("text/plain"));
-    setDragIndex(null);
-    setDragOverIndex(null);
-    if (!Number.isInteger(fromIndex) || fromIndex === targetIndex) return;
+  const handleDrop =
+    (targetIndex: number) =>
+    (e: React.DragEvent<HTMLDivElement>): void => {
+      e.preventDefault();
+      const fromIndex = dragIndex ?? Number(e.dataTransfer.getData("text/plain"));
+      setDragIndex(null);
+      setDragOverIndex(null);
+      if (!Number.isInteger(fromIndex) || fromIndex === targetIndex) return;
 
-    if (mode === "keyValue" && kvEntries) {
-      commitKeyValue(moveItem(kvEntries, fromIndex, targetIndex));
-    } else if (mode === "stringList" && strEntries) {
-      commitStrings(moveItem(strEntries, fromIndex, targetIndex));
-    }
-  };
+      if (mode === "keyValue" && kvEntries) {
+        commitKeyValue(moveItem(kvEntries, fromIndex, targetIndex));
+      } else if (mode === "stringList" && strEntries) {
+        commitStrings(moveItem(strEntries, fromIndex, targetIndex));
+      }
+    };
 
   const handleDragEnd = (): void => {
     setDragIndex(null);
@@ -169,11 +175,7 @@ export const PresetListEditor: React.FC<PresetListEditorProps> = ({
             minimal
             active={showRaw}
             icon={showRaw ? <List size={13} /> : <Code2 size={13} />}
-            text={
-              showRaw
-                ? t("system.settings.guiEditor", "GUI Editor")
-                : t("system.settings.rawJson", "Raw JSON")
-            }
+            text={showRaw ? t("system.settings.guiEditor", "GUI Editor") : t("system.settings.rawJson", "Raw JSON")}
             onClick={() => setRawMode((prev) => !prev)}
             className="text-xs!"
           />
@@ -206,96 +208,94 @@ export const PresetListEditor: React.FC<PresetListEditorProps> = ({
             </div>
           )}
           <div className="space-y-1.5 max-h-80 overflow-y-auto pr-1">
-          {kvEntries.length === 0 ? (
-            <div className="text-xs text-gray-500 py-4 text-center border border-dashed border-gray-300 dark:border-gray-700 rounded-md">
-              {t("system.settings.emptyPresetList", "No preset entries.")}
-            </div>
-          ) : (
-            kvEntries.map((entry, idx) => (
-              <div
-                key={idx}
-                draggable
-                onDragStart={handleDragStart(idx)}
-                onDragOver={handleDragOver(idx)}
-                onDrop={handleDrop(idx)}
-                onDragEnd={handleDragEnd}
-                className={`flex flex-col sm:flex-row sm:items-center gap-1.5 p-1.5 rounded-md border transition-colors ${
-                  dragOverIndex === idx && dragIndex !== idx
-                    ? "border-blue-500 bg-blue-500/10"
-                    : "border-gray-200 dark:border-gray-700/70 bg-white/60 dark:bg-gray-900/50"
-                }`}
-              >
-                <div className="flex items-center gap-1 shrink-0">
-                  <span
-                    className="cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 px-0.5"
-                    title={t("system.settings.dragToReorder", "Drag to reorder")}
-                  >
-                    <GripVertical size={14} />
-                  </span>
-                  <span className="text-[11px] font-mono opacity-45 w-5 text-center select-none">
-                    {idx + 1}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-5 gap-1.5 flex-1 min-w-0">
-                  <InputGroup
-                    className="md:col-span-2"
-                    value={entry.label}
-                    intent={!entry.label.trim() ? Intent.WARNING : Intent.NONE}
-                    placeholder={t("system.settings.labelPlaceholder", "Label or i18n key")}
-                    onChange={(e) => {
-                      const next = kvEntries.map((item, i) =>
-                        i === idx ? { ...item, label: e.currentTarget.value } : item
-                      );
-                      commitKeyValue(next);
-                    }}
-                  />
-                  <InputGroup
-                    className="md:col-span-3 font-mono"
-                    value={entry.url}
-                    intent={!entry.url.trim() ? Intent.WARNING : Intent.NONE}
-                    placeholder={t("system.settings.urlPlaceholder", "https://... or tls://...")}
-                    onChange={(e) => {
-                      const next = kvEntries.map((item, i) =>
-                        i === idx ? { ...item, url: e.currentTarget.value } : item
-                      );
-                      commitKeyValue(next);
-                    }}
-                  />
-                </div>
-
-                <div className="flex items-center gap-0.5 shrink-0 self-end sm:self-center">
-                  <Button
-                    type="button"
-                    size="small"
-                    minimal
-                    icon={<ArrowUp size={13} />}
-                    disabled={idx === 0}
-                    title={t("system.settings.moveUp", "Move up")}
-                    onClick={() => commitKeyValue(moveItem(kvEntries, idx, idx - 1))}
-                  />
-                  <Button
-                    type="button"
-                    size="small"
-                    minimal
-                    icon={<ArrowDown size={13} />}
-                    disabled={idx === kvEntries.length - 1}
-                    title={t("system.settings.moveDown", "Move down")}
-                    onClick={() => commitKeyValue(moveItem(kvEntries, idx, idx + 1))}
-                  />
-                  <Button
-                    type="button"
-                    size="small"
-                    minimal
-                    intent={Intent.DANGER}
-                    icon={<Trash2 size={13} />}
-                    title={t("common.delete", "Delete")}
-                    onClick={() => commitKeyValue(kvEntries.filter((_, i) => i !== idx))}
-                  />
-                </div>
+            {kvEntries.length === 0 ? (
+              <div className="text-xs text-gray-500 py-4 text-center border border-dashed border-gray-300 dark:border-gray-700 rounded-md">
+                {t("system.settings.emptyPresetList", "No preset entries.")}
               </div>
-            ))
-          )}
+            ) : (
+              kvEntries.map((entry, idx) => (
+                <div
+                  key={idx}
+                  draggable
+                  onDragStart={handleDragStart(idx)}
+                  onDragOver={handleDragOver(idx)}
+                  onDrop={handleDrop(idx)}
+                  onDragEnd={handleDragEnd}
+                  className={`flex flex-col sm:flex-row sm:items-center gap-1.5 p-1.5 rounded-md border transition-colors ${
+                    dragOverIndex === idx && dragIndex !== idx
+                      ? "border-blue-500 bg-blue-500/10"
+                      : "border-gray-200 dark:border-gray-700/70 bg-white/60 dark:bg-gray-900/50"
+                  }`}
+                >
+                  <div className="flex items-center gap-1 shrink-0">
+                    <span
+                      className="cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 px-0.5"
+                      title={t("system.settings.dragToReorder", "Drag to reorder")}
+                    >
+                      <GripVertical size={14} />
+                    </span>
+                    <span className="text-[11px] font-mono opacity-45 w-5 text-center select-none">{idx + 1}</span>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-5 gap-1.5 flex-1 min-w-0">
+                    <InputGroup
+                      className="md:col-span-2"
+                      value={entry.label}
+                      intent={!entry.label.trim() ? Intent.WARNING : Intent.NONE}
+                      placeholder={t("system.settings.labelPlaceholder", "Label or i18n key")}
+                      onChange={(e) => {
+                        const next = kvEntries.map((item, i) =>
+                          i === idx ? { ...item, label: e.currentTarget.value } : item,
+                        );
+                        commitKeyValue(next);
+                      }}
+                    />
+                    <InputGroup
+                      className="md:col-span-3 font-mono"
+                      value={entry.url}
+                      intent={!entry.url.trim() ? Intent.WARNING : Intent.NONE}
+                      placeholder={t("system.settings.urlPlaceholder", "https://... or tls://...")}
+                      onChange={(e) => {
+                        const next = kvEntries.map((item, i) =>
+                          i === idx ? { ...item, url: e.currentTarget.value } : item,
+                        );
+                        commitKeyValue(next);
+                      }}
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-0.5 shrink-0 self-end sm:self-center">
+                    <Button
+                      type="button"
+                      size="small"
+                      minimal
+                      icon={<ArrowUp size={13} />}
+                      disabled={idx === 0}
+                      title={t("system.settings.moveUp", "Move up")}
+                      onClick={() => commitKeyValue(moveItem(kvEntries, idx, idx - 1))}
+                    />
+                    <Button
+                      type="button"
+                      size="small"
+                      minimal
+                      icon={<ArrowDown size={13} />}
+                      disabled={idx === kvEntries.length - 1}
+                      title={t("system.settings.moveDown", "Move down")}
+                      onClick={() => commitKeyValue(moveItem(kvEntries, idx, idx + 1))}
+                    />
+                    <Button
+                      type="button"
+                      size="small"
+                      minimal
+                      intent={Intent.DANGER}
+                      icon={<Trash2 size={13} />}
+                      title={t("common.delete", "Delete")}
+                      onClick={() => commitKeyValue(kvEntries.filter((_, i) => i !== idx))}
+                    />
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       ) : strEntries ? (
@@ -309,78 +309,76 @@ export const PresetListEditor: React.FC<PresetListEditorProps> = ({
             </div>
           )}
           <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
-          {strEntries.length === 0 ? (
-            <div className="text-xs text-gray-500 py-4 text-center border border-dashed border-gray-300 dark:border-gray-700 rounded-md">
-              {t("system.settings.emptyPresetList", "No preset entries.")}
-            </div>
-          ) : (
-            strEntries.map((domain, idx) => (
-              <div
-                key={idx}
-                draggable
-                onDragStart={handleDragStart(idx)}
-                onDragOver={handleDragOver(idx)}
-                onDrop={handleDrop(idx)}
-                onDragEnd={handleDragEnd}
-                className={`flex items-center gap-1.5 p-1.5 rounded-md border transition-colors ${
-                  dragOverIndex === idx && dragIndex !== idx
-                    ? "border-blue-500 bg-blue-500/10"
-                    : "border-gray-200 dark:border-gray-700/70 bg-white/60 dark:bg-gray-900/50"
-                }`}
-              >
-                <span
-                  className="cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 px-0.5 shrink-0"
-                  title={t("system.settings.dragToReorder", "Drag to reorder")}
-                >
-                  <GripVertical size={14} />
-                </span>
-                <span className="text-[11px] font-mono opacity-45 w-5 text-center select-none shrink-0">
-                  {idx + 1}
-                </span>
-                <InputGroup
-                  className="flex-1 font-mono"
-                  value={domain}
-                  intent={!domain.trim() ? Intent.WARNING : Intent.NONE}
-                  placeholder={t("system.settings.domainPlaceholder", "example.com")}
-                  onChange={(e) => {
-                    const next = strEntries.map((item, i) =>
-                      i === idx ? e.currentTarget.value : item
-                    );
-                    commitStrings(next);
-                  }}
-                />
-                <div className="flex items-center gap-0.5 shrink-0">
-                  <Button
-                    type="button"
-                    size="small"
-                    minimal
-                    icon={<ArrowUp size={13} />}
-                    disabled={idx === 0}
-                    title={t("system.settings.moveUp", "Move up")}
-                    onClick={() => commitStrings(moveItem(strEntries, idx, idx - 1))}
-                  />
-                  <Button
-                    type="button"
-                    size="small"
-                    minimal
-                    icon={<ArrowDown size={13} />}
-                    disabled={idx === strEntries.length - 1}
-                    title={t("system.settings.moveDown", "Move down")}
-                    onClick={() => commitStrings(moveItem(strEntries, idx, idx + 1))}
-                  />
-                  <Button
-                    type="button"
-                    size="small"
-                    minimal
-                    intent={Intent.DANGER}
-                    icon={<Trash2 size={13} />}
-                    title={t("common.delete", "Delete")}
-                    onClick={() => commitStrings(strEntries.filter((_, i) => i !== idx))}
-                  />
-                </div>
+            {strEntries.length === 0 ? (
+              <div className="text-xs text-gray-500 py-4 text-center border border-dashed border-gray-300 dark:border-gray-700 rounded-md">
+                {t("system.settings.emptyPresetList", "No preset entries.")}
               </div>
-            ))
-          )}
+            ) : (
+              strEntries.map((domain, idx) => (
+                <div
+                  key={idx}
+                  draggable
+                  onDragStart={handleDragStart(idx)}
+                  onDragOver={handleDragOver(idx)}
+                  onDrop={handleDrop(idx)}
+                  onDragEnd={handleDragEnd}
+                  className={`flex items-center gap-1.5 p-1.5 rounded-md border transition-colors ${
+                    dragOverIndex === idx && dragIndex !== idx
+                      ? "border-blue-500 bg-blue-500/10"
+                      : "border-gray-200 dark:border-gray-700/70 bg-white/60 dark:bg-gray-900/50"
+                  }`}
+                >
+                  <span
+                    className="cursor-grab active:cursor-grabbing text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 px-0.5 shrink-0"
+                    title={t("system.settings.dragToReorder", "Drag to reorder")}
+                  >
+                    <GripVertical size={14} />
+                  </span>
+                  <span className="text-[11px] font-mono opacity-45 w-5 text-center select-none shrink-0">
+                    {idx + 1}
+                  </span>
+                  <InputGroup
+                    className="flex-1 font-mono"
+                    value={domain}
+                    intent={!domain.trim() ? Intent.WARNING : Intent.NONE}
+                    placeholder={t("system.settings.domainPlaceholder", "example.com")}
+                    onChange={(e) => {
+                      const next = strEntries.map((item, i) => (i === idx ? e.currentTarget.value : item));
+                      commitStrings(next);
+                    }}
+                  />
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <Button
+                      type="button"
+                      size="small"
+                      minimal
+                      icon={<ArrowUp size={13} />}
+                      disabled={idx === 0}
+                      title={t("system.settings.moveUp", "Move up")}
+                      onClick={() => commitStrings(moveItem(strEntries, idx, idx - 1))}
+                    />
+                    <Button
+                      type="button"
+                      size="small"
+                      minimal
+                      icon={<ArrowDown size={13} />}
+                      disabled={idx === strEntries.length - 1}
+                      title={t("system.settings.moveDown", "Move down")}
+                      onClick={() => commitStrings(moveItem(strEntries, idx, idx + 1))}
+                    />
+                    <Button
+                      type="button"
+                      size="small"
+                      minimal
+                      intent={Intent.DANGER}
+                      icon={<Trash2 size={13} />}
+                      title={t("common.delete", "Delete")}
+                      onClick={() => commitStrings(strEntries.filter((_, i) => i !== idx))}
+                    />
+                  </div>
+                </div>
+              ))
+            )}
           </div>
         </div>
       ) : null}

@@ -9,20 +9,14 @@ import { ParsedAttestation, VerifyRegistrationOptions } from "./types";
  * @param authData - Raw bytes of authenticatorData.
  * @returns Parsed attestation details with SPKI public key.
  */
-export async function parseAttestationAuthData(
-  authData: Uint8Array
-): Promise<ParsedAttestation> {
+export async function parseAttestationAuthData(authData: Uint8Array): Promise<ParsedAttestation> {
   if (authData.length < 37) {
     throw new Error("Invalid authenticatorData length");
   }
 
   const rpIdHash = authData.subarray(0, 32);
   const flags = authData[32];
-  const signCount =
-    ((authData[33] << 24) >>> 0) +
-    (authData[34] << 16) +
-    (authData[35] << 8) +
-    authData[36];
+  const signCount = ((authData[33] << 24) >>> 0) + (authData[34] << 16) + (authData[35] << 8) + authData[36];
 
   // Bit 6 must be set for Attested Credential Data
   const hasAttestedCredData = Boolean(flags & 0x40);
@@ -70,7 +64,7 @@ export async function parseAttestationAuthData(
       uncompressedPoint,
       { name: "ECDSA", namedCurve: "P-256" },
       true,
-      ["verify"]
+      ["verify"],
     );
 
     const spkiBuffer = (await crypto.subtle.exportKey("spki", cryptoKey)) as ArrayBuffer;
@@ -88,16 +82,12 @@ export async function parseAttestationAuthData(
       n: base64UrlEncode(n),
       e: base64UrlEncode(e),
       alg: "RS256",
-      ext: true
+      ext: true,
     };
 
-    const cryptoKey = await crypto.subtle.importKey(
-      "jwk",
-      jwk,
-      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-      true,
-      ["verify"]
-    );
+    const cryptoKey = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, true, [
+      "verify",
+    ]);
 
     const spkiBuffer = (await crypto.subtle.exportKey("spki", cryptoKey)) as ArrayBuffer;
     publicKeySpki = base64UrlEncode(spkiBuffer);
@@ -112,7 +102,7 @@ export async function parseAttestationAuthData(
     aaguid,
     credentialId,
     publicKeySpki,
-    algorithm: alg
+    algorithm: alg,
   };
 }
 
@@ -122,16 +112,8 @@ export async function parseAttestationAuthData(
  * @param options - Verification options including client data, attestation object, and expected values.
  * @returns Parsed attestation containing verified credential ID and public key.
  */
-export async function verifyRegistrationResponse(
-  options: VerifyRegistrationOptions
-): Promise<ParsedAttestation> {
-  const {
-    clientDataJSON,
-    attestationObject,
-    expectedChallenge,
-    expectedOrigin,
-    expectedRpId
-  } = options;
+export async function verifyRegistrationResponse(options: VerifyRegistrationOptions): Promise<ParsedAttestation> {
+  const { clientDataJSON, attestationObject, expectedChallenge, expectedOrigin, expectedRpId } = options;
 
   // 1. Verify clientDataJSON
   const clientDataBytes = base64UrlDecode(clientDataJSON);
@@ -152,7 +134,7 @@ export async function verifyRegistrationResponse(
 
   if (clientOriginUrl.origin.toLowerCase() !== expectedOriginUrl.origin.toLowerCase()) {
     throw new Error(
-      `WebAuthn origin mismatch: expected ${expectedOriginUrl.origin}, received ${clientOriginUrl.origin}`
+      `WebAuthn origin mismatch: expected ${expectedOriginUrl.origin}, received ${clientOriginUrl.origin}`,
     );
   }
 
@@ -173,7 +155,7 @@ export async function verifyRegistrationResponse(
 
   // 3. Verify RP ID hash
   const expectedRpIdHash = new Uint8Array(
-    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(expectedRpId))
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(expectedRpId)),
   );
   for (let i = 0; i < 32; i++) {
     if (parsed.rpIdHash[i] !== expectedRpIdHash[i]) {

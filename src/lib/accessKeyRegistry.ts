@@ -74,10 +74,7 @@ function getDoNamespace(env: Partial<Env>): AccessKeyDoNamespace | null {
  * @param accessKey - Candidate Access Key or profile key.
  * @returns Lookup result from the key's shard, or null if Durable Objects are unavailable.
  */
-export async function lookupAccessKeyInDo(
-  env: Partial<Env>,
-  accessKey: string
-): Promise<AccessKeyLookupResult | null> {
+export async function lookupAccessKeyInDo(env: Partial<Env>, accessKey: string): Promise<AccessKeyLookupResult | null> {
   const ns = getDoNamespace(env);
   if (!ns || !accessKey) return null;
 
@@ -96,10 +93,7 @@ export async function lookupAccessKeyInDo(
  * @param env - Worker environment bindings.
  * @param entries - Key metadata records to store.
  */
-export async function upsertAccessKeysInDo(
-  env: Partial<Env>,
-  entries: AccessKeyEntry[]
-): Promise<void> {
+export async function upsertAccessKeysInDo(env: Partial<Env>, entries: AccessKeyEntry[]): Promise<void> {
   const ns = getDoNamespace(env);
   if (!ns || entries.length === 0) return;
 
@@ -125,7 +119,7 @@ export async function upsertAccessKeysInDo(
       } catch (err) {
         console.warn(`[AccessKeyDO] Upsert failed on ${shard}:`, err instanceof Error ? err.message : String(err));
       }
-    })
+    }),
   );
 }
 
@@ -135,10 +129,7 @@ export async function upsertAccessKeysInDo(
  * @param env - Worker environment bindings.
  * @param keys - List of access keys / tokens to revoke.
  */
-export async function deleteAccessKeysInDo(
-  env: Partial<Env>,
-  keys: string[]
-): Promise<void> {
+export async function deleteAccessKeysInDo(env: Partial<Env>, keys: string[]): Promise<void> {
   const ns = getDoNamespace(env);
   if (!ns || keys.length === 0) return;
 
@@ -162,7 +153,7 @@ export async function deleteAccessKeysInDo(
       } catch (err) {
         console.warn(`[AccessKeyDO] Delete failed on ${shard}:`, err instanceof Error ? err.message : String(err));
       }
-    })
+    }),
   );
 }
 
@@ -176,7 +167,7 @@ export async function deleteAccessKeysInDo(
 export async function syncResolvedProfileKeyToDo(
   env: Partial<Env>,
   accessKey: string,
-  profile: ProfileWithBloom & { access_point_id?: string; access_point_name?: string }
+  profile: ProfileWithBloom & { access_point_id?: string; access_point_name?: string },
 ): Promise<void> {
   if (!getDoNamespace(env) || !accessKey) return;
 
@@ -194,8 +185,8 @@ export async function syncResolvedProfileKeyToDo(
       ownerId: profile.owner_id,
       accessPointId: profile.access_point_id ?? null,
       accessPointName: profile.access_point_name ?? null,
-      updatedAt: nowSec
-    }
+      updatedAt: nowSec,
+    },
   ]);
 }
 
@@ -206,11 +197,7 @@ export async function syncResolvedProfileKeyToDo(
  * @param env - Worker environment bindings.
  * @param profileId - Profile ID to synchronize.
  */
-export async function syncProfileKeysToDo(
-  db: D1Database,
-  env: Partial<Env>,
-  profileId: string
-): Promise<void> {
+export async function syncProfileKeysToDo(db: D1Database, env: Partial<Env>, profileId: string): Promise<void> {
   if (!getDoNamespace(env)) return;
 
   try {
@@ -235,7 +222,7 @@ export async function syncProfileKeysToDo(
       ownerId: profile.owner_id,
       accessPointId: null,
       accessPointName: null,
-      updatedAt: nowSec
+      updatedAt: nowSec,
     });
     if (profile.profile_key) {
       entryMap.set(profile.profile_key, {
@@ -244,7 +231,7 @@ export async function syncProfileKeysToDo(
         ownerId: profile.owner_id,
         accessPointId: null,
         accessPointName: null,
-        updatedAt: nowSec
+        updatedAt: nowSec,
       });
     }
 
@@ -257,13 +244,16 @@ export async function syncProfileKeysToDo(
         ownerId: profile.owner_id,
         accessPointId: ap.id,
         accessPointName: ap.name,
-        updatedAt: nowSec
+        updatedAt: nowSec,
       });
     }
 
     await upsertAccessKeysInDo(env, Array.from(entryMap.values()));
   } catch (err) {
-    console.warn(`[AccessKeyDO] Profile sync failed for ${profileId}:`, err instanceof Error ? err.message : String(err));
+    console.warn(
+      `[AccessKeyDO] Profile sync failed for ${profileId}:`,
+      err instanceof Error ? err.message : String(err),
+    );
   }
 }
 
@@ -275,15 +265,13 @@ export async function syncProfileKeysToDo(
  * @param env - Worker environment bindings.
  * @param accessKey - Key to reconcile.
  */
-export async function syncSingleKeyFromDbToDo(
-  db: D1Database,
-  env: Partial<Env>,
-  accessKey: string
-): Promise<void> {
+export async function syncSingleKeyFromDbToDo(db: D1Database, env: Partial<Env>, accessKey: string): Promise<void> {
   if (!getDoNamespace(env) || !accessKey) return;
 
   try {
-    const match = await db.prepare(`
+    const match = await db
+      .prepare(
+        `
       SELECT * FROM (
         SELECT
           COALESCE(p.id, 'default') as profile_id,
@@ -301,7 +289,8 @@ export async function syncSingleKeyFromDbToDo(
       )
       ORDER BY priority ASC
       LIMIT 1
-    `)
+    `,
+      )
       .bind(accessKey, accessKey, accessKey)
       .first<{
         profile_id: string;
@@ -318,14 +307,17 @@ export async function syncSingleKeyFromDbToDo(
           ownerId: match.owner_id,
           accessPointId: match.access_point_id ?? null,
           accessPointName: match.access_point_name ?? null,
-          updatedAt: Math.floor(Date.now() / 1000)
-        }
+          updatedAt: Math.floor(Date.now() / 1000),
+        },
       ]);
     } else {
       await deleteAccessKeysInDo(env, [accessKey]);
     }
   } catch (err) {
-    console.warn(`[AccessKeyDO] Single-key reconcile failed for ${accessKey}:`, err instanceof Error ? err.message : String(err));
+    console.warn(
+      `[AccessKeyDO] Single-key reconcile failed for ${accessKey}:`,
+      err instanceof Error ? err.message : String(err),
+    );
   }
 }
 
@@ -335,8 +327,11 @@ export async function syncSingleKeyFromDbToDo(
 export async function collectProfileAccessKeys(db: D1Database, profileId: string): Promise<string[]> {
   try {
     const [profileRow, apRows] = await Promise.all([
-      db.prepare("SELECT id, profile_key FROM profiles WHERE id = ?").bind(profileId).first<{ id: string; profile_key: string | null }>(),
-      db.prepare("SELECT token FROM access_points WHERE profile_id = ?").bind(profileId).all<{ token: string }>()
+      db
+        .prepare("SELECT id, profile_key FROM profiles WHERE id = ?")
+        .bind(profileId)
+        .first<{ id: string; profile_key: string | null }>(),
+      db.prepare("SELECT token FROM access_points WHERE profile_id = ?").bind(profileId).all<{ token: string }>(),
     ]);
     const keys = new Set<string>();
     if (profileRow?.id) keys.add(profileRow.id);
@@ -356,8 +351,11 @@ export async function collectProfileAccessKeys(db: D1Database, profileId: string
 export async function collectOwnerAccessKeys(db: D1Database, ownerId: string): Promise<string[]> {
   try {
     const [profileRows, apRows] = await Promise.all([
-      db.prepare("SELECT id, profile_key FROM profiles WHERE owner_id = ?").bind(ownerId).all<{ id: string; profile_key: string | null }>(),
-      db.prepare("SELECT token FROM access_points WHERE owner_id = ?").bind(ownerId).all<{ token: string }>()
+      db
+        .prepare("SELECT id, profile_key FROM profiles WHERE owner_id = ?")
+        .bind(ownerId)
+        .all<{ id: string; profile_key: string | null }>(),
+      db.prepare("SELECT token FROM access_points WHERE owner_id = ?").bind(ownerId).all<{ token: string }>(),
     ]);
     const keys = new Set<string>();
     for (const row of profileRows.results) {
@@ -392,14 +390,14 @@ export async function syncAllAccessKeysSnapshotToDo(env: Partial<Env>): Promise<
     }>(),
     env.DB.prepare(
       "SELECT ap.token, ap.id as ap_id, ap.name as ap_name, COALESCE(ap.profile_id, 'default') as profile_id, COALESCE(p.owner_id, ap.owner_id) as owner_id " +
-      "FROM access_points ap LEFT JOIN profiles p ON ap.profile_id = p.id"
+        "FROM access_points ap LEFT JOIN profiles p ON ap.profile_id = p.id",
     ).all<{
       token: string;
       ap_id: string;
       ap_name: string;
       profile_id: string;
       owner_id: string;
-    }>()
+    }>(),
   ]);
 
   const nowSec = Math.floor(Date.now() / 1000);
@@ -413,7 +411,7 @@ export async function syncAllAccessKeysSnapshotToDo(env: Partial<Env>): Promise<
       ownerId: p.owner_id,
       accessPointId: null,
       accessPointName: null,
-      updatedAt: nowSec
+      updatedAt: nowSec,
     });
     if (p.profile_key) {
       entryMap.set(p.profile_key, {
@@ -422,7 +420,7 @@ export async function syncAllAccessKeysSnapshotToDo(env: Partial<Env>): Promise<
         ownerId: p.owner_id,
         accessPointId: null,
         accessPointName: null,
-        updatedAt: nowSec
+        updatedAt: nowSec,
       });
     }
   }
@@ -435,7 +433,7 @@ export async function syncAllAccessKeysSnapshotToDo(env: Partial<Env>): Promise<
       ownerId: ap.owner_id,
       accessPointId: ap.ap_id,
       accessPointName: ap.ap_name,
-      updatedAt: nowSec
+      updatedAt: nowSec,
     });
   }
 
@@ -455,9 +453,12 @@ export async function syncAllAccessKeysSnapshotToDo(env: Partial<Env>): Promise<
       try {
         await ns.getByName(shard).replaceSnapshot(entries);
       } catch (err) {
-        console.warn(`[AccessKeyDO] Snapshot sync failed on ${shard}:`, err instanceof Error ? err.message : String(err));
+        console.warn(
+          `[AccessKeyDO] Snapshot sync failed on ${shard}:`,
+          err instanceof Error ? err.message : String(err),
+        );
       }
-    })
+    }),
   );
 
   return entryMap.size;
@@ -467,17 +468,11 @@ export async function syncAllAccessKeysSnapshotToDo(env: Partial<Env>): Promise<
  * Collects all profile IDs and access keys owned by a user before account deletion,
  * and evicts L1/L2 DoH key caches, pipeline caches, and AccessKeyRegistry DO entries.
  */
-export async function revokeOwnerCachesAndKeys(
-  env: Env,
-  ownerId: string
-): Promise<() => Promise<void>> {
+export async function revokeOwnerCachesAndKeys(env: Env, ownerId: string): Promise<() => Promise<void>> {
   const keysToRevoke = await collectOwnerAccessKeys(env.DB, ownerId);
   let profileIds: string[] = [];
   try {
-    const res = await env.DB
-      .prepare("SELECT id FROM profiles WHERE owner_id = ?")
-      .bind(ownerId)
-      .all<{ id: string }>();
+    const res = await env.DB.prepare("SELECT id FROM profiles WHERE owner_id = ?").bind(ownerId).all<{ id: string }>();
     profileIds = (res.results || []).map((r) => r.id);
   } catch {}
 

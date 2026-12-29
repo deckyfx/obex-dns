@@ -12,7 +12,7 @@ import { safeNodeDnsLookup } from "../../../utils/validator";
  */
 export async function readFramedDnsResponse(
   reader: ReadableStreamDefaultReader<Uint8Array>,
-  timeoutMs = 5000
+  timeoutMs = 5000,
 ): Promise<Uint8Array> {
   const chunks: Uint8Array[] = [];
   let totalBytes = 0;
@@ -75,13 +75,13 @@ export async function queryDoT(
   port = 853,
   queryRaw: Uint8Array,
   timeoutMs = 5000,
-  forcePqc?: boolean
+  forcePqc?: boolean,
 ): Promise<Uint8Array> {
   const socket = await connectUniversal({
     hostname: host,
     port,
     secureTransport: "on",
-    forcePqc
+    forcePqc,
   });
 
   try {
@@ -115,16 +115,11 @@ export async function queryDoT(
  * @param timeoutMs - Connection and read timeout in milliseconds (default 5000).
  * @returns Complete wire-format DNS answer packet.
  */
-export async function queryTcp(
-  host: string,
-  port = 53,
-  queryRaw: Uint8Array,
-  timeoutMs = 5000
-): Promise<Uint8Array> {
+export async function queryTcp(host: string, port = 53, queryRaw: Uint8Array, timeoutMs = 5000): Promise<Uint8Array> {
   const socket = await connectUniversal({
     hostname: host,
     port,
-    secureTransport: "off"
+    secureTransport: "off",
   });
 
   try {
@@ -159,7 +154,7 @@ export async function queryUdpWithTcpFallback(
   host: string,
   port = 53,
   queryRaw: Uint8Array,
-  timeoutMs = 5000
+  timeoutMs = 5000,
 ): Promise<{ answer: Uint8Array; usedTcpFallback: boolean }> {
   if (!isNodeRuntime()) {
     const tcpAnswer = await queryTcp(host, port, queryRaw, timeoutMs);

@@ -19,10 +19,7 @@ export interface UpstreamEndpointInfo {
  * @param defaultPort - Default port to use if omitted.
  * @returns Object containing parsed host and port.
  */
-export function parseHostAndPort(
-  address: string,
-  defaultPort: number
-): { host: string; port: number } {
+export function parseHostAndPort(address: string, defaultPort: number): { host: string; port: number } {
   let host = address;
   let port = defaultPort;
 
@@ -58,7 +55,7 @@ export function resolveUpstreamEndpoint(rawUpstreamUrl: string): UpstreamEndpoin
     const stamp = parseDnsStamp(rawUpstreamUrl);
     if (stamp.protocol === "dnscrypt") {
       throw new Error(
-        "DNSCrypt (0x01) protocol in DNS Stamp is not supported; please use DoH (0x02) or DoT (0x03) DNS Stamps"
+        "DNSCrypt (0x01) protocol in DNS Stamp is not supported; please use DoH (0x02) or DoT (0x03) DNS Stamps",
       );
     }
     if (stamp.protocol === "doq") {
@@ -82,7 +79,7 @@ export function resolveUpstreamEndpoint(rawUpstreamUrl: string): UpstreamEndpoin
     return {
       effectiveUrl: `tls://${host}:${port}`,
       diagMethod: "DoQ",
-      diagTarget: `quic://${host}:${port}`
+      diagTarget: `quic://${host}:${port}`,
     };
   }
 
@@ -91,7 +88,7 @@ export function resolveUpstreamEndpoint(rawUpstreamUrl: string): UpstreamEndpoin
     return {
       effectiveUrl: httpsUrl,
       diagMethod: "DoH3",
-      diagTarget: effectiveUrl
+      diagTarget: effectiveUrl,
     };
   }
 
@@ -101,7 +98,7 @@ export function resolveUpstreamEndpoint(rawUpstreamUrl: string): UpstreamEndpoin
     return {
       effectiveUrl,
       diagMethod: "DoT",
-      diagTarget: `tls://${host}:${port}`
+      diagTarget: `tls://${host}:${port}`,
     };
   }
 
@@ -111,7 +108,7 @@ export function resolveUpstreamEndpoint(rawUpstreamUrl: string): UpstreamEndpoin
     return {
       effectiveUrl: `udp://${host}:${port}`,
       diagMethod: "UDP",
-      diagTarget: `udp://${host}:${port}`
+      diagTarget: `udp://${host}:${port}`,
     };
   }
 
@@ -121,14 +118,14 @@ export function resolveUpstreamEndpoint(rawUpstreamUrl: string): UpstreamEndpoin
     return {
       effectiveUrl,
       diagMethod: "TCP",
-      diagTarget: `tcp://${host}:${port}`
+      diagTarget: `tcp://${host}:${port}`,
     };
   }
 
   return {
     effectiveUrl,
     diagMethod: "POST",
-    diagTarget: effectiveUrl
+    diagTarget: effectiveUrl,
   };
 }
 
@@ -142,7 +139,7 @@ export function resolveUpstreamEndpoint(rawUpstreamUrl: string): UpstreamEndpoin
  */
 export function resolveNormalizedUpstreamProtocol(
   diagMethod?: string | null,
-  rawUpstreamUrl?: string | null
+  rawUpstreamUrl?: string | null,
 ): "DoH" | "DoH3" | "DoT" | "DoQ" | "Classic" {
   const methodUpper = (diagMethod || "").trim().toUpperCase();
   if (methodUpper === "H3" || methodUpper === "DOH3") return "DoH3";

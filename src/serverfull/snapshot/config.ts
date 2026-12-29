@@ -3,15 +3,15 @@
  * @description Shared constants, configuration resolution, lock schema, and atomic/process helpers for Serverfull snapshots.
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
-import type { Env } from '../../types';
-import { getDefaultDbPath } from '../paths';
+import fs from "node:fs";
+import path from "node:path";
+import type { Env } from "../../types";
+import { getDefaultDbPath } from "../paths";
 
 export const SNAPSHOT_FILE_REGEX =
   /^dns-worker-snapshot-(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z-([a-f0-9]{6})\.sqlite\.zst$/;
 
-export const LOCK_FILENAME = '.snapshot-active.json';
+export const LOCK_FILENAME = ".snapshot-active.json";
 
 export const ORPHAN_TMP_AGE_MS = 10 * 60 * 1000;
 
@@ -20,7 +20,7 @@ export interface SnapshotLockState {
   pid: number;
   workerPid?: number;
   startedAt: number;
-  stage: 'vacuumming' | 'compressing' | 'cancelling';
+  stage: "vacuumming" | "compressing" | "cancelling";
   progress: number;
   cancelRequested: boolean;
 }
@@ -38,7 +38,7 @@ export interface ResolvedSnapshotConfig {
  */
 export function writeJsonAtomic(filePath: string, data: unknown): void {
   const tmpPath = `${filePath}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmpPath, JSON.stringify(data), 'utf-8');
+  fs.writeFileSync(tmpPath, JSON.stringify(data), "utf-8");
   fs.renameSync(tmpPath, filePath);
 }
 
@@ -47,16 +47,21 @@ export function writeJsonAtomic(filePath: string, data: unknown): void {
  * from Serverfull environment configuration.
  */
 export function resolveSnapshotConfig(env: Partial<Env>): ResolvedSnapshotConfig {
-  const rawDbPath = (env.SERVERFULL_DB_PATH || process.env.SERVERFULL_DB_PATH || process.env.DB_PATH || getDefaultDbPath()).trim();
+  const rawDbPath = (
+    env.SERVERFULL_DB_PATH ||
+    process.env.SERVERFULL_DB_PATH ||
+    process.env.DB_PATH ||
+    getDefaultDbPath()
+  ).trim();
   const dbPath = path.resolve(rawDbPath);
   const dbDir = path.dirname(dbPath);
 
-  const rawSnapshotDir = (env.SERVERFULL_SNAPSHOT_DIR ?? process.env.SERVERFULL_SNAPSHOT_DIR ?? '').toString().trim();
+  const rawSnapshotDir = (env.SERVERFULL_SNAPSHOT_DIR ?? process.env.SERVERFULL_SNAPSHOT_DIR ?? "").toString().trim();
   const snapshotDir = rawSnapshotDir ? path.resolve(rawSnapshotDir) : dbDir;
 
   const rawRetention = env.SERVERFULL_SNAPSHOT_RETENTION_DAYS ?? process.env.SERVERFULL_SNAPSHOT_RETENTION_DAYS;
   let retentionDays = 7;
-  if (rawRetention !== undefined && rawRetention !== null && String(rawRetention).trim() !== '') {
+  if (rawRetention !== undefined && rawRetention !== null && String(rawRetention).trim() !== "") {
     const parsed = Number(rawRetention);
     if (Number.isFinite(parsed) && parsed >= 0) {
       retentionDays = Math.floor(parsed);
@@ -65,7 +70,7 @@ export function resolveSnapshotConfig(env: Partial<Env>): ResolvedSnapshotConfig
 
   const rawMaxCount = env.SERVERFULL_SNAPSHOT_MAX_COUNT ?? process.env.SERVERFULL_SNAPSHOT_MAX_COUNT;
   let maxCount = 3;
-  if (rawMaxCount !== undefined && rawMaxCount !== null && String(rawMaxCount).trim() !== '') {
+  if (rawMaxCount !== undefined && rawMaxCount !== null && String(rawMaxCount).trim() !== "") {
     const parsed = Number(rawMaxCount);
     if (Number.isFinite(parsed) && parsed >= 1) {
       maxCount = Math.floor(parsed);
@@ -103,7 +108,7 @@ export function isProcessAlive(pid: number): boolean {
     return true;
   } catch (err: unknown) {
     const code = (err as { code?: string })?.code;
-    return code === 'EPERM';
+    return code === "EPERM";
   }
 }
 
@@ -114,14 +119,7 @@ export function parseSnapshotTimestamp(filename: string, fallbackSec: number): n
   const match = SNAPSHOT_FILE_REGEX.exec(filename);
   if (!match) return fallbackSec;
   const [, yr, mo, dy, hr, mi, sc] = match;
-  const utcMs = Date.UTC(
-    Number(yr),
-    Number(mo) - 1,
-    Number(dy),
-    Number(hr),
-    Number(mi),
-    Number(sc)
-  );
+  const utcMs = Date.UTC(Number(yr), Number(mo) - 1, Number(dy), Number(hr), Number(mi), Number(sc));
   return Number.isFinite(utcMs) ? Math.floor(utcMs / 1000) : fallbackSec;
 }
 
@@ -130,7 +128,7 @@ export function parseSnapshotTimestamp(filename: string, fallbackSec: number): n
  */
 export function formatSnapshotTimestampUtc(unixSec: number): string {
   const d = new Date(unixSec * 1000);
-  const pad = (n: number): string => String(n).padStart(2, '0');
+  const pad = (n: number): string => String(n).padStart(2, "0");
   return (
     `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}` +
     `T${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}Z`

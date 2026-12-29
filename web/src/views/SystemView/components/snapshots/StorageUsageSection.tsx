@@ -48,9 +48,7 @@ export const StorageUsageSection: React.FC<StorageUsageSectionProps> = ({ storag
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <HardDrive size={16} className="text-blue-500 shrink-0" />
-          <span className="text-sm font-semibold">
-            {t("account.storageUsageTitle", "存储空间占用 (Serverfull)")}
-          </span>
+          <span className="text-sm font-semibold">{t("account.storageUsageTitle", "存储空间占用 (Serverfull)")}</span>
         </div>
         <div className="text-xs font-mono text-gray-500 dark:text-gray-400 truncate max-w-full" title={storage.dbPath}>
           {storage.dbPath}
@@ -136,7 +134,7 @@ export const StorageUsageSection: React.FC<StorageUsageSectionProps> = ({ storag
                 title={`${t("account.storageDbMain", "主库文件")}: ${formatBytes(storage.dbMainBytes)}`}
               />
             )}
-            {(storage.dbWalBytes + storage.dbShmBytes) > 0 && (
+            {storage.dbWalBytes + storage.dbShmBytes > 0 && (
               <div
                 className="h-full bg-sky-400 transition-all duration-300"
                 style={{ width: `${dbWalRelPct}%`, minWidth: "3px" }}
@@ -154,9 +152,11 @@ export const StorageUsageSection: React.FC<StorageUsageSectionProps> = ({ storag
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-xs bg-blue-500 shrink-0" />
-              <span>{t("account.storageDbMain", "主库文件")}: {formatBytes(storage.dbMainBytes)}</span>
+              <span>
+                {t("account.storageDbMain", "主库文件")}: {formatBytes(storage.dbMainBytes)}
+              </span>
             </span>
-            {(storage.dbWalBytes + storage.dbShmBytes) > 0 && (
+            {storage.dbWalBytes + storage.dbShmBytes > 0 && (
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-xs bg-sky-400 shrink-0" />
                 <span>WAL/SHM: {formatBytes(storage.dbWalBytes + storage.dbShmBytes)}</span>
@@ -164,7 +164,9 @@ export const StorageUsageSection: React.FC<StorageUsageSectionProps> = ({ storag
             )}
             <span className="inline-flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-xs bg-violet-500 shrink-0" />
-              <span>{t("account.storageSnapshotsSize", "快照占用")}: {formatBytes(snapTotal)}</span>
+              <span>
+                {t("account.storageSnapshotsSize", "快照占用")}: {formatBytes(snapTotal)}
+              </span>
             </span>
           </div>
         </div>

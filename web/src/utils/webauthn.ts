@@ -39,10 +39,7 @@ export function bufferToBase64Url(buffer: ArrayBuffer | Uint8Array): string {
   for (let i = 0; i < bytes.length; i++) {
     binary += String.fromCharCode(bytes[i]);
   }
-  return btoa(binary)
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
 /**
@@ -59,20 +56,20 @@ export async function startPasskeyRegistration(options: any): Promise<any> {
     challenge: base64UrlToBuffer(options.challenge),
     user: {
       ...options.user,
-      id: base64UrlToBuffer(options.user.id)
+      id: base64UrlToBuffer(options.user.id),
     },
     excludeCredentials: (options.excludeCredentials || []).map((cred: any) => ({
       ...cred,
-      id: base64UrlToBuffer(cred.id)
+      id: base64UrlToBuffer(cred.id),
     })),
     extensions: {
       ...options.extensions,
-      prf: {}
-    } as any
+      prf: {},
+    } as any,
   };
 
   const credential = (await navigator.credentials.create({
-    publicKey
+    publicKey,
   })) as PublicKeyCredential;
 
   if (!credential) {
@@ -81,7 +78,9 @@ export async function startPasskeyRegistration(options: any): Promise<any> {
 
   const response = credential.response as AuthenticatorAttestationResponse;
   const transports = response.getTransports ? response.getTransports() : [];
-  const clientExtensionResults = credential.getClientExtensionResults ? credential.getClientExtensionResults() : undefined;
+  const clientExtensionResults = credential.getClientExtensionResults
+    ? credential.getClientExtensionResults()
+    : undefined;
 
   return {
     id: credential.id,
@@ -89,9 +88,9 @@ export async function startPasskeyRegistration(options: any): Promise<any> {
     response: {
       clientDataJSON: bufferToBase64Url(response.clientDataJSON),
       attestationObject: bufferToBase64Url(response.attestationObject),
-      transports
+      transports,
     },
-    clientExtensionResults
+    clientExtensionResults,
   };
 }
 
@@ -109,13 +108,13 @@ export async function startPasskeyAuthentication(options: any): Promise<any> {
     challenge: base64UrlToBuffer(options.challenge),
     allowCredentials: (options.allowCredentials || []).map((cred: any) => ({
       ...cred,
-      id: base64UrlToBuffer(cred.id)
+      id: base64UrlToBuffer(cred.id),
     })),
-    extensions: options.extensions
+    extensions: options.extensions,
   };
 
   const credential = (await navigator.credentials.get({
-    publicKey
+    publicKey,
   })) as PublicKeyCredential;
 
   if (!credential) {
@@ -123,7 +122,9 @@ export async function startPasskeyAuthentication(options: any): Promise<any> {
   }
 
   const response = credential.response as AuthenticatorAssertionResponse;
-  const clientExtensionResults = credential.getClientExtensionResults ? credential.getClientExtensionResults() : undefined;
+  const clientExtensionResults = credential.getClientExtensionResults
+    ? credential.getClientExtensionResults()
+    : undefined;
 
   return {
     id: credential.id,
@@ -132,8 +133,8 @@ export async function startPasskeyAuthentication(options: any): Promise<any> {
       clientDataJSON: bufferToBase64Url(response.clientDataJSON),
       authenticatorData: bufferToBase64Url(response.authenticatorData),
       signature: bufferToBase64Url(response.signature),
-      userHandle: response.userHandle ? bufferToBase64Url(response.userHandle) : null
+      userHandle: response.userHandle ? bufferToBase64Url(response.userHandle) : null,
     },
-    clientExtensionResults
+    clientExtensionResults,
   };
 }

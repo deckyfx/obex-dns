@@ -16,9 +16,8 @@ async function runTestSuite(): Promise<void> {
   // Header: ID=0x1234, Flags=0x0100 (standard query, RD=1), QDCOUNT=1, ANCOUNT=0, NSCOUNT=0, ARCOUNT=0
   // Question: example.com (7example3com0), Type=1 (A), Class=1 (IN)
   const sampleQueryRaw = new Uint8Array([
-    0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x07, 0x65, 0x78, 0x61, 0x6d, 0x70, 0x6c, 0x65, 0x03, 0x63, 0x6f, 0x6d, 0x00,
-    0x00, 0x01, 0x00, 0x01
+    0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, 0x65, 0x78, 0x61, 0x6d, 0x70, 0x6c,
+    0x65, 0x03, 0x63, 0x6f, 0x6d, 0x00, 0x00, 0x01, 0x00, 0x01,
   ]);
 
   // Test Case 1: HTTPS (DoH) Upstream URL
@@ -51,7 +50,9 @@ async function runTestSuite(): Promise<void> {
   const controlDUncensoredEndpoint = resolveUpstreamEndpoint(controlDUncensoredDot);
   assert.strictEqual(controlDUncensoredEndpoint.diagMethod, "DoT");
   assert.strictEqual(controlDUncensoredEndpoint.diagTarget, "tls://uncensored.freedns.controld.com:853");
-  console.log(`    ✓ Resolved ControlD DoT endpoints: ${controlDFreeEndpoint.diagTarget}, ${controlDUncensoredEndpoint.diagTarget}`);
+  console.log(
+    `    ✓ Resolved ControlD DoT endpoints: ${controlDFreeEndpoint.diagTarget}, ${controlDUncensoredEndpoint.diagTarget}`,
+  );
 
   // Test Case 3: TLS (DoT) Upstream URL with dot://
   console.log("\n[3] Testing TLS (DoT) upstream endpoint resolution (dot://)...");
@@ -106,7 +107,9 @@ async function runTestSuite(): Promise<void> {
     const resControlD = await fetchFromUpstream(controlDFreeEndpoint, sampleQueryRaw);
     assert.ok(resControlD.answer.length > 0, "ControlD DoT must return wire answer");
     assert.strictEqual(resControlD.diagMethod, "DoT");
-    console.log(`    ✓ ControlD DoT query succeeded (${resControlD.latency} ms, answer: ${resControlD.answer.length} bytes)`);
+    console.log(
+      `    ✓ ControlD DoT query succeeded (${resControlD.latency} ms, answer: ${resControlD.answer.length} bytes)`,
+    );
   } catch (err: any) {
     console.warn(`    ⚠ Live network test skipped or failed (network dependency):`, err.message);
   }

@@ -34,16 +34,11 @@ export class SyncLogFetcher {
    * @param signal - Optional cancellation signal.
    * @returns Total number of expected logs on the server.
    */
-  async fetchExpectedCount(
-    profileId: string,
-    since: number,
-    until: number,
-    signal?: AbortSignal
-  ): Promise<number> {
+  async fetchExpectedCount(profileId: string, since: number, until: number, signal?: AbortSignal): Promise<number> {
     try {
       const summaryRes = await profileFetch(
         `/api/profiles/${profileId}/analytics/summary?start=${since}&end=${until}&exact=true`,
-        { signal }
+        { signal },
       );
       if (summaryRes.ok) {
         const summaryData: { count: number }[] = await summaryRes.json();
@@ -66,11 +61,7 @@ export class SyncLogFetcher {
    * @param signal - Optional AbortSignal.
    * @returns Object containing decrypted logs, count of newly inserted rows, and the oldest timestamp in batch.
    */
-  async fetchAndIngestBatch(
-    profileId: string,
-    url: string,
-    signal?: AbortSignal
-  ): Promise<BatchFetchResult> {
+  async fetchAndIngestBatch(profileId: string, url: string, signal?: AbortSignal): Promise<BatchFetchResult> {
     await this.bridge.init();
     if (signal?.aborted) {
       return { logs: [], inserted: 0 };
@@ -97,7 +88,7 @@ export class SyncLogFetcher {
     const { inserted } = await this.bridge.sendRequest<{ inserted: number }>("SYNC_BATCH", {
       profileId,
       logs: rawLogs,
-      decryptedLogs: logs
+      decryptedLogs: logs,
     });
 
     const oldestTimestamp = Number(logs[logs.length - 1].timestamp);
@@ -105,7 +96,7 @@ export class SyncLogFetcher {
     return {
       logs,
       inserted,
-      oldestTimestamp: isNaN(oldestTimestamp) ? undefined : oldestTimestamp
+      oldestTimestamp: isNaN(oldestTimestamp) ? undefined : oldestTimestamp,
     };
   }
 
@@ -125,7 +116,7 @@ export class SyncLogFetcher {
     before: number,
     since: number,
     limit: number = 50,
-    signal?: AbortSignal
+    signal?: AbortSignal,
   ): Promise<LogEntry[]> {
     await this.bridge.init();
     if (signal?.aborted || before <= since) return [];
@@ -141,7 +132,7 @@ export class SyncLogFetcher {
     await this.bridge.sendRequest<{ inserted: number }>("SYNC_BATCH", {
       profileId,
       logs: rawLogs,
-      decryptedLogs: logs
+      decryptedLogs: logs,
     });
     return logs;
   }
@@ -154,17 +145,13 @@ export class SyncLogFetcher {
    * @param decryptedLogs - Optional paired decrypted entries for volatile RAM L0 cache.
    * @returns Number of inserted rows.
    */
-  async batchInsertLogs(
-    profileId: string,
-    logs: LogEntry[],
-    decryptedLogs?: LogEntry[]
-  ): Promise<number> {
+  async batchInsertLogs(profileId: string, logs: LogEntry[], decryptedLogs?: LogEntry[]): Promise<number> {
     if (!logs || logs.length === 0) return 0;
     await this.bridge.init();
     const res = await this.bridge.sendRequest<{ inserted: number }>("SYNC_BATCH", {
       profileId,
       logs,
-      ...(decryptedLogs ? { decryptedLogs } : {})
+      ...(decryptedLogs ? { decryptedLogs } : {}),
     });
     return res?.inserted || 0;
   }

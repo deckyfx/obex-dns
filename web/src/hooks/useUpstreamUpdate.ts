@@ -58,11 +58,7 @@ function getInitialCache(): {
     const cachedStr = localStorage.getItem(CACHE_KEY);
     if (cachedStr) {
       const cached = JSON.parse(cachedStr);
-      if (
-        cached &&
-        typeof cached.checkedAt === "number" &&
-        Date.now() - cached.checkedAt < CACHE_TTL_MS
-      ) {
+      if (cached && typeof cached.checkedAt === "number" && Date.now() - cached.checkedAt < CACHE_TTL_MS) {
         return {
           hasUpdate: typeof cached.hasUpdate === "boolean" ? cached.hasUpdate : false,
           latestTag: typeof cached.latestTag === "string" ? cached.latestTag : null,
@@ -83,18 +79,10 @@ function getInitialCache(): {
  * @returns An object containing `hasUpdate`, `latestTag`, and `appVersion`.
  */
 export function useUpstreamUpdate(): UpstreamUpdateResult {
-  const currentTag =
-    typeof __APP_GIT_TAG__ !== "undefined" && __APP_GIT_TAG__
-      ? __APP_GIT_TAG__
-      : "v0.0.0";
-  const currentCommit =
-    typeof __APP_GIT_COMMIT__ !== "undefined" && __APP_GIT_COMMIT__
-      ? __APP_GIT_COMMIT__
-      : "dev";
+  const currentTag = typeof __APP_GIT_TAG__ !== "undefined" && __APP_GIT_TAG__ ? __APP_GIT_TAG__ : "v0.0.0";
+  const currentCommit = typeof __APP_GIT_COMMIT__ !== "undefined" && __APP_GIT_COMMIT__ ? __APP_GIT_COMMIT__ : "dev";
   const appVersion =
-    typeof __APP_VERSION__ !== "undefined" && __APP_VERSION__
-      ? __APP_VERSION__
-      : `${currentTag}-${currentCommit}`;
+    typeof __APP_VERSION__ !== "undefined" && __APP_VERSION__ ? __APP_VERSION__ : `${currentTag}-${currentCommit}`;
 
   const [initialCache] = useState(getInitialCache);
   const [hasUpdate, setHasUpdate] = useState<boolean>(initialCache.hasUpdate);
@@ -115,13 +103,10 @@ export function useUpstreamUpdate(): UpstreamUpdateResult {
         let isNewer = false;
 
         // Strictly check GitHub releases tag_name
-        const releaseRes = await fetch(
-          "https://api.github.com/repos/Oppidi/DNS-Worker/releases/latest",
-          {
-            signal: controller.signal,
-            headers: { Accept: "application/vnd.github.v3+json" },
-          },
-        );
+        const releaseRes = await fetch("https://api.github.com/repos/Oppidi/DNS-Worker/releases/latest", {
+          signal: controller.signal,
+          headers: { Accept: "application/vnd.github.v3+json" },
+        });
 
         if (releaseRes.ok) {
           const data = (await releaseRes.json()) as { tag_name?: string };
@@ -133,13 +118,10 @@ export function useUpstreamUpdate(): UpstreamUpdateResult {
           }
         } else if (releaseRes.status === 404) {
           // If latest release is 404 (e.g. only pre-releases exist), check releases list
-          const releasesRes = await fetch(
-            "https://api.github.com/repos/Oppidi/DNS-Worker/releases?per_page=1",
-            {
-              signal: controller.signal,
-              headers: { Accept: "application/vnd.github.v3+json" },
-            },
-          );
+          const releasesRes = await fetch("https://api.github.com/repos/Oppidi/DNS-Worker/releases?per_page=1", {
+            signal: controller.signal,
+            headers: { Accept: "application/vnd.github.v3+json" },
+          });
           if (releasesRes.ok) {
             const releases = (await releasesRes.json()) as Array<{ tag_name?: string }>;
             if (Array.isArray(releases) && releases.length > 0 && typeof releases[0]?.tag_name === "string") {

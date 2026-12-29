@@ -135,7 +135,7 @@ export const ListDetailsDialog: React.FC<ListDetailsDialogProps> = ({
           <Callout intent={Intent.PRIMARY} icon="info-sign" className="text-xs">
             {t(
               "filtering.systemListNotice",
-              "此列表由系统下发并应用于所有配置。可在当前配置中停用，但不可在配置中删除。"
+              "此列表由系统下发并应用于所有配置。可在当前配置中停用，但不可在配置中删除。",
             )}
           </Callout>
         )}
@@ -144,7 +144,7 @@ export const ListDetailsDialog: React.FC<ListDetailsDialogProps> = ({
           <Callout intent={Intent.SUCCESS} icon="info-sign" className="text-xs">
             {t(
               "filtering.userListNotice",
-              "此列表为账号级规则并应用于所有配置。可在当前配置中停用；如需删除，请前往「账号」管理页面。"
+              "此列表为账号级规则并应用于所有配置。可在当前配置中停用；如需删除，请前往「账号」管理页面。",
             )}
           </Callout>
         )}
@@ -155,7 +155,7 @@ export const ListDetailsDialog: React.FC<ListDetailsDialogProps> = ({
             <div className="text-xs opacity-60">
               {t(
                 "filtering.listEnabledHint",
-                "Disable to stop filtering with this list without deleting it. Its subscription and sync history are kept."
+                "Disable to stop filtering with this list without deleting it. Its subscription and sync history are kept.",
               )}
             </div>
           </div>
@@ -180,9 +180,7 @@ export const ListDetailsDialog: React.FC<ListDetailsDialogProps> = ({
         <div className="flex justify-between items-center gap-3">
           <span className="text-xs opacity-50 truncate min-w-0">
             {t("filtering.tableLastSync")}:{" "}
-            {selectedList?.last_synced_at
-              ? formatDateTime(new Date(selectedList.last_synced_at * 1000))
-              : "-"}
+            {selectedList?.last_synced_at ? formatDateTime(new Date(selectedList.last_synced_at * 1000)) : "-"}
           </span>
         </div>
       </div>

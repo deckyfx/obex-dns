@@ -9,14 +9,8 @@ import type { Rule } from "../types";
  * @param includeSubdomains - Whether apex + subdomains should be matched via `||`
  * @returns AdGuard domain matcher string, or empty string if invalid
  */
-export function formatRuleDomainMatcher(
-  pattern: string,
-  includeSubdomains?: boolean | number
-): string {
-  let normalized = pattern
-    .trim()
-    .toLowerCase()
-    .replace(/^@@/, "");
+export function formatRuleDomainMatcher(pattern: string, includeSubdomains?: boolean | number): string {
+  let normalized = pattern.trim().toLowerCase().replace(/^@@/, "");
 
   let matchesSubdomains = Boolean(includeSubdomains);
 
@@ -32,9 +26,7 @@ export function formatRuleDomainMatcher(
     normalized = normalized.slice(2);
   }
 
-  const cleaned = normalized
-    .replace(/\^$/, "")
-    .replace(/^\.+|\.+$/g, "");
+  const cleaned = normalized.replace(/\^$/, "").replace(/^\.+|\.+$/g, "");
 
   if (!cleaned) {
     return "";
@@ -165,11 +157,7 @@ export function exportRulesToAdGuardList(rules: Rule[], profileName?: string): s
  * @param profileName - Optional profile name for the header metadata
  * @returns Number of serialized rule lines written (0 if nothing could be formatted)
  */
-export function downloadAdGuardRulesList(
-  rules: Rule[],
-  filename: string,
-  profileName?: string
-): number {
+export function downloadAdGuardRulesList(rules: Rule[], filename: string, profileName?: string): number {
   const ruleLines = collectAdGuardRuleLines(rules);
   if (ruleLines.length === 0) {
     return 0;

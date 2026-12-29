@@ -1,10 +1,5 @@
 import assert from "node:assert";
-import {
-  parseAdGuardLine,
-  extractApexDomain,
-  wildcardToRegex,
-  AdGuardRuleKind
-} from "../src/lib/adguard";
+import { parseAdGuardLine, extractApexDomain, wildcardToRegex, AdGuardRuleKind } from "../src/lib/adguard";
 
 function runAdGuardParserTests(): void {
   console.log(">>> [TEST] Starting AdGuard Rule Parser & Classifier Unit Tests...");

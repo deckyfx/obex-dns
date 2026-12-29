@@ -3,11 +3,11 @@
  * @description Persistent JWT Secret generation and lookup for Serverfull mode.
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
-import crypto from 'node:crypto';
-import { getDefaultDataDir } from './paths';
-import { isUsableJwtSecret } from '../lib/jwt';
+import fs from "node:fs";
+import path from "node:path";
+import crypto from "node:crypto";
+import { getDefaultDataDir } from "./paths";
+import { isUsableJwtSecret } from "../lib/jwt";
 
 /**
  * Resolves or initializes a stable, persistent JWT secret.
@@ -21,10 +21,10 @@ export function getOrInitPersistentJwtSecret(dataDir: string = getDefaultDataDir
     return process.env.JWT_SECRET!.trim();
   }
 
-  const secretFile = path.join(dataDir, '.jwt_secret');
+  const secretFile = path.join(dataDir, ".jwt_secret");
   try {
     if (fs.existsSync(secretFile)) {
-      const existing = fs.readFileSync(secretFile, 'utf-8').trim();
+      const existing = fs.readFileSync(secretFile, "utf-8").trim();
       if (existing.length >= 16) {
         return existing;
       }
@@ -32,12 +32,12 @@ export function getOrInitPersistentJwtSecret(dataDir: string = getDefaultDataDir
   } catch {}
 
   // Generate 256-bit secure random secret (64 hex characters)
-  const newSecret = Buffer.from(crypto.randomBytes(32)).toString('hex');
+  const newSecret = Buffer.from(crypto.randomBytes(32)).toString("hex");
   try {
     if (!fs.existsSync(dataDir)) {
       fs.mkdirSync(dataDir, { recursive: true });
     }
-    fs.writeFileSync(secretFile, newSecret, { encoding: 'utf-8', mode: 0o600 });
+    fs.writeFileSync(secretFile, newSecret, { encoding: "utf-8", mode: 0o600 });
   } catch {}
   return newSecret;
 }

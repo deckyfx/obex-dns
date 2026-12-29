@@ -7,18 +7,12 @@ import { ProfileRouteSkeleton } from "../components/skeletons";
 const FilteringView = lazyWithPreload(() =>
   import("../views/FilteringView").then((m) => ({ default: m.FilteringView })),
 );
-const RulesView = lazyWithPreload(() =>
-  import("../views/RulesView").then((m) => ({ default: m.RulesView })),
-);
-const SettingsView = lazyWithPreload(() =>
-  import("../views/SettingsView").then((m) => ({ default: m.SettingsView })),
-);
+const RulesView = lazyWithPreload(() => import("../views/RulesView").then((m) => ({ default: m.RulesView })));
+const SettingsView = lazyWithPreload(() => import("../views/SettingsView").then((m) => ({ default: m.SettingsView })));
 const AnalyticsView = lazyWithPreload(() =>
   import("../views/AnalyticsView").then((m) => ({ default: m.AnalyticsView })),
 );
-const LogsView = lazyWithPreload(() =>
-  import("../views/LogsView").then((m) => ({ default: m.LogsView })),
-);
+const LogsView = lazyWithPreload(() => import("../views/LogsView").then((m) => ({ default: m.LogsView })));
 
 export const preloadMainViews = () => {
   AnalyticsView.preload();
@@ -57,15 +51,7 @@ export const ProfileRoutes = ({
           path="filter"
           element={<FilteringView profileId={id} toasterRef={toasterRef} onQuickAction={handleQuickAction} />}
         />
-        <Route
-          path="rules"
-          element={
-            <RulesView
-              profileId={id}
-              toasterRef={toasterRef}
-            />
-          }
-        />
+        <Route path="rules" element={<RulesView profileId={id} toasterRef={toasterRef} />} />
         <Route
           path="settings"
           element={
@@ -77,15 +63,10 @@ export const ProfileRoutes = ({
             />
           }
         />
-        <Route
-          path="stats"
-          element={<AnalyticsView profileId={id} toasterRef={toasterRef} />}
-        />
+        <Route path="stats" element={<AnalyticsView profileId={id} toasterRef={toasterRef} />} />
         <Route
           path="logs"
-          element={
-            <LogsView profileId={id} onQuickAction={handleQuickAction} toasterRef={toasterRef} />
-          }
+          element={<LogsView profileId={id} onQuickAction={handleQuickAction} toasterRef={toasterRef} />}
         />
         <Route path="*" element={<NotFoundView />} />
       </Routes>

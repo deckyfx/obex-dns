@@ -9,7 +9,7 @@ import type { ProfileSettings } from "../../types";
  */
 export function resolveTtlOverride(
   settings: ProfileSettings,
-  action: "PASS" | "REDIRECT" | "BLOCK"
+  action: "PASS" | "REDIRECT" | "BLOCK",
 ): number | undefined {
   const rule =
     action === "PASS"
@@ -38,7 +38,7 @@ export class UpstreamHttpError extends Error {
     public readonly status: number,
     public readonly statusText: string,
     public readonly responseBodySnippet: string,
-    public readonly cfRay?: string
+    public readonly cfRay?: string,
   ) {
     super(`Upstream HTTP ${status}${statusText ? ` ${statusText}` : ""}`);
     this.name = "UpstreamHttpError";

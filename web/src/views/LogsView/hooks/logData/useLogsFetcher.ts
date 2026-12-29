@@ -44,7 +44,7 @@ export interface UseLogsFetcherReturn {
     currentRange: TimeRange,
     isInitial?: boolean,
     isAutoRefresh?: boolean,
-    forceSync?: boolean
+    forceSync?: boolean,
   ) => Promise<void>;
   reloadLocalLogs: (currentRange: TimeRange) => Promise<void>;
   isFetchingRef: React.MutableRefObject<boolean>;
@@ -60,7 +60,7 @@ export function useLogsFetcher({
   destCountryFilter,
   ispFilter,
   searchQuery,
-  realtimeRefresh
+  realtimeRefresh,
 }: UseLogsFetcherParams): UseLogsFetcherReturn {
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -96,7 +96,7 @@ export function useLogsFetcher({
       currentRange: TimeRange,
       isInitial: boolean = true,
       isAutoRefresh: boolean = false,
-      forceSync: boolean = false
+      forceSync: boolean = false,
     ): Promise<void> => {
       if (abortControllerRef.current) {
         abortControllerRef.current.abort();
@@ -121,7 +121,7 @@ export function useLogsFetcher({
           ispFilter,
           since,
           until,
-          limit
+          limit,
         };
 
         // ── Step 1: Attempt Local-First SQLite execution ──
@@ -162,29 +162,24 @@ export function useLogsFetcher({
               // Silently ignore network failures; local cached stats remain visible
             });
 
-          const localResult = await queryInitialLocalLogs(
-            queryParams,
-            controller.signal,
-            forceSync,
-            (immediate) => {
-              usedLocalDb = true;
-              if (isAutoRefresh) {
-                const oldLatest = logsRef.current.length > 0 ? logsRef.current[0].timestamp : null;
-                setPrevLatestTimestamp(oldLatest);
-              } else {
-                setPrevLatestTimestamp(null);
-              }
-              setLogs(immediate.rows);
-              setHasMore(realtimeRefresh ? false : immediate.hasMore);
-              if (realtimeRefresh && immediate.rows.length > 0) {
-                logsWs.updateCursor(immediate.rows[0].timestamp, immediate.rows[0].id);
-              }
-              if (immediate.stats && !serverSummaryResolved) {
-                setStats(immediate.stats);
-              }
-              setLoading(false);
+          const localResult = await queryInitialLocalLogs(queryParams, controller.signal, forceSync, (immediate) => {
+            usedLocalDb = true;
+            if (isAutoRefresh) {
+              const oldLatest = logsRef.current.length > 0 ? logsRef.current[0].timestamp : null;
+              setPrevLatestTimestamp(oldLatest);
+            } else {
+              setPrevLatestTimestamp(null);
             }
-          );
+            setLogs(immediate.rows);
+            setHasMore(realtimeRefresh ? false : immediate.hasMore);
+            if (realtimeRefresh && immediate.rows.length > 0) {
+              logsWs.updateCursor(immediate.rows[0].timestamp, immediate.rows[0].id);
+            }
+            if (immediate.stats && !serverSummaryResolved) {
+              setStats(immediate.stats);
+            }
+            setLoading(false);
+          });
 
           if (controller.signal.aborted) return;
 
@@ -207,9 +202,7 @@ export function useLogsFetcher({
           }
         } else {
           // ── Pagination (Load More) ──
-          const before = logsRef.current.length > 0
-            ? logsRef.current[logsRef.current.length - 1].timestamp
-            : undefined;
+          const before = logsRef.current.length > 0 ? logsRef.current[logsRef.current.length - 1].timestamp : undefined;
 
           if (before !== undefined) {
             const paginationResult = await queryMoreLocalLogs(queryParams, before, controller.signal);
@@ -238,9 +231,8 @@ export function useLogsFetcher({
         }
 
         // ── Step 2: Fallback to Server Fetch ──
-        const lastTimestamp = !isInitial && logsRef.current.length > 0
-          ? logsRef.current[logsRef.current.length - 1].timestamp
-          : undefined;
+        const lastTimestamp =
+          !isInitial && logsRef.current.length > 0 ? logsRef.current[logsRef.current.length - 1].timestamp : undefined;
 
         const serverResult = await fetchServerLogs({
           profileId,
@@ -257,7 +249,7 @@ export function useLogsFetcher({
           searchQuery,
           lastTimestamp,
           signal: controller.signal,
-          skipStats: isInitial
+          skipStats: isInitial,
         });
 
         if (controller.signal.aborted) return;
@@ -306,8 +298,8 @@ export function useLogsFetcher({
       statusFilter,
       accessPointIdFilter,
       destCountryFilter,
-      ispFilter
-    ]
+      ispFilter,
+    ],
   );
 
   const reloadLocalLogs = useCallback(
@@ -328,7 +320,7 @@ export function useLogsFetcher({
             until,
             before: undefined,
             limit: Math.max(limit, logsRef.current.length),
-            offset: 0
+            offset: 0,
           });
           if (localResult.rows.length > 0) {
             setLogs(localResult.rows);
@@ -351,8 +343,8 @@ export function useLogsFetcher({
       statusFilter,
       accessPointIdFilter,
       destCountryFilter,
-      ispFilter
-    ]
+      ispFilter,
+    ],
   );
 
   return {
@@ -370,6 +362,6 @@ export function useLogsFetcher({
     fetchLogs,
     reloadLocalLogs,
     isFetchingRef,
-    logsRef
+    logsRef,
   };
 }

@@ -5,7 +5,8 @@ export class RuleModel {
   constructor(private db: D1Database) {}
 
   async getRules(profileId: string): Promise<Rule[]> {
-    const { results } = await this.db.prepare("SELECT * FROM rules WHERE profile_id = ? ORDER BY id DESC")
+    const { results } = await this.db
+      .prepare("SELECT * FROM rules WHERE profile_id = ? ORDER BY id DESC")
       .bind(profileId)
       .all<Rule>();
     return results;
@@ -16,10 +17,22 @@ export class RuleModel {
     const createdAt = rule.created_at ?? Math.floor(Date.now() / 1000);
     const includeSubdomains = rule.include_subdomains ? 1 : 0;
     const enabled = rule.enabled === false || rule.enabled === 0 ? 0 : 1;
-    const result = await this.db.prepare(
-      "INSERT INTO rules (profile_id, type, pattern, v_a, v_aaaa, v_txt, v_cname, created_at, include_subdomains, enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-    )
-      .bind(profileId, rule.type, normalizedPattern, rule.v_a || null, rule.v_aaaa || null, rule.v_txt || null, rule.v_cname || null, createdAt, includeSubdomains, enabled)
+    const result = await this.db
+      .prepare(
+        "INSERT INTO rules (profile_id, type, pattern, v_a, v_aaaa, v_txt, v_cname, created_at, include_subdomains, enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .bind(
+        profileId,
+        rule.type,
+        normalizedPattern,
+        rule.v_a || null,
+        rule.v_aaaa || null,
+        rule.v_txt || null,
+        rule.v_cname || null,
+        createdAt,
+        includeSubdomains,
+        enabled,
+      )
       .run();
     return result.success;
   }
@@ -35,25 +48,27 @@ export class RuleModel {
   async addRulesBulk(profileId: string, rules: Partial<Rule>[]): Promise<number> {
     if (!rules || rules.length === 0) return 0;
     const now = Math.floor(Date.now() / 1000);
-    const statements = rules.map(rule => {
+    const statements = rules.map((rule) => {
       const normalizedPattern = rule.pattern ? rule.pattern.trim().toLowerCase() : "";
       const createdAt = rule.created_at ?? now;
       const includeSubdomains = rule.include_subdomains ? 1 : 0;
       const enabled = rule.enabled === false || rule.enabled === 0 ? 0 : 1;
-      return this.db.prepare(
-        "INSERT INTO rules (profile_id, type, pattern, v_a, v_aaaa, v_txt, v_cname, created_at, include_subdomains, enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-      ).bind(
-        profileId,
-        rule.type,
-        normalizedPattern,
-        rule.v_a || null,
-        rule.v_aaaa || null,
-        rule.v_txt || null,
-        rule.v_cname || null,
-        createdAt,
-        includeSubdomains,
-        enabled
-      );
+      return this.db
+        .prepare(
+          "INSERT INTO rules (profile_id, type, pattern, v_a, v_aaaa, v_txt, v_cname, created_at, include_subdomains, enabled) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        )
+        .bind(
+          profileId,
+          rule.type,
+          normalizedPattern,
+          rule.v_a || null,
+          rule.v_aaaa || null,
+          rule.v_txt || null,
+          rule.v_cname || null,
+          createdAt,
+          includeSubdomains,
+          enabled,
+        );
     });
 
     let inserted = 0;
@@ -71,10 +86,22 @@ export class RuleModel {
     const normalizedPattern = rule.pattern ? rule.pattern.trim().toLowerCase() : "";
     const includeSubdomains = rule.include_subdomains ? 1 : 0;
     const enabled = rule.enabled === false || rule.enabled === 0 ? 0 : 1;
-    const result = await this.db.prepare(
-      "UPDATE rules SET type = ?, pattern = ?, v_a = ?, v_aaaa = ?, v_txt = ?, v_cname = ?, include_subdomains = ?, enabled = ? WHERE id = ? AND profile_id = ?"
-    )
-      .bind(rule.type, normalizedPattern, rule.v_a || null, rule.v_aaaa || null, rule.v_txt || null, rule.v_cname || null, includeSubdomains, enabled, id, profileId)
+    const result = await this.db
+      .prepare(
+        "UPDATE rules SET type = ?, pattern = ?, v_a = ?, v_aaaa = ?, v_txt = ?, v_cname = ?, include_subdomains = ?, enabled = ? WHERE id = ? AND profile_id = ?",
+      )
+      .bind(
+        rule.type,
+        normalizedPattern,
+        rule.v_a || null,
+        rule.v_aaaa || null,
+        rule.v_txt || null,
+        rule.v_cname || null,
+        includeSubdomains,
+        enabled,
+        id,
+        profileId,
+      )
       .run();
     return result.success;
   }
@@ -93,7 +120,7 @@ export class RuleModel {
 
     const enabledInt = enabled ? 1 : 0;
     const statements = uniqueIds.map((id) =>
-      this.db.prepare("UPDATE rules SET enabled = ? WHERE id = ? AND profile_id = ?").bind(enabledInt, id, profileId)
+      this.db.prepare("UPDATE rules SET enabled = ? WHERE id = ? AND profile_id = ?").bind(enabledInt, id, profileId),
     );
 
     let updated = 0;
@@ -110,13 +137,15 @@ export class RuleModel {
   }
 
   async getRuleByPattern(profileId: string, pattern: string): Promise<Rule | null> {
-    return await this.db.prepare("SELECT * FROM rules WHERE profile_id = ? AND LOWER(pattern) = ?")
+    return await this.db
+      .prepare("SELECT * FROM rules WHERE profile_id = ? AND LOWER(pattern) = ?")
       .bind(profileId, pattern.trim().toLowerCase())
       .first<Rule | null>();
   }
 
   async getRuleByPatternExcludeId(profileId: string, pattern: string, id: number): Promise<Rule | null> {
-    return await this.db.prepare("SELECT * FROM rules WHERE profile_id = ? AND LOWER(pattern) = ? AND id != ?")
+    return await this.db
+      .prepare("SELECT * FROM rules WHERE profile_id = ? AND LOWER(pattern) = ? AND id != ?")
       .bind(profileId, pattern.trim().toLowerCase(), id)
       .first<Rule | null>();
   }
@@ -138,7 +167,7 @@ export class RuleModel {
     if (uniqueIds.length === 0) return 0;
 
     const statements = uniqueIds.map((id) =>
-      this.db.prepare("DELETE FROM rules WHERE id = ? AND profile_id = ?").bind(id, profileId)
+      this.db.prepare("DELETE FROM rules WHERE id = ? AND profile_id = ?").bind(id, profileId),
     );
 
     let deleted = 0;

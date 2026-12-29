@@ -28,10 +28,7 @@ export class ListBloomModel {
     if (typeof urlOrId === "string") {
       return ListBloomModel.normalizeUrl(urlOrId);
     }
-    const row = await this.db
-      .prepare("SELECT url FROM lists WHERE id = ?")
-      .bind(urlOrId)
-      .first<{ url: string }>();
+    const row = await this.db.prepare("SELECT url FROM lists WHERE id = ?").bind(urlOrId).first<{ url: string }>();
     return row?.url ? ListBloomModel.normalizeUrl(row.url) : null;
   }
 
@@ -42,7 +39,7 @@ export class ListBloomModel {
     tableName: BloomChunkTable,
     urlOrId: string | number,
     bloomFilter: ArrayBuffer,
-    now: number
+    now: number,
   ): Promise<boolean> {
     const canonicalUrl = await this.resolveUrl(urlOrId);
     if (!canonicalUrl) return false;
@@ -52,30 +49,28 @@ export class ListBloomModel {
 
     // Ensure parent metadata row exists for foreign key integrity
     statements.push(
-      this.db.prepare(
-        "INSERT OR IGNORE INTO global_list_metadata (url, created_at) VALUES (?, ?)"
-      ).bind(canonicalUrl, now)
+      this.db
+        .prepare("INSERT OR IGNORE INTO global_list_metadata (url, created_at) VALUES (?, ?)")
+        .bind(canonicalUrl, now),
     );
 
     // Delete existing chunks for this global list
-    statements.push(
-      this.db.prepare(`DELETE FROM ${tableName} WHERE url = ?`).bind(canonicalUrl)
-    );
+    statements.push(this.db.prepare(`DELETE FROM ${tableName} WHERE url = ?`).bind(canonicalUrl));
 
     // Insert new chunks (1.5MB per chunk, well within the 2MB D1 statement boundary)
     let chunkIndex = 0;
     for (let offset = 0; offset < uint8Array.length; offset += BLOOM_CHUNK_SIZE) {
       const chunkData = uint8Array.slice(offset, offset + BLOOM_CHUNK_SIZE).buffer as ArrayBuffer;
       statements.push(
-        this.db.prepare(
-          `INSERT INTO ${tableName} (url, chunk_index, bloom_filter_chunk, updated_at) VALUES (?, ?, ?, ?)`
-        ).bind(canonicalUrl, chunkIndex, chunkData, now)
+        this.db
+          .prepare(`INSERT INTO ${tableName} (url, chunk_index, bloom_filter_chunk, updated_at) VALUES (?, ?, ?, ?)`)
+          .bind(canonicalUrl, chunkIndex, chunkData, now),
       );
       chunkIndex++;
     }
 
     const results = await this.db.batch(statements);
-    return results.every(r => r.success);
+    return results.every((r) => r.success);
   }
 
   /**
@@ -85,9 +80,8 @@ export class ListBloomModel {
     const canonicalUrl = await this.resolveUrl(urlOrId);
     if (!canonicalUrl) return null;
 
-    const { results } = await this.db.prepare(
-      `SELECT bloom_filter_chunk FROM ${tableName} WHERE url = ? ORDER BY chunk_index ASC`
-    )
+    const { results } = await this.db
+      .prepare(`SELECT bloom_filter_chunk FROM ${tableName} WHERE url = ? ORDER BY chunk_index ASC`)
       .bind(canonicalUrl)
       .all<{ bloom_filter_chunk: ArrayBuffer }>();
 
@@ -129,9 +123,10 @@ export class ListBloomModel {
     const canonicalUrl = await this.resolveUrl(urlOrId);
     if (!canonicalUrl) return false;
 
-    const row = await this.db.prepare(
-      "SELECT 1 AS present FROM global_list_blooms WHERE url = ? LIMIT 1"
-    ).bind(canonicalUrl).first<{ present: number }>();
+    const row = await this.db
+      .prepare("SELECT 1 AS present FROM global_list_blooms WHERE url = ? LIMIT 1")
+      .bind(canonicalUrl)
+      .first<{ present: number }>();
     return !!row;
   }
 
@@ -152,11 +147,7 @@ export class ListBloomModel {
     const canonicalUrl = await this.resolveUrl(urlOrId);
     if (!canonicalUrl) return false;
 
-    const result = await this.db.prepare(
-      "DELETE FROM global_list_blooms WHERE url = ?"
-    )
-      .bind(canonicalUrl)
-      .run();
+    const result = await this.db.prepare("DELETE FROM global_list_blooms WHERE url = ?").bind(canonicalUrl).run();
     return result.success;
   }
 
@@ -186,9 +177,8 @@ export class ListBloomModel {
   async deleteStagingListBloom(url: string): Promise<boolean> {
     const canonicalUrl = ListBloomModel.normalizeUrl(url);
     try {
-      const result = await this.db.prepare(
-        "DELETE FROM global_list_blooms_staging WHERE url = ?"
-      )
+      const result = await this.db
+        .prepare("DELETE FROM global_list_blooms_staging WHERE url = ?")
         .bind(canonicalUrl)
         .run();
       return result.success;

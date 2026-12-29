@@ -11,7 +11,7 @@ import { zeroizeBuffers } from "../memory";
  */
 export async function checkPasswordBreached(
   password: string,
-  username?: string
+  username?: string,
 ): Promise<{ breached: boolean; reason?: "breached" | "context_specific" | "repetitive" }> {
   const normalized = password.normalize("NFC");
 
@@ -47,7 +47,7 @@ export async function checkPasswordBreached(
 
     const res = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`, {
       headers: { "Add-Padding": "true" },
-      signal: AbortSignal.timeout(3000)
+      signal: AbortSignal.timeout(3000),
     });
 
     if (!res.ok) {

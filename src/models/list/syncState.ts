@@ -95,22 +95,19 @@ export class ListSyncStateModel {
   async getSyncState(url: string): Promise<GlobalListSyncStateRecord | null> {
     const canonicalUrl = normalizeListUrl(url);
     try {
-      const row = await this.db
-        .prepare("SELECT * FROM global_list_sync_state WHERE url = ?")
-        .bind(canonicalUrl)
-        .first<{
-          url: string;
-          etag: string | null;
-          last_modified: number | string | null;
-          next_byte_offset: number;
-          skip_rules: number;
-          total_bytes: number;
-          supports_range: number;
-          stats_json: string;
-          adguard_payload: string | null;
-          segment_index: number;
-          updated_at: number;
-        }>();
+      const row = await this.db.prepare("SELECT * FROM global_list_sync_state WHERE url = ?").bind(canonicalUrl).first<{
+        url: string;
+        etag: string | null;
+        last_modified: number | string | null;
+        next_byte_offset: number;
+        skip_rules: number;
+        total_bytes: number;
+        supports_range: number;
+        stats_json: string;
+        adguard_payload: string | null;
+        segment_index: number;
+        updated_at: number;
+      }>();
       if (!row) return null;
 
       return {
@@ -164,7 +161,7 @@ export class ListSyncStateModel {
            stats_json = excluded.stats_json,
            adguard_payload = excluded.adguard_payload,
            segment_index = excluded.segment_index,
-           updated_at = excluded.updated_at`
+           updated_at = excluded.updated_at`,
       )
       .bind(
         canonicalUrl,
@@ -177,7 +174,7 @@ export class ListSyncStateModel {
         statsJson,
         payloadJson,
         state.segment_index,
-        state.updated_at
+        state.updated_at,
       )
       .run();
 
@@ -194,10 +191,7 @@ export class ListSyncStateModel {
   async clearSyncState(url: string): Promise<boolean> {
     const canonicalUrl = normalizeListUrl(url);
     try {
-      const res = await this.db
-        .prepare("DELETE FROM global_list_sync_state WHERE url = ?")
-        .bind(canonicalUrl)
-        .run();
+      const res = await this.db.prepare("DELETE FROM global_list_sync_state WHERE url = ?").bind(canonicalUrl).run();
       return res.success;
     } catch {
       return false;

@@ -46,9 +46,7 @@ export const ReleaseChannelsSection: React.FC<ReleaseChannelsSectionProps> = ({
   const supportsSudoToggle = status.platform !== "win32" && status.installMethod !== "source";
   const defaultUseSudo =
     supportsSudoToggle &&
-    (status.serviceManager === "systemd" ||
-      status.installMethod === "npm-global" ||
-      status.installMethod === "npx");
+    (status.serviceManager === "systemd" || status.installMethod === "npm-global" || status.installMethod === "npx");
   const useSudo = supportsSudoToggle && (sudoOverride ?? defaultUseSudo);
   const displayCommand = activeInfo?.updateCommand
     ? useSudo
@@ -67,8 +65,7 @@ export const ReleaseChannelsSection: React.FC<ReleaseChannelsSectionProps> = ({
         </span>
         {status.checkedAt && (
           <span className="text-xs text-gray-500">
-            {t("system.runtime.lastChecked")}:{" "}
-            {formatDateTime(new Date(status.checkedAt * 1000))}
+            {t("system.runtime.lastChecked")}: {formatDateTime(new Date(status.checkedAt * 1000))}
           </span>
         )}
       </div>
@@ -132,9 +129,7 @@ export const ReleaseChannelsSection: React.FC<ReleaseChannelsSectionProps> = ({
             {isCurrentChannel ? (
               hasRemoteVersion && (
                 <Tag minimal intent={hasUpdate ? Intent.WARNING : Intent.SUCCESS}>
-                  {hasUpdate
-                    ? t("system.runtime.updateAvailable")
-                    : t("system.runtime.upToDate")}
+                  {hasUpdate ? t("system.runtime.updateAvailable") : t("system.runtime.upToDate")}
                 </Tag>
               )
             ) : (
@@ -167,11 +162,7 @@ export const ReleaseChannelsSection: React.FC<ReleaseChannelsSectionProps> = ({
               minimal
               small
               icon={
-                copiedChannel === activeChannel ? (
-                  <Check size={14} className="text-green-500" />
-                ) : (
-                  <Copy size={14} />
-                )
+                copiedChannel === activeChannel ? <Check size={14} className="text-green-500" /> : <Copy size={14} />
               }
               title={t("common.copy")}
               onClick={() => onCopyCommand(activeChannel, displayCommand)}
@@ -182,11 +173,7 @@ export const ReleaseChannelsSection: React.FC<ReleaseChannelsSectionProps> = ({
 
       <div className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
         <ShieldCheck className="w-3.5 h-3.5 shrink-0 text-emerald-500" />
-        <span>
-          {t(
-            "system.runtime.securityHint"
-          )}
-        </span>
+        <span>{t("system.runtime.securityHint")}</span>
       </div>
     </div>
   );

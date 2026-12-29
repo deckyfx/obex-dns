@@ -1,28 +1,21 @@
-import { Env } from '../types';
-import { ensureCloudflareIpRangesLoaded, isCloudflareIp } from '../utils/ech';
-import { getPresetEchFrontingDomains } from '../utils/ech/constants';
-import { fetchGeoIP } from '../utils/geoip';
-import { isPublicInternetIP } from '../utils/validator';
-import { cacheUtils } from '../utils/cache';
-import {
-  DEFAULT_SUBSTITUTE_DOMAIN,
-  getPresetUpstreams,
-  getPresetExternalFilters
-} from '../constants/presets';
-import { detectServerfullMode } from '../router/runtimeConfig';
-import { getActiveDnsConnection } from '../lib/activeDns';
+import { Env } from "../types";
+import { ensureCloudflareIpRangesLoaded, isCloudflareIp } from "../utils/ech";
+import { getPresetEchFrontingDomains } from "../utils/ech/constants";
+import { fetchGeoIP } from "../utils/geoip";
+import { isPublicInternetIP } from "../utils/validator";
+import { cacheUtils } from "../utils/cache";
+import { DEFAULT_SUBSTITUTE_DOMAIN, getPresetUpstreams, getPresetExternalFilters } from "../constants/presets";
+import { detectServerfullMode } from "../router/runtimeConfig";
+import { getActiveDnsConnection } from "../lib/activeDns";
 import {
   buildDemoClientInfoPayload,
   getDemoGeoIpPayload,
   getDemoResolvePayload,
   getDemoSubstitutePayload,
   isDemoMode,
-} from '../lib/demoConfig';
+} from "../lib/demoConfig";
 
-const DOH_RESOLVERS = [
-  'https://cloudflare-dns.com/dns-query',
-  'https://1.1.1.1/dns-query'
-] as const;
+const DOH_RESOLVERS = ["https://cloudflare-dns.com/dns-query", "https://1.1.1.1/dns-query"] as const;
 
 const cfDomainCache = new Map<string, { value: boolean; expiresAt: number }>();
 const CF_DOMAIN_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -30,19 +23,18 @@ const CF_DOMAIN_CACHE_TTL_MS = 5 * 60 * 1000;
 /**
  * Resolves A or AAAA records for a domain via upstream DNS-over-HTTPS JSON endpoints.
  */
-async function resolvePublicDnsRecords(domain: string, type: 'A' | 'AAAA'): Promise<string[]> {
-  const typeNum = type === 'A' ? 1 : 28;
+async function resolvePublicDnsRecords(domain: string, type: "A" | "AAAA"): Promise<string[]> {
+  const typeNum = type === "A" ? 1 : 28;
   for (const server of DOH_RESOLVERS) {
     try {
       const res = await fetch(`${server}?name=${encodeURIComponent(domain)}&type=${type}`, {
-        headers: { Accept: 'application/dns-json' },
-        signal: AbortSignal.timeout(3000)
+        headers: { Accept: "application/dns-json" },
+        signal: AbortSignal.timeout(3000),
       });
       if (res.ok) {
         const data = (await res.json()) as { Answer?: Array<{ type: number; data: string }> };
         if (Array.isArray(data?.Answer) && data.Answer.length > 0) {
-          const records = data.Answer
-            .filter((ans) => ans.type === typeNum && typeof ans.data === 'string')
+          const records = data.Answer.filter((ans) => ans.type === typeNum && typeof ans.data === "string")
             .map((ans) => ans.data.trim())
             .filter(Boolean);
           if (records.length > 0) {
@@ -58,10 +50,13 @@ async function resolvePublicDnsRecords(domain: string, type: 'A' | 'AAAA'): Prom
 }
 
 function isIpOrLocalHostname(hostname: string): boolean {
-  const clean = hostname.trim().toLowerCase().replace(/^\[|\]$/g, '');
-  if (!clean || clean === 'localhost' || clean.endsWith('.local')) return true;
+  const clean = hostname
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "");
+  if (!clean || clean === "localhost" || clean.endsWith(".local")) return true;
   if (/^(\d{1,3}\.){3}\d{1,3}$/.test(clean)) return true;
-  if (clean.includes(':')) return true;
+  if (clean.includes(":")) return true;
   return false;
 }
 
@@ -84,8 +79,8 @@ async function isCloudflareProxiedHost(hostname: string, env: Env): Promise<bool
   try {
     await ensureCloudflareIpRangesLoaded(env.DB);
     const [v4, v6] = await Promise.all([
-      resolvePublicDnsRecords(cleanHost, 'A'),
-      resolvePublicDnsRecords(cleanHost, 'AAAA')
+      resolvePublicDnsRecords(cleanHost, "A"),
+      resolvePublicDnsRecords(cleanHost, "AAAA"),
     ]);
     const allIps = [...v4, ...v6];
     if (allIps.length > 0) {
@@ -108,17 +103,18 @@ async function isCloudflareProxiedHost(hostname: string, env: Env): Promise<bool
  */
 export async function handleSystemRequest(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
-  const cache = typeof caches !== 'undefined' ? (caches as any).default : null;
+  const cache = typeof caches !== "undefined" ? (caches as any).default : null;
 
-  if (url.pathname === '/api/clientinfo') {
+  if (url.pathname === "/api/clientinfo") {
     const isServerfull = detectServerfullMode(env);
     const demoMode = isDemoMode(env);
     if (demoMode) {
       let connectedDemoProfileId: string | null = null;
       if (env.DB) {
         try {
-          const row = await env.DB.prepare("SELECT id FROM profiles ORDER BY created_at DESC LIMIT 1")
-            .first<{ id: string }>();
+          const row = await env.DB.prepare("SELECT id FROM profiles ORDER BY created_at DESC LIMIT 1").first<{
+            id: string;
+          }>();
           connectedDemoProfileId = row?.id || null;
         } catch {
           // Ignore optional demo lookup errors
@@ -129,9 +125,9 @@ export async function handleSystemRequest(request: Request, env: Env): Promise<R
           buildDemoClientInfoPayload(env, {
             isServerfull,
             connectedProfileId: connectedDemoProfileId,
-          })
+          }),
         ),
-        { headers: { 'Content-Type': 'application/json' } }
+        { headers: { "Content-Type": "application/json" } },
       );
     }
 
@@ -218,28 +214,31 @@ export async function handleSystemRequest(request: Request, env: Env): Promise<R
 
     const isCloudflareDomain = await isCloudflareProxiedHost(url.hostname, env);
 
-    return new Response(JSON.stringify({
-      ip: clientIp,
-      country: country || "UNKNOWN",
-      countryCode: countryCode || undefined,
-      region: region || "UNKNOWN",
-      city: city || "UNKNOWN",
-      timezone: timezone || "UNKNOWN",
-      asn: asn || 0,
-      asOrganization: asOrganization || "UNKNOWN",
-      connectedProfileId: connectedProfileId || null,
-      substituteDomain: env.SUBSTITUTE_DOMAIN || DEFAULT_SUBSTITUTE_DOMAIN,
-      dotDomain: env.SERVERFULL_DOT_DOMAIN || env.DOT_DOMAIN || null,
-      isServerfull,
-      mode: isServerfull ? 'serverfull' : 'cloudflare',
-      isCloudflareDomain
-    }), { headers: { 'Content-Type': 'application/json' } });
+    return new Response(
+      JSON.stringify({
+        ip: clientIp,
+        country: country || "UNKNOWN",
+        countryCode: countryCode || undefined,
+        region: region || "UNKNOWN",
+        city: city || "UNKNOWN",
+        timezone: timezone || "UNKNOWN",
+        asn: asn || 0,
+        asOrganization: asOrganization || "UNKNOWN",
+        connectedProfileId: connectedProfileId || null,
+        substituteDomain: env.SUBSTITUTE_DOMAIN || DEFAULT_SUBSTITUTE_DOMAIN,
+        dotDomain: env.SERVERFULL_DOT_DOMAIN || env.DOT_DOMAIN || null,
+        isServerfull,
+        mode: isServerfull ? "serverfull" : "cloudflare",
+        isCloudflareDomain,
+      }),
+      { headers: { "Content-Type": "application/json" } },
+    );
   }
 
-  if (url.pathname === '/api/substitute') {
+  if (url.pathname === "/api/substitute") {
     if (isDemoMode(env)) {
       return new Response(JSON.stringify(getDemoSubstitutePayload()), {
-        headers: { 'Content-Type': 'application/json' }
+        headers: { "Content-Type": "application/json" },
       });
     }
 
@@ -249,68 +248,74 @@ export async function handleSystemRequest(request: Request, env: Env): Promise<R
 
     try {
       const [ipv4s, ipv6s] = await Promise.all([
-        resolvePublicDnsRecords(subDomain, 'A'),
-        resolvePublicDnsRecords(subDomain, 'AAAA')
+        resolvePublicDnsRecords(subDomain, "A"),
+        resolvePublicDnsRecords(subDomain, "AAAA"),
       ]);
       substituteDomainIp = ipv4s[0] ?? null;
       substituteDomainIpv6 = ipv6s[0] ?? null;
     } catch (e) {
-      console.error('[Substitute API] Error resolving substitute domain:', e);
+      console.error("[Substitute API] Error resolving substitute domain:", e);
     }
 
-    return new Response(JSON.stringify({
-      ip: substituteDomainIp,
-      ipv6: substituteDomainIpv6
-    }), { headers: { 'Content-Type': 'application/json' } });
+    return new Response(
+      JSON.stringify({
+        ip: substituteDomainIp,
+        ipv6: substituteDomainIpv6,
+      }),
+      { headers: { "Content-Type": "application/json" } },
+    );
   }
 
-  if (url.pathname === '/api/presets/upstreams') {
+  if (url.pathname === "/api/presets/upstreams") {
     const upstreams = getPresetUpstreams(env);
-    return new Response(JSON.stringify(upstreams), { headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify(upstreams), { headers: { "Content-Type": "application/json" } });
   }
 
-  if (url.pathname === '/api/presets/filters') {
+  if (url.pathname === "/api/presets/filters") {
     const filters = getPresetExternalFilters(env);
-    return new Response(JSON.stringify(filters), { headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify(filters), { headers: { "Content-Type": "application/json" } });
   }
 
-  if (url.pathname === '/api/presets/ech-fronting-domains') {
+  if (url.pathname === "/api/presets/ech-fronting-domains") {
     const domains = getPresetEchFrontingDomains(env);
-    return new Response(JSON.stringify(domains), { headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify(domains), { headers: { "Content-Type": "application/json" } });
   }
 
-  if (url.pathname === '/api/geoip') {
-    const rawIp = url.searchParams.get('ip');
+  if (url.pathname === "/api/geoip") {
+    const rawIp = url.searchParams.get("ip");
     if (isDemoMode(env)) {
       return new Response(JSON.stringify(getDemoGeoIpPayload(rawIp || undefined)), {
-        headers: { 'Content-Type': 'application/json' }
+        headers: { "Content-Type": "application/json" },
       });
     }
     const connectingIp = (request.headers.get("CF-Connecting-IP") || "").trim();
-    const clientRateKey = `geoip:${connectingIp || 'unknown'}`;
+    const clientRateKey = `geoip:${connectingIp || "unknown"}`;
     if (cache && (await cacheUtils.isRateLimited(cache, clientRateKey, 30, 60))) {
-      return new Response(JSON.stringify({ success: false, error: 'Rate limit exceeded' }), {
+      return new Response(JSON.stringify({ success: false, error: "Rate limit exceeded" }), {
         status: 429,
-        headers: { 'Content-Type': 'application/json' }
+        headers: { "Content-Type": "application/json" },
       });
     }
     const targetIp = (rawIp || connectingIp || "").trim();
 
     // Reject non-public / private / malformed IP targets before calling external GeoIP API
     if (targetIp && !isPublicInternetIP(targetIp)) {
-      return new Response(JSON.stringify({
-        success: true,
-        ip: targetIp,
-        city: 'Local',
-        country: 'Private Network',
-        flag: { emoji: '🛜' }
-      }), { headers: { 'Content-Type': 'application/json' } });
+      return new Response(
+        JSON.stringify({
+          success: true,
+          ip: targetIp,
+          city: "Local",
+          country: "Private Network",
+          flag: { emoji: "🛜" },
+        }),
+        { headers: { "Content-Type": "application/json" } },
+      );
     }
 
     // Do not call bare ipwho.is/ in Serverfull mode without a validated public target IP (avoids leaking server egress IP)
     if (!targetIp && detectServerfullMode(env)) {
-      return new Response(JSON.stringify({ success: false, ip: 'unknown' }), {
-        headers: { 'Content-Type': 'application/json' }
+      return new Response(JSON.stringify({ success: false, ip: "unknown" }), {
+        headers: { "Content-Type": "application/json" },
       });
     }
 
@@ -318,61 +323,64 @@ export async function handleSystemRequest(request: Request, env: Env): Promise<R
       if (targetIp) {
         const geo = await fetchGeoIP(targetIp);
         if (geo) {
-          return new Response(JSON.stringify({
-            success: true,
-            ip: targetIp,
-            country: geo.country || geo.country_code,
-            country_code: geo.country_code,
-            region: geo.region || "",
-            city: geo.city || "",
-            timezone: geo.timezone ? { id: geo.timezone } : undefined,
-            connection: (geo.org || geo.isp) ? { org: geo.org || geo.isp } : undefined
-          }), { headers: { 'Content-Type': 'application/json' } });
+          return new Response(
+            JSON.stringify({
+              success: true,
+              ip: targetIp,
+              country: geo.country || geo.country_code,
+              country_code: geo.country_code,
+              region: geo.region || "",
+              city: geo.city || "",
+              timezone: geo.timezone ? { id: geo.timezone } : undefined,
+              connection: geo.org || geo.isp ? { org: geo.org || geo.isp } : undefined,
+            }),
+            { headers: { "Content-Type": "application/json" } },
+          );
         }
       }
 
-      const geoUrl = targetIp ? `https://ipwho.is/${encodeURIComponent(targetIp)}` : 'https://ipwho.is/';
+      const geoUrl = targetIp ? `https://ipwho.is/${encodeURIComponent(targetIp)}` : "https://ipwho.is/";
       const geoRes = await fetch(geoUrl, {
-        signal: AbortSignal.timeout(3500)
+        signal: AbortSignal.timeout(3500),
       });
       if (geoRes.ok) {
         const data = await geoRes.json();
         return new Response(JSON.stringify(data), {
-          headers: { 'Content-Type': 'application/json' }
+          headers: { "Content-Type": "application/json" },
         });
       }
     } catch (e) {
-      console.warn(`[System API] Failed resolving geoip for ${targetIp || 'server'}:`, e);
+      console.warn(`[System API] Failed resolving geoip for ${targetIp || "server"}:`, e);
     }
-    return new Response(JSON.stringify({ success: false, ip: targetIp || 'unknown' }), {
-      headers: { 'Content-Type': 'application/json' }
+    return new Response(JSON.stringify({ success: false, ip: targetIp || "unknown" }), {
+      headers: { "Content-Type": "application/json" },
     });
   }
 
-  if (url.pathname === '/api/resolve') {
+  if (url.pathname === "/api/resolve") {
     if (isDemoMode(env)) {
       return new Response(JSON.stringify(getDemoResolvePayload(detectServerfullMode(env))), {
-        headers: { 'Content-Type': 'application/json' }
+        headers: { "Content-Type": "application/json" },
       });
     }
 
-    const rawDomain = (url.searchParams.get('name') || url.searchParams.get('domain') || '').trim().toLowerCase();
+    const rawDomain = (url.searchParams.get("name") || url.searchParams.get("domain") || "").trim().toLowerCase();
     if (!rawDomain) {
       return new Response(JSON.stringify({ error: "Missing domain parameter" }), {
         status: 400,
-        headers: { 'Content-Type': 'application/json' }
+        headers: { "Content-Type": "application/json" },
       });
     }
 
     const connectingIp = (request.headers.get("CF-Connecting-IP") || "").trim();
-    if (cache && (await cacheUtils.isRateLimited(cache, `resolve:${connectingIp || 'unknown'}`, 30, 60))) {
+    if (cache && (await cacheUtils.isRateLimited(cache, `resolve:${connectingIp || "unknown"}`, 30, 60))) {
       return new Response(JSON.stringify({ error: "Rate limit exceeded" }), {
         status: 429,
-        headers: { 'Content-Type': 'application/json' }
+        headers: { "Content-Type": "application/json" },
       });
     }
 
-    const domain = rawDomain.replace(/\.+$/, '');
+    const domain = rawDomain.replace(/\.+$/, "");
     const isIpv4 = /^(\d{1,3}\.){3}\d{1,3}$/.test(domain);
     const isIpv6 = /^([0-9a-fA-F]{0,4}:){1,7}[0-9a-fA-F]{0,4}$/.test(domain);
     const isValidHostname =
@@ -383,7 +391,7 @@ export async function handleSystemRequest(request: Request, env: Env): Promise<R
     if (!isIpv4 && !isIpv6 && !isValidHostname) {
       return new Response(JSON.stringify({ error: "Invalid domain parameter" }), {
         status: 400,
-        headers: { 'Content-Type': 'application/json' }
+        headers: { "Content-Type": "application/json" },
       });
     }
 
@@ -392,40 +400,49 @@ export async function handleSystemRequest(request: Request, env: Env): Promise<R
     // Direct IPv4 check
     if (isIpv4) {
       const publicIp = isPublicInternetIP(domain);
-      return new Response(JSON.stringify({ ipv4: publicIp ? [domain] : [], ipv6: [], isCloudflare: publicIp && isCloudflareIp(domain) }), {
-        headers: { 'Content-Type': 'application/json' }
-      });
+      return new Response(
+        JSON.stringify({ ipv4: publicIp ? [domain] : [], ipv6: [], isCloudflare: publicIp && isCloudflareIp(domain) }),
+        {
+          headers: { "Content-Type": "application/json" },
+        },
+      );
     }
 
     // Direct IPv6 check
     if (isIpv6) {
       const publicIp = isPublicInternetIP(domain);
-      return new Response(JSON.stringify({ ipv4: [], ipv6: publicIp ? [domain] : [], isCloudflare: publicIp && isCloudflareIp(domain) }), {
-        headers: { 'Content-Type': 'application/json' }
-      });
+      return new Response(
+        JSON.stringify({ ipv4: [], ipv6: publicIp ? [domain] : [], isCloudflare: publicIp && isCloudflareIp(domain) }),
+        {
+          headers: { "Content-Type": "application/json" },
+        },
+      );
     }
 
     try {
       const [ipv4, ipv6] = await Promise.all([
-        resolvePublicDnsRecords(domain, 'A'),
-        resolvePublicDnsRecords(domain, 'AAAA')
+        resolvePublicDnsRecords(domain, "A"),
+        resolvePublicDnsRecords(domain, "AAAA"),
       ]);
       const publicV4 = ipv4.filter((ip) => isPublicInternetIP(ip));
       const publicV6 = ipv6.filter((ip) => isPublicInternetIP(ip));
       const isCloudflare = publicV4.some((ip) => isCloudflareIp(ip)) || publicV6.some((ip) => isCloudflareIp(ip));
 
-      return new Response(JSON.stringify({
-        ipv4: publicV4,
-        ipv6: publicV6,
-        isCloudflare,
-      }), {
-        headers: { 'Content-Type': 'application/json' }
-      });
+      return new Response(
+        JSON.stringify({
+          ipv4: publicV4,
+          ipv6: publicV6,
+          isCloudflare,
+        }),
+        {
+          headers: { "Content-Type": "application/json" },
+        },
+      );
     } catch (e) {
-      console.error('DNS resolve failed:', e);
-      return new Response(JSON.stringify({ ipv4: [], ipv6: [], isCloudflare: false, error: 'Internal server error' }), {
+      console.error("DNS resolve failed:", e);
+      return new Response(JSON.stringify({ ipv4: [], ipv6: [], isCloudflare: false, error: "Internal server error" }), {
         status: 500,
-        headers: { 'Content-Type': 'application/json' }
+        headers: { "Content-Type": "application/json" },
       });
     }
   }

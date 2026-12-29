@@ -4,29 +4,29 @@
  * Composes specialized modules: worker bridge, sync engine, query service, maintenance, and E2EE.
  */
 
-import type { LogEntry } from '../../views/LogsView/types';
-import type { AnalyticsData } from '../../views/AnalyticsView/types';
+import type { LogEntry } from "../../views/LogsView/types";
+import type { AnalyticsData } from "../../views/AnalyticsView/types";
 import type {
   LocalStorageInfo,
   SyncWatermark,
   LocalQueryLogsParams,
   LocalQueryResult,
   LocalAnalyticsParams,
-  LocalQueryISPsParams
-} from './types';
+  LocalQueryISPsParams,
+} from "./types";
 
-import { LocalDbWorkerBridge } from './workerBridge';
-import { LocalDbSyncEngine } from './syncEngine';
-import { LocalDbQueryService } from './queryService';
-import { LocalDbMaintenanceService } from './maintenanceService';
-import { LocalDbE2eeService } from './e2eeService';
+import { LocalDbWorkerBridge } from "./workerBridge";
+import { LocalDbSyncEngine } from "./syncEngine";
+import { LocalDbQueryService } from "./queryService";
+import { LocalDbMaintenanceService } from "./maintenanceService";
+import { LocalDbE2eeService } from "./e2eeService";
 
-export * from './types';
-export { LocalDbWorkerBridge } from './workerBridge';
-export { LocalDbSyncEngine } from './syncEngine';
-export { LocalDbQueryService } from './queryService';
-export { LocalDbMaintenanceService } from './maintenanceService';
-export { LocalDbE2eeService } from './e2eeService';
+export * from "./types";
+export { LocalDbWorkerBridge } from "./workerBridge";
+export { LocalDbSyncEngine } from "./syncEngine";
+export { LocalDbQueryService } from "./queryService";
+export { LocalDbMaintenanceService } from "./maintenanceService";
+export { LocalDbE2eeService } from "./e2eeService";
 
 /**
  * Unified LocalDbService coordinating modular SQLite WASM capabilities.
@@ -79,7 +79,7 @@ export class LocalDbService {
     onProgress?: (syncedCount: number, total: number) => void,
     targetSince?: number,
     signal?: AbortSignal,
-    force: boolean = false
+    force: boolean = false,
   ): Promise<number> {
     return this.syncEngine.syncProfileLogs(profileId, onProgress, targetSince, signal, force);
   }
@@ -90,7 +90,7 @@ export class LocalDbService {
     start: number,
     end: number,
     signal?: AbortSignal,
-    onProgress?: (inserted: number) => void
+    onProgress?: (inserted: number) => void,
   ): Promise<number> {
     return this.syncEngine.syncInterval(profileId, start, end, signal, onProgress);
   }
@@ -102,7 +102,7 @@ export class LocalDbService {
     until: number,
     signal?: AbortSignal,
     onProgress?: (inserted: number) => void,
-    expectedCount?: number
+    expectedCount?: number,
   ): Promise<number> {
     return this.syncEngine.syncMissingIntervals(profileId, since, until, signal, onProgress, expectedCount);
   }
@@ -113,7 +113,7 @@ export class LocalDbService {
     since: number,
     until: number,
     signal?: AbortSignal,
-    onProgress?: (progress: number, insertedSoFar: number, totalExpected: number) => void
+    onProgress?: (progress: number, insertedSoFar: number, totalExpected: number) => void,
   ): Promise<number> {
     return this.syncEngine.syncTargetInterval(profileId, since, until, signal, onProgress);
   }
@@ -124,17 +124,13 @@ export class LocalDbService {
     before: number,
     since: number,
     limit: number = 50,
-    signal?: AbortSignal
+    signal?: AbortSignal,
   ): Promise<LogEntry[]> {
     return this.syncEngine.backfillLogs(profileId, before, since, limit, signal);
   }
 
   /** Inserts a batch of log entries directly into local SQLite storage */
-  async batchInsertLogs(
-    profileId: string,
-    logs: LogEntry[],
-    decryptedLogs?: LogEntry[]
-  ): Promise<number> {
+  async batchInsertLogs(profileId: string, logs: LogEntry[], decryptedLogs?: LogEntry[]): Promise<number> {
     return this.syncEngine.batchInsertLogs(profileId, logs, decryptedLogs);
   }
 

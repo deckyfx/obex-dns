@@ -4,14 +4,9 @@
  * action categorization stats, and paginated log retrieval for local SQLite storage.
  */
 
-import { getDatabase } from './database';
-import { resolveEffectiveLogsSource } from './querySource';
-import type {
-  WorkerQueryLogsParams,
-  WorkerQueryResult,
-  WorkerLogEntry,
-  ActionSummaryStats,
-} from './types';
+import { getDatabase } from "./database";
+import { resolveEffectiveLogsSource } from "./querySource";
+import type { WorkerQueryLogsParams, WorkerQueryResult, WorkerLogEntry, ActionSummaryStats } from "./types";
 
 /**
  * Executes a filtered, paginated query against local_logs (merged with volatile `mem_plain` under E2EE)
@@ -33,20 +28,20 @@ export function handleQueryLogs(params: WorkerQueryLogsParams): WorkerQueryResul
     until,
     before,
     limit,
-    offset = 0
+    offset = 0,
   } = params;
 
   const src = resolveEffectiveLogsSource(db, profileId);
-  const tsCol = src.col('timestamp');
-  const idCol = src.col('id');
-  const actionCol = src.col('action');
-  const domainCol = src.col('domain');
-  const clientIpCol = src.col('client_ip');
-  const reasonCol = src.col('reason');
-  const destCountryCol = src.col('dest_country');
-  const destIspCol = src.col('dest_isp');
+  const tsCol = src.col("timestamp");
+  const idCol = src.col("id");
+  const actionCol = src.col("action");
+  const domainCol = src.col("domain");
+  const clientIpCol = src.col("client_ip");
+  const reasonCol = src.col("reason");
+  const destCountryCol = src.col("dest_country");
+  const destIspCol = src.col("dest_isp");
 
-  const conditions: string[] = [`${src.col('profile_id')} = ?`];
+  const conditions: string[] = [`${src.col("profile_id")} = ?`];
   const binds: (string | number)[] = [...src.cteBinds, profileId];
 
   if (since !== undefined) {
@@ -61,12 +56,12 @@ export function handleQueryLogs(params: WorkerQueryLogsParams): WorkerQueryResul
     conditions.push(`${tsCol} < ?`);
     binds.push(before);
   }
-  if (action && action !== 'ALL') {
+  if (action && action !== "ALL") {
     conditions.push(`${actionCol} = ?`);
     binds.push(action);
   }
   if (accessPointId) {
-    conditions.push(`${src.col('access_point_id')} = ?`);
+    conditions.push(`${src.col("access_point_id")} = ?`);
     binds.push(accessPointId);
   }
   if (destCountry) {
@@ -83,19 +78,19 @@ export function handleQueryLogs(params: WorkerQueryLogsParams): WorkerQueryResul
     binds.push(likePattern, likePattern, likePattern);
   }
 
-  const whereClause = conditions.join(' AND ');
+  const whereClause = conditions.join(" AND ");
 
   // 1. Get total count
   const countObj = db.selectObject(
     `${src.ctePrefix} SELECT count(*) as total FROM ${src.fromClause} WHERE ${whereClause};`,
-    binds
+    binds,
   ) as { total?: number } | undefined;
   const total = countObj?.total ? Number(countObj.total) : 0;
 
   // 2. Calculate action summary stats (PASS, BLOCK, REDIRECT)
   const stats: ActionSummaryStats = { total: 0, pass: 0, block: 0, redirect: 0 };
   const statStmt = db.prepare(
-    `${src.ctePrefix} SELECT ${actionCol} as action, count(*) as count FROM ${src.fromClause} WHERE ${whereClause} GROUP BY ${actionCol};`
+    `${src.ctePrefix} SELECT ${actionCol} as action, count(*) as count FROM ${src.fromClause} WHERE ${whereClause} GROUP BY ${actionCol};`,
   );
   try {
     statStmt.bind(binds);
@@ -103,9 +98,9 @@ export function handleQueryLogs(params: WorkerQueryLogsParams): WorkerQueryResul
       const row = statStmt.get<{ action: string; count: number }>({});
       const cnt = Number(row.count) || 0;
       stats.total += cnt;
-      if (row.action === 'PASS') stats.pass = cnt;
-      else if (row.action === 'BLOCK') stats.block = cnt;
-      else if (row.action === 'REDIRECT') stats.redirect = cnt;
+      if (row.action === "PASS") stats.pass = cnt;
+      else if (row.action === "BLOCK") stats.block = cnt;
+      else if (row.action === "REDIRECT") stats.redirect = cnt;
     }
   } finally {
     statStmt.finalize();

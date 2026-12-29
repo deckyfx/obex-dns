@@ -1,10 +1,7 @@
 import { useEffect, useRef, useCallback } from "react";
 import type { TimeRange } from "../types";
 import { useProfileRetention } from "./logData/useProfileRetention";
-import {
-  useLogsFetcher,
-  PAGE_SIZE_IN_REALTIME
-} from "./logData/useLogsFetcher";
+import { useLogsFetcher, PAGE_SIZE_IN_REALTIME } from "./logData/useLogsFetcher";
 import { useRealtimeLogs } from "./logData/useRealtimeLogs";
 
 export interface LogDataParams {
@@ -32,7 +29,7 @@ export function useLogData({
   destCountryFilter,
   ispFilter,
   searchQuery,
-  realtimeRefresh
+  realtimeRefresh,
 }: LogDataParams) {
   const logRetentionDays = useProfileRetention(profileId);
 
@@ -50,7 +47,7 @@ export function useLogData({
     fetchLogs,
     reloadLocalLogs,
     isFetchingRef,
-    logsRef
+    logsRef,
   } = useLogsFetcher({
     profileId,
     range,
@@ -60,7 +57,7 @@ export function useLogData({
     destCountryFilter,
     ispFilter,
     searchQuery,
-    realtimeRefresh
+    realtimeRefresh,
   });
 
   useRealtimeLogs({
@@ -74,7 +71,7 @@ export function useLogData({
     logsRef,
     setLogs,
     setStats,
-    setPrevLatestTimestamp
+    setPrevLatestTimestamp,
   });
 
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -96,11 +93,11 @@ export function useLogData({
             loadMore();
           }
         },
-        { root: scrollContainerRef.current, rootMargin: "100px" }
+        { root: scrollContainerRef.current, rootMargin: "100px" },
       );
       if (node) observer.current.observe(node);
     },
-    [loading, loadingMore, hasMore, loadMore, realtimeRefresh, isFetchingRef]
+    [loading, loadingMore, hasMore, loadMore, realtimeRefresh, isFetchingRef],
   );
 
   useEffect(() => {
@@ -109,7 +106,7 @@ export function useLogData({
       () => {
         void fetchLogs(range, true);
       },
-      searchQuery ? 500 : 0
+      searchQuery ? 500 : 0,
     );
     return () => clearTimeout(timer);
   }, [range, customRange.start, customRange.end, searchQuery, fetchLogs]);
@@ -128,6 +125,6 @@ export function useLogData({
     fetchLogs,
     reloadLocalLogs,
     isFetchingRef,
-    logsRef
+    logsRef,
   };
 }

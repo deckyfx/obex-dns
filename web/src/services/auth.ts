@@ -82,7 +82,7 @@ export async function getAuthConfig(): Promise<AuthConfig> {
 export async function checkUsernameDuplicate(username: string): Promise<boolean> {
   const res = await fetch(`/api/auth/check-username?username=${encodeURIComponent(username)}`);
   if (!res.ok) throw new ApiError(res.status, await res.text());
-  const data = await res.json() as { exists: boolean };
+  const data = (await res.json()) as { exists: boolean };
   return data.exists;
 }
 
@@ -90,10 +90,10 @@ export async function checkInviteCode(inviteCode: string): Promise<boolean> {
   const res = await fetch("/api/auth/check-invite-code", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ inviteCode })
+    body: JSON.stringify({ inviteCode }),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
-  const data = await res.json() as { valid: boolean };
+  const data = (await res.json()) as { valid: boolean };
   return Boolean(data.valid);
 }
 
@@ -102,7 +102,7 @@ export async function prelogin(payload: PreloginPayload): Promise<PreloginRespon
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "same-origin",
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return res.json();
@@ -113,7 +113,7 @@ export async function login(payload: LoginPayload): Promise<LoginResponse> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "same-origin",
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return res.json();
@@ -124,7 +124,7 @@ export async function signup(payload: SignupPayload): Promise<SignupResponse> {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     credentials: "same-origin",
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return res.json();
@@ -133,7 +133,7 @@ export async function signup(payload: SignupPayload): Promise<SignupResponse> {
 export async function logout(): Promise<void> {
   const res = await fetch("/api/auth/logout", {
     method: "POST",
-    credentials: "same-origin"
+    credentials: "same-origin",
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
 }
@@ -149,7 +149,7 @@ export async function refresh(): Promise<LoginResponse> {
     try {
       const res = await fetch("/api/auth/refresh", {
         method: "POST",
-        credentials: "same-origin"
+        credentials: "same-origin",
       });
       if (!res.ok) throw new ApiError(res.status, await res.text());
       return (await res.json()) as LoginResponse;
@@ -179,7 +179,7 @@ export async function unlockSession(pinHash: string, nonce: string): Promise<voi
   const res = await fetch("/api/auth/unlock-session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pinHash, nonce })
+    body: JSON.stringify({ pinHash, nonce }),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
 }
@@ -213,21 +213,26 @@ export interface ForgotPasswordVerifyResponse {
   resetToken: string;
 }
 
-export async function initForgotPassword(username: string, turnstileToken?: string | null): Promise<ForgotPasswordInitResponse> {
+export async function initForgotPassword(
+  username: string,
+  turnstileToken?: string | null,
+): Promise<ForgotPasswordInitResponse> {
   const res = await fetch("/api/auth/forgot-password/init", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ username, turnstileToken })
+    body: JSON.stringify({ username, turnstileToken }),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return res.json();
 }
 
-export async function verifyForgotPasswordMfa(payload: ForgotPasswordVerifyPayload): Promise<ForgotPasswordVerifyResponse> {
+export async function verifyForgotPasswordMfa(
+  payload: ForgotPasswordVerifyPayload,
+): Promise<ForgotPasswordVerifyResponse> {
   const res = await fetch("/api/auth/forgot-password/verify", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return res.json();
@@ -237,7 +242,7 @@ export async function resetPasswordWithToken(resetToken: string, newPassword: st
   const res = await fetch("/api/auth/forgot-password/reset", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ resetToken, newPassword })
+    body: JSON.stringify({ resetToken, newPassword }),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return res.json();
@@ -265,13 +270,11 @@ export interface FindUsernameVerifyResponse {
 /**
  * Requests a WebAuthn discoverable challenge for Passkey-based username lookup.
  */
-export async function getFindUsernameOptions(
-  turnstileToken?: string | null
-): Promise<FindUsernameOptionsResponse> {
+export async function getFindUsernameOptions(turnstileToken?: string | null): Promise<FindUsernameOptionsResponse> {
   const res = await fetch("/api/auth/find-username/options", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ turnstileToken: turnstileToken || undefined })
+    body: JSON.stringify({ turnstileToken: turnstileToken || undefined }),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return res.json();
@@ -282,12 +285,12 @@ export async function getFindUsernameOptions(
  */
 export async function verifyFindUsernamePasskey(
   challengeToken: string,
-  passkeyAssertion: Record<string, unknown>
+  passkeyAssertion: Record<string, unknown>,
 ): Promise<FindUsernameVerifyResponse> {
   const res = await fetch("/api/auth/find-username/verify", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ challengeToken, passkeyAssertion })
+    body: JSON.stringify({ challengeToken, passkeyAssertion }),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return res.json();

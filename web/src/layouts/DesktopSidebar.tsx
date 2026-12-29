@@ -1,9 +1,5 @@
 import React from "react";
-import {
-  Button,
-  Tag,
-  type OverlayToaster,
-} from "@blueprintjs/core";
+import { Button, Tag, type OverlayToaster } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 import { Menu as MenuIcon, X } from "lucide-react";
 import { clsx } from "clsx";
@@ -67,18 +63,12 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   const displayHost = getDisplayHost(isDemoMode, demoDomain);
   const { hasUpdate, latestTag, appVersion, gitTag, gitCommit } = useUpstreamUpdate();
 
-  const {
-    dragOffset,
-    dragOpenOffset,
-    handleTouchStart,
-    handleTouchMove,
-    handleTouchEnd,
-    handleTouchCancel,
-  } = useSidebarSwipeGestures({
-    isMobile,
-    isSidebarOpen,
-    setIsSidebarOpen,
-  });
+  const { dragOffset, dragOpenOffset, handleTouchStart, handleTouchMove, handleTouchEnd, handleTouchCancel } =
+    useSidebarSwipeGestures({
+      isMobile,
+      isSidebarOpen,
+      setIsSidebarOpen,
+    });
 
   const showText = isMobile ? true : isSidebarOpen;
   const closeMobileSidebar = isMobile ? () => setIsSidebarOpen(false) : undefined;
@@ -100,11 +90,11 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                   transition: "none",
                 }
               : dragOpenOffset !== null
-              ? {
-                  opacity: Math.max(0, Math.min(1, (256 + dragOpenOffset) / 256)),
-                  transition: "none",
-                }
-              : undefined
+                ? {
+                    opacity: Math.max(0, Math.min(1, (256 + dragOpenOffset) / 256)),
+                    transition: "none",
+                  }
+                : undefined
           }
           aria-hidden="true"
         />
@@ -116,15 +106,10 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           isMobile
             ? clsx(
                 "fixed inset-y-0 left-0 z-50 w-64 shadow-2xl transform select-none",
-                isSidebarOpen || dragOpenOffset !== null
-                  ? "translate-x-0"
-                  : "-translate-x-full pointer-events-none"
+                isSidebarOpen || dragOpenOffset !== null ? "translate-x-0" : "-translate-x-full pointer-events-none",
               )
-            : clsx(
-                "relative z-20 shrink-0",
-                isSidebarOpen ? "w-64" : "w-16"
-              ),
-          dragOffset === null && dragOpenOffset === null && "transition-all duration-300"
+            : clsx("relative z-20 shrink-0", isSidebarOpen ? "w-64" : "w-16"),
+          dragOffset === null && dragOpenOffset === null && "transition-all duration-300",
         )}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
@@ -137,25 +122,19 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                 transition: "none",
               }
             : isMobile && dragOpenOffset !== null
-            ? {
-                transform: `translateX(${dragOpenOffset}px)`,
-                transition: "none",
-              }
-            : undefined
+              ? {
+                  transform: `translateX(${dragOpenOffset}px)`,
+                  transition: "none",
+                }
+              : undefined
         }
       >
         <div className="h-14 flex items-center pl-3.5 pr-2 shrink-0 justify-between">
           <div className="flex items-center min-w-0">
-            <img
-              src={LogoIcon}
-              alt="DNS Worker"
-              className="w-8 h-8 object-contain shrink-0"
-            />
+            <img src={LogoIcon} alt="DNS Worker" className="w-8 h-8 object-contain shrink-0" />
             {showText && (
               <div className="ml-2.5 flex flex-col justify-center min-w-0 flex-1">
-                <span className="font-bold text-base leading-tight dark:text-white truncate">
-                  DNS Worker
-                </span>
+                <span className="font-bold text-base leading-tight dark:text-white truncate">DNS Worker</span>
                 <span
                   className="text-xs text-gray-500 dark:text-gray-400 font-mono leading-tight mt-0.5 truncate select-all"
                   title={displayHost}
@@ -200,11 +179,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
 
         <div className="p-4 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
           {!isMobile && (
-            <Button
-              variant="minimal"
-              icon={<MenuIcon size={18} />}
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-            />
+            <Button variant="minimal" icon={<MenuIcon size={18} />} onClick={() => setIsSidebarOpen(!isSidebarOpen)} />
           )}
           {showText && (
             <Tag minimal round>

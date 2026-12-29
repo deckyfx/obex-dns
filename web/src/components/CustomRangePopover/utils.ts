@@ -59,11 +59,7 @@ export function parseDateTimeLocal(input: string): Date | null {
   }
 
   const parsed = new Date(year, month - 1, day, hour, minute, 0, 0);
-  if (
-    parsed.getFullYear() !== year ||
-    parsed.getMonth() !== month - 1 ||
-    parsed.getDate() !== day
-  ) {
+  if (parsed.getFullYear() !== year || parsed.getMonth() !== month - 1 || parsed.getDate() !== day) {
     return null;
   }
   return parsed;
@@ -105,8 +101,7 @@ export function parseRangeTextInput(text: string): DateTimeRangeValue | null {
   const second = parseDateTimeLocal(parts[1]);
   if (!first || !second) return null;
 
-  const [startDate, endDate] =
-    first.getTime() <= second.getTime() ? [first, second] : [second, first];
+  const [startDate, endDate] = first.getTime() <= second.getTime() ? [first, second] : [second, first];
 
   return {
     start: formatDateTimeLocal(startDate),
@@ -117,11 +112,7 @@ export function parseRangeTextInput(text: string): DateTimeRangeValue | null {
 /**
  * Clamps a `{ start, end }` pair so neither exceeds `maxStr` and `start <= end`.
  */
-export function normalizeRange(
-  start: string,
-  end: string,
-  maxStr: string
-): DateTimeRangeValue | null {
+export function normalizeRange(start: string, end: string, maxStr: string): DateTimeRangeValue | null {
   const startDate = parseDateTimeLocal(start);
   const endDate = parseDateTimeLocal(end);
   const maxDate = parseDateTimeLocal(maxStr);
@@ -150,10 +141,7 @@ export function normalizeRange(
 /**
  * Builds a default `{ start, end }` window ending at `maxStr`.
  */
-export function buildDefaultRange(
-  maxStr: string,
-  durationSeconds: number
-): DateTimeRangeValue {
+export function buildDefaultRange(maxStr: string, durationSeconds: number): DateTimeRangeValue {
   const endDate = parseDateTimeLocal(maxStr) ?? new Date();
   const safeDurationMs = Math.max(60, durationSeconds) * 1000;
   const startDate = new Date(endDate.getTime() - safeDurationMs);
@@ -169,9 +157,7 @@ export function buildDefaultRange(
 export function getWeekdayLabels(locale: string): string[] {
   const formatter = new Intl.DateTimeFormat(locale, { weekday: "short" });
   // 2024-01-07 is a Sunday
-  return Array.from({ length: 7 }, (_, i) =>
-    formatter.format(new Date(2024, 0, 7 + i))
-  );
+  return Array.from({ length: 7 }, (_, i) => formatter.format(new Date(2024, 0, 7 + i)));
 }
 
 /**
@@ -184,11 +170,7 @@ export function getMonthGrid(year: number, monthIndex: number): CalendarCell[] {
 
   const cells: CalendarCell[] = [];
   for (let i = 0; i < 42; i++) {
-    const d = new Date(
-      gridStart.getFullYear(),
-      gridStart.getMonth(),
-      gridStart.getDate() + i
-    );
+    const d = new Date(gridStart.getFullYear(), gridStart.getMonth(), gridStart.getDate() + i);
     cells.push({
       dateStr: formatDatePart(d),
       day: d.getDate(),

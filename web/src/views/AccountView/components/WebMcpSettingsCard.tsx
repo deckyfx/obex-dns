@@ -50,18 +50,14 @@ export const WebMcpSettingsCard: React.FC = () => {
       title={
         <span className="inline-flex items-center gap-2">
           <span>{t("account.webmcp.title", "WebMCP 浏览器 AI 接口")}</span>
-          <Tag
-            minimal
-            round
-            intent={isSupported ? (isEnabled ? Intent.SUCCESS : Intent.WARNING) : Intent.NONE}
-          >
+          <Tag minimal round intent={isSupported ? (isEnabled ? Intent.SUCCESS : Intent.WARNING) : Intent.NONE}>
             {!isSupported
               ? t("account.webmcp.browserUnsupported", "当前浏览器不支持 navigator.modelContext")
               : isEnabled
-              ? t("account.webmcp.enabledBadge", "已启用 ({{count}} 个活跃工具)", {
-                  count: snapshot.activeToolNames.length,
-                })
-              : t("account.webmcp.disabledBadge", "已在本地停用")}
+                ? t("account.webmcp.enabledBadge", "已启用 ({{count}} 个活跃工具)", {
+                    count: snapshot.activeToolNames.length,
+                  })
+                : t("account.webmcp.disabledBadge", "已在本地停用")}
           </Tag>
         </span>
       }
@@ -70,11 +66,7 @@ export const WebMcpSettingsCard: React.FC = () => {
           checked={isEnabled}
           large
           className="mb-0! shrink-0"
-          label={
-            isEnabled
-              ? t("common.enabled", "已启用")
-              : t("common.disabled", "已停用")
-          }
+          label={isEnabled ? t("common.enabled", "已启用") : t("common.disabled", "已停用")}
           onChange={handleToggle}
         />
       }
@@ -82,7 +74,7 @@ export const WebMcpSettingsCard: React.FC = () => {
       <p className="text-xs text-gray-500 dark:text-gray-400 mb-0!">
         {t(
           "account.webmcp.description",
-          "允许支持 WebMCP 的浏览器内置或扩展 AI 代理，在当前已解锁会话与人机确认（HITL）保护下调用 DNS Worker 诊断与规则调优工具。"
+          "允许支持 WebMCP 的浏览器内置或扩展 AI 代理，在当前已解锁会话与人机确认（HITL）保护下调用 DNS Worker 诊断与规则调优工具。",
         )}
       </p>
 
@@ -90,7 +82,7 @@ export const WebMcpSettingsCard: React.FC = () => {
         <Callout intent={Intent.NONE} className="mt-4! text-xs!">
           {t(
             "account.webmcp.unsupportedHint",
-            "未检测到 navigator.modelContext（实验性浏览器标准，例如 Chrome 需启用 #enable-webmcp-testing）。开关状态仍会保存在本地，控制台其余功能不受影响。"
+            "未检测到 navigator.modelContext（实验性浏览器标准，例如 Chrome 需启用 #enable-webmcp-testing）。开关状态仍会保存在本地，控制台其余功能不受影响。",
           )}
         </Callout>
       )}

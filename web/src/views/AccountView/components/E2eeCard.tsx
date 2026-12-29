@@ -1,12 +1,5 @@
 import React, { useRef } from "react";
-import {
-  H5,
-  Tag,
-  PopoverNext,
-  Button,
-  Intent,
-  OverlayToaster
-} from "@blueprintjs/core";
+import { H5, Tag, PopoverNext, Button, Intent, OverlayToaster } from "@blueprintjs/core";
 import { Lock } from "lucide-react";
 import { E2eeCardSkeleton } from "../../../components/skeletons";
 import { StickyCard } from "../../../components/StickyCard";
@@ -75,29 +68,17 @@ export const E2eeCard: React.FC<E2eeCardProps> = ({ user, onRefresh }) => {
     isResetAlertOpen,
     setIsResetAlertOpen,
     handleResetAndReinit,
-    handleEnrollPasskey
+    handleEnrollPasskey,
   } = useE2eeCardState({ user, onRefresh, toasterRef });
 
   return (
     <StickyCard
-      icon={
-        <Lock
-          size={20}
-          className={isLogsE2eeEnabled ? "text-emerald-500" : "text-gray-400"}
-        />
-      }
+      icon={<Lock size={20} className={isLogsE2eeEnabled ? "text-emerald-500" : "text-gray-400"} />}
       title={
         <span className="inline-flex items-center gap-2">
           <span>{t("account.e2ee.title", "E2EE")}</span>
-          <Tag
-            intent={isLogsE2eeEnabled ? Intent.SUCCESS : Intent.NONE}
-            minimal
-            round
-            className="whitespace-nowrap"
-          >
-            {isLogsE2eeEnabled
-              ? t("account.e2ee.enabled")
-              : t("account.e2ee.disabled")}
+          <Tag intent={isLogsE2eeEnabled ? Intent.SUCCESS : Intent.NONE} minimal round className="whitespace-nowrap">
+            {isLogsE2eeEnabled ? t("account.e2ee.enabled") : t("account.e2ee.disabled")}
           </Tag>
         </span>
       }
@@ -111,7 +92,7 @@ export const E2eeCard: React.FC<E2eeCardProps> = ({ user, onRefresh }) => {
               <p className="text-sm text-gray-700 dark:text-gray-300 m-0">
                 {t(
                   "account.e2ee.trustBoundaryDesc",
-                  "All DNS query traffic inevitably passes through the hosting server (Cloudflare Workers edge nodes or self-hosted server runtime) during resolution, where queries are processed in memory before being encrypted and saved. This feature strictly protects data at rest in the cloud database (D1 / persistent storage) from data leaks or offline analysis; it does not conceal active network traffic from the hosting server processing the request."
+                  "All DNS query traffic inevitably passes through the hosting server (Cloudflare Workers edge nodes or self-hosted server runtime) during resolution, where queries are processed in memory before being encrypted and saved. This feature strictly protects data at rest in the cloud database (D1 / persistent storage) from data leaks or offline analysis; it does not conceal active network traffic from the hosting server processing the request.",
                 )}
               </p>
             </div>
@@ -126,9 +107,7 @@ export const E2eeCard: React.FC<E2eeCardProps> = ({ user, onRefresh }) => {
 
       <div>
         {/* Global Description */}
-        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
-          {t("account.e2ee.desc")}
-        </p>
+        <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">{t("account.e2ee.desc")}</p>
 
         {loading ? (
           <E2eeCardSkeleton />

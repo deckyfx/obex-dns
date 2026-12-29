@@ -34,9 +34,7 @@ export function projectSafeSettings(settings: GlobalProfileSettings): Record<str
       : [],
     default_policy: settings.default_policy ?? "ALLOW",
     block_mode: settings.block_mode ?? "NULL_IP",
-    custom_block_ipv4: settings.custom_block_ipv4
-      ? sanitizeUntrustedString(settings.custom_block_ipv4, 64)
-      : undefined,
+    custom_block_ipv4: settings.custom_block_ipv4 ? sanitizeUntrustedString(settings.custom_block_ipv4, 64) : undefined,
     custom_block_ipv6: settings.custom_block_ipv6
       ? sanitizeUntrustedString(settings.custom_block_ipv6, 128)
       : undefined,

@@ -2,7 +2,7 @@ import React from "react";
 import { Card, Elevation, H5, InputGroup, Button, Intent, OverlayToaster } from "@blueprintjs/core";
 import { Shield } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type {  Profile  } from "../types";
+import type { Profile } from "../types";
 import { useDeploymentMode, getDisplayOrigin } from "../../../hooks/useDeploymentMode";
 
 export interface SecurityAccessCardProps {
@@ -42,7 +42,10 @@ export const SecurityAccessCard: React.FC<SecurityAccessCardProps> = ({
                 minimal
                 onClick={() => {
                   navigator.clipboard.writeText(`${displayOrigin}/${profile?.profile_key || profileId}`);
-                  toasterRef?.current?.show({ message: t("settings.copied", "Copied to clipboard"), intent: Intent.SUCCESS });
+                  toasterRef?.current?.show({
+                    message: t("settings.copied", "Copied to clipboard"),
+                    intent: Intent.SUCCESS,
+                  });
                 }}
               />
             }
@@ -50,7 +53,7 @@ export const SecurityAccessCard: React.FC<SecurityAccessCardProps> = ({
           <p className="text-xs opacity-60">
             {t(
               "settings.rotateKeyDesc",
-              "Generate a new access URL for this profile. Any devices currently using the old URL will immediately lose their connection to DNS Worker and will need to be reconfigured with the new URL."
+              "Generate a new access URL for this profile. Any devices currently using the old URL will immediately lose their connection to DNS Worker and will need to be reconfigured with the new URL.",
             )}
           </p>
         </div>

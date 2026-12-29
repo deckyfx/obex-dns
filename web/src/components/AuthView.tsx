@@ -102,16 +102,10 @@ export const AuthView: React.FC<AuthViewProps> = ({
   }, [isLocked]);
 
   const isTurnstileEnabled =
-    !isLocked &&
-    (isLogin
-      ? authConfig?.turnstile_enabled_login
-      : authConfig?.turnstile_enabled_signup);
+    !isLocked && (isLogin ? authConfig?.turnstile_enabled_login : authConfig?.turnstile_enabled_signup);
 
   // Display exact host (including non-standard port) above the auth panel as an anti-phishing visual cue.
-  const currentHost: string =
-    typeof window !== "undefined"
-      ? window.location.host || window.location.hostname
-      : "";
+  const currentHost: string = typeof window !== "undefined" ? window.location.host || window.location.hostname : "";
 
   useEffect(() => {
     if (isTurnstileEnabled && authConfig?.turnstile_site_key) {
@@ -169,27 +163,20 @@ export const AuthView: React.FC<AuthViewProps> = ({
           onClick={(e: React.MouseEvent) => e.stopPropagation()}
         >
           <LanguageSwitcher />
-          {theme !== undefined && setTheme !== undefined && (
-            <ThemeSwitcher theme={theme} setTheme={setTheme} />
-          )}
+          {theme !== undefined && setTheme !== undefined && <ThemeSwitcher theme={theme} setTheme={setTheme} />}
           <GitHubLinkButton />
         </div>
 
         <div
           className={clsx(
             "w-full max-w-md transition-all duration-200 ease-in-out transform-gpu",
-            isBlurring ? "blur-lg opacity-20 scale-95" : "blur-0 opacity-100 scale-100"
+            isBlurring ? "blur-lg opacity-20 scale-95" : "blur-0 opacity-100 scale-100",
           )}
         >
           {currentHost && (
-            <div
-              className="mb-3 text-center px-2"
-              onClick={(e: React.MouseEvent) => e.stopPropagation()}
-            >
+            <div className="mb-3 text-center px-2" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
               {/* Never truncate host with ellipsis so attackers cannot hide a trailing phishing domain */}
-              <span className="font-mono text-xs opacity-50 break-all select-all">
-                {currentHost}
-              </span>
+              <span className="font-mono text-xs opacity-50 break-all select-all">{currentHost}</span>
             </div>
           )}
 
@@ -199,11 +186,7 @@ export const AuthView: React.FC<AuthViewProps> = ({
             onClick={(e: React.MouseEvent) => e.stopPropagation()}
           >
             {isLocked ? (
-              <LockScreenForm
-                currentUser={currentUser}
-                onUnlock={onUnlock}
-                handleLogout={handleLogout}
-              />
+              <LockScreenForm currentUser={currentUser} onUnlock={onUnlock} handleLogout={handleLogout} />
             ) : isLogin ? (
               <LoginForm
                 authConfig={authConfig}

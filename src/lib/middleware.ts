@@ -1,38 +1,38 @@
-import { Env, ExecutionContext, User } from '../types';
-import { getOrCreateJwtSecret, readCsrfCookie } from './auth';
-import { verifyJWT } from './jwt';
-import { SessionModel } from '../models/session';
-import { getAbsoluteSessionExpiry } from './session';
-import { cacheUtils } from '../utils/cache';
-import { buildAltSvcHeader } from './httpVersion';
+import { Env, ExecutionContext, User } from "../types";
+import { getOrCreateJwtSecret, readCsrfCookie } from "./auth";
+import { verifyJWT } from "./jwt";
+import { SessionModel } from "../models/session";
+import { getAbsoluteSessionExpiry } from "./session";
+import { cacheUtils } from "../utils/cache";
+import { buildAltSvcHeader } from "./httpVersion";
 
 /**
  * Applies standard security headers and Content-Security-Policy (CSP) with a nonce.
  */
 export function applySecurityHeaders(response: Response, nonce: string): Response {
   const newHeaders = new Headers(response.headers);
-  newHeaders.set('X-Content-Type-Options', 'nosniff');
-  newHeaders.set('X-Frame-Options', 'DENY');
-  newHeaders.set('X-XSS-Protection', '1; mode=block');
-  newHeaders.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains; preload');
-  newHeaders.set('Cross-Origin-Opener-Policy', 'same-origin');
-  newHeaders.set('Cross-Origin-Embedder-Policy', 'credentialless');
-  
-  if (!newHeaders.has('Content-Security-Policy')) {
+  newHeaders.set("X-Content-Type-Options", "nosniff");
+  newHeaders.set("X-Frame-Options", "DENY");
+  newHeaders.set("X-XSS-Protection", "1; mode=block");
+  newHeaders.set("Strict-Transport-Security", "max-age=31536000; includeSubDomains; preload");
+  newHeaders.set("Cross-Origin-Opener-Policy", "same-origin");
+  newHeaders.set("Cross-Origin-Embedder-Policy", "credentialless");
+
+  if (!newHeaders.has("Content-Security-Policy")) {
     newHeaders.set(
-      'Content-Security-Policy',
-      `default-src 'self'; script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com https://static.cloudflareinsights.com 'wasm-unsafe-eval'; worker-src 'self' blob:; script-src-attr 'none'; object-src 'none'; base-uri 'self'; frame-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https://icons.duckduckgo.com; connect-src 'self' https://icons.duckduckgo.com https://challenges.cloudflare.com https://cloudflare-dns.com https://1.1.1.1;`
+      "Content-Security-Policy",
+      `default-src 'self'; script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com https://static.cloudflareinsights.com 'wasm-unsafe-eval'; worker-src 'self' blob:; script-src-attr 'none'; object-src 'none'; base-uri 'self'; frame-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: https://icons.duckduckgo.com; connect-src 'self' https://icons.duckduckgo.com https://challenges.cloudflare.com https://cloudflare-dns.com https://1.1.1.1;`,
     );
   }
 
-  if (!newHeaders.has('Alt-Svc')) {
-    newHeaders.set('Alt-Svc', buildAltSvcHeader(443));
+  if (!newHeaders.has("Alt-Svc")) {
+    newHeaders.set("Alt-Svc", buildAltSvcHeader(443));
   }
 
   return new Response(response.body, {
     status: response.status,
     statusText: response.statusText,
-    headers: newHeaders
+    headers: newHeaders,
   });
 }
 
@@ -107,10 +107,7 @@ export async function getCurrentUser(request: Request, env: Env, ctx?: Execution
     accessToken = authHeader.slice(7);
   } else {
     const url = new URL(request.url);
-    const wsMatch =
-      request.method === "GET"
-        ? /^\/api\/profiles\/([^/]+)\/logs\/ws$/.exec(url.pathname)
-        : null;
+    const wsMatch = request.method === "GET" ? /^\/api\/profiles\/([^/]+)\/logs\/ws$/.exec(url.pathname) : null;
     if (wsMatch) {
       wsTicket = url.searchParams.get("ticket") || "";
       try {
@@ -162,10 +159,7 @@ export async function getCurrentUser(request: Request, env: Env, ctx?: Execution
         return null;
       }
       const sessionId = session.id || session.session_id || payload.sessionId;
-      const absoluteExpiresAt = getAbsoluteSessionExpiry(
-        { id: sessionId, created_at: session.created_at },
-        env
-      );
+      const absoluteExpiresAt = getAbsoluteSessionExpiry({ id: sessionId, created_at: session.created_at }, env);
       if (now >= session.expires_at || now >= absoluteExpiresAt || session.is_paused === 1) {
         return null;
       }
@@ -200,7 +194,10 @@ export async function getCurrentUser(request: Request, env: Env, ctx?: Execution
     try {
       const cache = (caches as any).default;
       const ticketKey = `ws_ticket:${wsTicket}`;
-      const ticketData = await cacheUtils.get<{ userId: string; sessionId: string; profileId: string }>(cache, ticketKey);
+      const ticketData = await cacheUtils.get<{ userId: string; sessionId: string; profileId: string }>(
+        cache,
+        ticketKey,
+      );
       if (
         !ticketData?.sessionId ||
         !ticketData?.userId ||
@@ -219,10 +216,7 @@ export async function getCurrentUser(request: Request, env: Env, ctx?: Execution
       }
       const sessionId = session.id || session.session_id || ticketData.sessionId;
       const now = Math.floor(Date.now() / 1000);
-      const absoluteExpiresAt = getAbsoluteSessionExpiry(
-        { id: sessionId, created_at: session.created_at },
-        env
-      );
+      const absoluteExpiresAt = getAbsoluteSessionExpiry({ id: sessionId, created_at: session.created_at }, env);
       if (now >= session.expires_at || now >= absoluteExpiresAt || session.is_paused === 1) {
         return null;
       }
@@ -259,7 +253,7 @@ export async function getCurrentUser(request: Request, env: Env, ctx?: Execution
     const secret = await getOrCreateJwtSecret(env);
     const payload = await verifyJWT<{ userId: string; role: string; sessionId: string; exp: number; purpose?: string }>(
       accessToken,
-      secret
+      secret,
     );
     if (payload && !payload.purpose) {
       // Check short-lived micro-cache to collapse parallel dashboard requests into 1 D1 read
@@ -269,9 +263,7 @@ export async function getCurrentUser(request: Request, env: Env, ctx?: Execution
         const activity = sessionActivityMemory.get(payload.sessionId);
         const expired = nowSec >= cached.sessionExpiresAt || nowSec >= cached.absoluteExpiresAt;
         const inactive =
-          cached.hasPin &&
-          activity !== undefined &&
-          nowSec - activity.lastObserved > cached.inactivityTimeoutSec;
+          cached.hasPin && activity !== undefined && nowSec - activity.lastObserved > cached.inactivityTimeoutSec;
         if (expired || inactive) {
           authUserMemoryCache.delete(payload.sessionId);
         } else {
@@ -293,10 +285,7 @@ export async function getCurrentUser(request: Request, env: Env, ctx?: Execution
 
       const sessionId = session.id || session.session_id || payload.sessionId;
       const now = Math.floor(Date.now() / 1000);
-      const absoluteExpiresAt = getAbsoluteSessionExpiry(
-        { id: sessionId, created_at: session.created_at },
-        env
-      );
+      const absoluteExpiresAt = getAbsoluteSessionExpiry({ id: sessionId, created_at: session.created_at }, env);
       if (now >= session.expires_at || now >= absoluteExpiresAt) {
         try {
           await sessionModel.deleteSession(sessionId);
@@ -325,7 +314,13 @@ export async function getCurrentUser(request: Request, env: Env, ctx?: Execution
       }
 
       if (session.is_paused) {
-        const pausedUser: User = { id: payload.userId, username: session.username || "", role: (session.role || payload.role) as any, isPaused: true, sessionId: payload.sessionId };
+        const pausedUser: User = {
+          id: payload.userId,
+          username: session.username || "",
+          role: (session.role || payload.role) as any,
+          isPaused: true,
+          sessionId: payload.sessionId,
+        };
         return pausedUser;
       }
 
@@ -352,10 +347,15 @@ export async function getCurrentUser(request: Request, env: Env, ctx?: Execution
       }
       sessionActivityMemory.set(payload.sessionId, {
         lastObserved: now,
-        lastWriteAttempt: newWriteAttempt
+        lastWriteAttempt: newWriteAttempt,
       });
 
-      const validatedUser: User = { id: payload.userId, username: session.username || "", role: (session.role || payload.role) as any, sessionId: payload.sessionId };
+      const validatedUser: User = {
+        id: payload.userId,
+        username: session.username || "",
+        role: (session.role || payload.role) as any,
+        sessionId: payload.sessionId,
+      };
 
       // Micro-cache user authentication (default 30 seconds, configurable via AUTH_CACHE_TTL_SEC)
       const cacheTtlSec = parseInt(String(env.AUTH_CACHE_TTL_SEC || "30"), 10) || 30;

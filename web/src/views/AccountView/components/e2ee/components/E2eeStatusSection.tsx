@@ -39,7 +39,7 @@ export const E2eeStatusSection: React.FC<E2eeStatusSectionProps> = ({
   onUnlockPasskey,
   onOpenRecoveryUnlockDialog,
   onEnrollPasskey,
-  onOpenResetAlert
+  onOpenResetAlert,
 }) => {
   const { t } = useTranslation();
 
@@ -54,19 +54,11 @@ export const E2eeStatusSection: React.FC<E2eeStatusSectionProps> = ({
             <span className="font-semibold text-sm text-gray-900 dark:text-gray-100">
               {t("account.e2ee.enableSwitch")}
             </span>
-            <Tag
-              intent={isLogsE2eeEnabled ? Intent.SUCCESS : Intent.NONE}
-              minimal
-              round
-            >
-              {isLogsE2eeEnabled
-                ? t("account.e2ee.enabled")
-                : t("account.e2ee.disabled")}
+            <Tag intent={isLogsE2eeEnabled ? Intent.SUCCESS : Intent.NONE} minimal round>
+              {isLogsE2eeEnabled ? t("account.e2ee.enabled") : t("account.e2ee.disabled")}
             </Tag>
           </div>
-          <p className="text-xs text-gray-500 dark:text-gray-400 m-0">
-            {t("account.e2ee.enableSwitchDesc")}
-          </p>
+          <p className="text-xs text-gray-500 dark:text-gray-400 m-0">{t("account.e2ee.enableSwitchDesc")}</p>
         </div>
         <div className="shrink-0 flex items-center">
           <Switch
@@ -137,20 +129,20 @@ export const E2eeStatusSection: React.FC<E2eeStatusSectionProps> = ({
               {hasPasskey &&
                 (status?.wrappedPasskeys?.length || 0) < (status?.userPasskeyCount || 1) &&
                 onEnrollPasskey && (
-                <Button
-                  small
-                  intent={Intent.PRIMARY}
-                  icon={<KeyRound size={12} />}
-                  text={
-                    (status?.wrappedPasskeys?.length || 0) === 0
-                      ? t("account.e2ee.enrollPasskeyBtn")
-                      : t("account.e2ee.enrollMorePasskeyBtn")
-                  }
-                  loading={processing}
-                  onClick={onEnrollPasskey}
-                  className="whitespace-nowrap"
-                />
-              )}
+                  <Button
+                    small
+                    intent={Intent.PRIMARY}
+                    icon={<KeyRound size={12} />}
+                    text={
+                      (status?.wrappedPasskeys?.length || 0) === 0
+                        ? t("account.e2ee.enrollPasskeyBtn")
+                        : t("account.e2ee.enrollMorePasskeyBtn")
+                    }
+                    loading={processing}
+                    onClick={onEnrollPasskey}
+                    className="whitespace-nowrap"
+                  />
+                )}
               <Button
                 small
                 minimal
@@ -200,12 +192,9 @@ export const E2eeStatusSection: React.FC<E2eeStatusSectionProps> = ({
         </div>
 
         <div className="flex items-center justify-between">
-          <span className="opacity-70">
-            {t("account.e2ee.protectedPasskeys")}:
-          </span>
+          <span className="opacity-70">{t("account.e2ee.protectedPasskeys")}:</span>
           <span className="font-mono">
-            {status?.wrappedPasskeys?.length || 0}{" "}
-            {t("account.e2ee.devicesUnit")}
+            {status?.wrappedPasskeys?.length || 0} {t("account.e2ee.devicesUnit")}
           </span>
         </div>
 
@@ -213,30 +202,30 @@ export const E2eeStatusSection: React.FC<E2eeStatusSectionProps> = ({
           hasPasskey &&
           (status?.userPasskeyCount || 0) > (status?.wrappedPasskeys?.length || 0) &&
           onEnrollPasskey && (
-          <Callout intent={Intent.PRIMARY} icon={<KeyRound size={15} />} className="mt-2">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <span className="text-xs">
-                {t("account.e2ee.unenrolledPasskeysHint", {
-                  count: (status?.userPasskeyCount || 0) - (status?.wrappedPasskeys?.length || 0),
-                  defaultValue: `You have ${(status?.userPasskeyCount || 0) - (status?.wrappedPasskeys?.length || 0)} Passkey(s) not yet bound to E2EE log decryption.`
-                })}
-              </span>
-              <Button
-                small
-                intent={Intent.PRIMARY}
-                icon={<KeyRound size={12} />}
-                text={
-                  (status?.wrappedPasskeys?.length || 0) === 0
-                    ? t("account.e2ee.enrollPasskeyBtn")
-                    : t("account.e2ee.enrollMorePasskeyBtn")
-                }
-                loading={processing}
-                onClick={onEnrollPasskey}
-                className="whitespace-nowrap shrink-0"
-              />
-            </div>
-          </Callout>
-        )}
+            <Callout intent={Intent.PRIMARY} icon={<KeyRound size={15} />} className="mt-2">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <span className="text-xs">
+                  {t("account.e2ee.unenrolledPasskeysHint", {
+                    count: (status?.userPasskeyCount || 0) - (status?.wrappedPasskeys?.length || 0),
+                    defaultValue: `You have ${(status?.userPasskeyCount || 0) - (status?.wrappedPasskeys?.length || 0)} Passkey(s) not yet bound to E2EE log decryption.`,
+                  })}
+                </span>
+                <Button
+                  small
+                  intent={Intent.PRIMARY}
+                  icon={<KeyRound size={12} />}
+                  text={
+                    (status?.wrappedPasskeys?.length || 0) === 0
+                      ? t("account.e2ee.enrollPasskeyBtn")
+                      : t("account.e2ee.enrollMorePasskeyBtn")
+                  }
+                  loading={processing}
+                  onClick={onEnrollPasskey}
+                  className="whitespace-nowrap shrink-0"
+                />
+              </div>
+            </Callout>
+          )}
       </div>
     </div>
   );

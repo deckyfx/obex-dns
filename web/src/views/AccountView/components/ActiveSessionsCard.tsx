@@ -14,10 +14,7 @@ interface ActiveSessionsCardProps {
   setHoveredSessionId?: (id: string | null) => void;
 }
 
-export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = ({
-  hoveredSessionId,
-  setHoveredSessionId
-}) => {
+export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = ({ hoveredSessionId, setHoveredSessionId }) => {
   const { t } = useTranslation();
   const [sessions, setSessions] = useState<SessionInfo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -92,11 +89,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = ({
               className="whitespace-nowrap"
             />
           )}
-          <Button
-            minimal
-            icon={<RefreshCw size={14} />}
-            onClick={() => fetchSessions()}
-          />
+          <Button minimal icon={<RefreshCw size={14} />} onClick={() => fetchSessions()} />
         </>
       }
     >
@@ -121,7 +114,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = ({
             </thead>
             <tbody>
               {sessions.map((session) => (
-                <tr 
+                <tr
                   key={session.id}
                   onMouseEnter={() => setHoveredSessionId?.(session.id)}
                   onMouseLeave={() => setHoveredSessionId?.(null)}
@@ -140,9 +133,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = ({
                   <td className="font-mono text-xs text-gray-500 align-middle">
                     {session.id ? session.id.slice(0, 8) : "—"}
                   </td>
-                  <td className="font-mono text-xs text-gray-500 align-middle">
-                    {session.ip_address || "—"}
-                  </td>
+                  <td className="font-mono text-xs text-gray-500 align-middle">{session.ip_address || "—"}</td>
                   <td className="text-xs text-gray-500 align-middle">
                     {session.created_at ? formatDateTime(new Date(session.created_at * 1000)) : "—"}
                   </td>
@@ -181,7 +172,7 @@ export const ActiveSessionsCard: React.FC<ActiveSessionsCardProps> = ({
         <p>
           {t(
             "account.sessions.revokeOthersConfirmText",
-            "Are you sure you want to revoke all other active sessions? All other logged-in devices will be signed out immediately."
+            "Are you sure you want to revoke all other active sessions? All other logged-in devices will be signed out immediately.",
           )}
         </p>
       </Alert>

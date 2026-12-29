@@ -12,11 +12,7 @@
  * @param max - Upper inclusive bound (default 1000).
  * @returns Sanitized positive integer limit.
  */
-export function normalizeBoundedLimit(
-  limit: unknown,
-  fallback: number = 50,
-  max: number = 1000
-): number {
+export function normalizeBoundedLimit(limit: unknown, fallback: number = 50, max: number = 1000): number {
   const num = typeof limit === "number" ? limit : Number(limit);
   if (!Number.isFinite(num) || num <= 0) {
     return fallback;

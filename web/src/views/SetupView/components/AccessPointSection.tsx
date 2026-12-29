@@ -66,10 +66,7 @@ export const AccessPointSection: React.FC<AccessPointSectionProps> = ({
             className="group/rename inline-flex items-center gap-1.5 min-w-0 bg-transparent border-0 p-0 text-inherit font-inherit cursor-pointer text-left"
           >
             <span className="truncate">{ap.name}</span>
-            <Edit2
-              size={13}
-              className="shrink-0 opacity-30 group-hover/rename:opacity-100 transition-opacity"
-            />
+            <Edit2 size={13} className="shrink-0 opacity-30 group-hover/rename:opacity-100 transition-opacity" />
           </button>
         </div>
       }
@@ -80,9 +77,7 @@ export const AccessPointSection: React.FC<AccessPointSectionProps> = ({
         <div className="space-y-3">
           {onChangeDeviceType && (
             <div className="flex justify-between items-center gap-4">
-              <span className="text-xs opacity-65 shrink-0">
-                {t("setup.deviceType", "Device Type")}
-              </span>
+              <span className="text-xs opacity-65 shrink-0">{t("setup.deviceType", "Device Type")}</span>
               <DeviceTypeSelect
                 value={currentDeviceType}
                 disabled={updatingDeviceTypeApId === ap.id}
@@ -92,9 +87,7 @@ export const AccessPointSection: React.FC<AccessPointSectionProps> = ({
             </div>
           )}
           <div className="flex justify-between items-center gap-4">
-            <span className="text-xs opacity-65 shrink-0">
-              {t("setup.boundProfile", "Bound Profile")}
-            </span>
+            <span className="text-xs opacity-65 shrink-0">{t("setup.boundProfile", "Bound Profile")}</span>
             <MinimalSelect
               value={ap.profile_id || ""}
               disabled={updatingBindingApId === ap.id}
@@ -155,7 +148,7 @@ export const AccessPointSection: React.FC<AccessPointSectionProps> = ({
                 <p className="text-xs font-semibold leading-relaxed">
                   {t(
                     "setup.rotateTokenConfirmDesc",
-                    "Rotating the key will immediately disconnect devices using the old key. Are you sure you want to continue?"
+                    "Rotating the key will immediately disconnect devices using the old key. Are you sure you want to continue?",
                   )}
                 </p>
                 <div className="flex justify-end gap-2">

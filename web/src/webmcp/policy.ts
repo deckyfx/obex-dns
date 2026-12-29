@@ -80,10 +80,7 @@ export function isBrowserWebMcpSupported(): boolean {
  * Evaluates whether a tool should currently be registered/visible to AI agents
  * given the active session, lock, role, and Demo Mode state.
  */
-export function isToolEligibleForRegistration(
-  policy: ToolCapabilityPolicy,
-  state: WebMcpRuntimeState
-): boolean {
+export function isToolEligibleForRegistration(policy: ToolCapabilityPolicy, state: WebMcpRuntimeState): boolean {
   if (!state.isSupported || !state.isEnabled) {
     return false;
   }
@@ -111,7 +108,7 @@ export async function evaluateToolExecutionPolicy<TInput extends Record<string, 
   input: TInput,
   state: WebMcpRuntimeState,
   client?: WebMcpClient,
-  confirmWriteFn?: HumanConfirmFn
+  confirmWriteFn?: HumanConfirmFn,
 ): Promise<PolicyEvaluationResult> {
   const { policy } = tool;
 
@@ -119,10 +116,18 @@ export async function evaluateToolExecutionPolicy<TInput extends Record<string, 
     return { allowed: false, code: "WEBMCP_DISABLED", reason: "WebMCP integration is disabled by user preference." };
   }
   if (policy.requiresAuth !== false && !state.isLoggedIn) {
-    return { allowed: false, code: "AUTH_REQUIRED", reason: "Authentication is required before invoking WebMCP tools." };
+    return {
+      allowed: false,
+      code: "AUTH_REQUIRED",
+      reason: "Authentication is required before invoking WebMCP tools.",
+    };
   }
   if (policy.requiresUnlocked !== false && state.isLocked) {
-    return { allowed: false, code: "SESSION_LOCKED", reason: "Session is currently locked; unlock with your PIN first." };
+    return {
+      allowed: false,
+      code: "SESSION_LOCKED",
+      reason: "Session is currently locked; unlock with your PIN first.",
+    };
   }
   if (policy.roleScope === "admin" && state.userRole !== "admin") {
     return { allowed: false, code: "FORBIDDEN_ROLE", reason: "Administrator role is required for this tool." };

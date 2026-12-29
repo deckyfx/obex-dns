@@ -26,12 +26,7 @@ export const ProfileList: React.FC<ProfileListProps> = ({
   const { t } = useTranslation();
 
   return (
-    <div
-      className={clsx(
-        "grid gap-3",
-        profiles.length > 1 && "md:grid-cols-2 2xl:grid-cols-3 2xl:gap-4"
-      )}
-    >
+    <div className={clsx("grid gap-3", profiles.length > 1 && "md:grid-cols-2 2xl:grid-cols-3 2xl:gap-4")}>
       {profiles.map((p: Profile) => {
         const targetPath = `/dash/${p.id}/${targetSection}`;
         const isSelected = selectedProfileId === p.id;
@@ -43,7 +38,7 @@ export const ProfileList: React.FC<ProfileListProps> = ({
               "relative flex justify-between items-center p-4 dark:bg-gray-900 rounded-xl border",
               isSelected
                 ? "border-blue-500/70 dark:border-blue-500/70 ring-1 ring-blue-500/20"
-                : "border-gray-200 dark:border-gray-800"
+                : "border-gray-200 dark:border-gray-800",
             )}
           >
             <a
@@ -66,15 +61,10 @@ export const ProfileList: React.FC<ProfileListProps> = ({
                   className="pointer-events-auto group/rename inline-flex items-center gap-1.5 max-w-full min-w-0 bg-transparent border-0 p-0 text-left font-bold text-base text-gray-900 dark:text-white cursor-pointer"
                 >
                   <span className="truncate">{p.name}</span>
-                  <Edit2
-                    size={13}
-                    className="shrink-0 opacity-30 group-hover/rename:opacity-100 transition-opacity"
-                  />
+                  <Edit2 size={13} className="shrink-0 opacity-30 group-hover/rename:opacity-100 transition-opacity" />
                 </button>
               </div>
-              <code className="text-gray-400 text-[10px] font-mono uppercase mt-0.5">
-                {p.id}
-              </code>
+              <code className="text-gray-400 text-[10px] font-mono uppercase mt-0.5">{p.id}</code>
             </div>
             <div className="flex items-center gap-1 shrink-0 relative z-10">
               <Button

@@ -10,4 +10,4 @@ export {
   handleUpdateLogsBatch,
   handleGetEncryptedLogs,
   handleUpdateWatermarkBounds,
-} from './sync/index';
+} from "./sync/index";

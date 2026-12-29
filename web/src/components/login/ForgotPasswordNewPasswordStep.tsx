@@ -42,17 +42,14 @@ export const ForgotPasswordNewPasswordStep: React.FC<ForgotPasswordNewPasswordSt
   setShowPassword,
   loading,
   onSubmit,
-  onCancel
+  onCancel,
 }) => {
   const { t } = useTranslation();
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
       <p className="text-sm text-gray-500">
-        {t(
-          "auth.setNewPasswordDesc",
-          "Identity verified. Please set your new account password."
-        )}
+        {t("auth.setNewPasswordDesc", "Identity verified. Please set your new account password.")}
       </p>
 
       <FormGroup label={t("account.newPassword")} labelFor="forgot-new-password">
@@ -64,9 +61,7 @@ export const ForgotPasswordNewPasswordStep: React.FC<ForgotPasswordNewPasswordSt
           size="large"
           className="rounded-xl"
           value={newPassword}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-            setNewPassword(e.target.value)
-          }
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewPassword(e.target.value)}
           autoFocus
           required
           rightElement={
@@ -79,10 +74,7 @@ export const ForgotPasswordNewPasswordStep: React.FC<ForgotPasswordNewPasswordSt
         />
       </FormGroup>
 
-      <FormGroup
-        label={t("auth.confirmNewPassword", "Confirm New Password")}
-        labelFor="forgot-confirm-password"
-      >
+      <FormGroup label={t("auth.confirmNewPassword", "Confirm New Password")} labelFor="forgot-confirm-password">
         <InputGroup
           id="forgot-confirm-password"
           leftIcon="lock"
@@ -91,9 +83,7 @@ export const ForgotPasswordNewPasswordStep: React.FC<ForgotPasswordNewPasswordSt
           size="large"
           className="rounded-xl"
           value={confirmPassword}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-            setConfirmPassword(e.target.value)
-          }
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConfirmPassword(e.target.value)}
           required
         />
       </FormGroup>

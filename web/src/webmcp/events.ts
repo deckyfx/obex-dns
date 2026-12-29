@@ -8,13 +8,7 @@ export const WEBMCP_DATA_CHANGED_EVENT = "dns_worker_webmcp_data_changed";
 export const WEBMCP_PREF_CHANGED_EVENT = "dns_worker_webmcp_pref_changed";
 export const WEBMCP_TOOLS_CHANGED_EVENT = "dns_worker_webmcp_tools_changed";
 
-export type WebMcpDataScope =
-  | "rules"
-  | "filtering"
-  | "user_lists"
-  | "access_points"
-  | "profile_settings"
-  | "all";
+export type WebMcpDataScope = "rules" | "filtering" | "user_lists" | "access_points" | "profile_settings" | "all";
 
 export interface WebMcpDataChangedDetail {
   scope: WebMcpDataScope;
@@ -45,9 +39,7 @@ export function emitWebMcpDataChanged(detail: WebMcpDataChangedDetail): void {
 /**
  * Subscribes a React view or hook to WebMCP mutation events matching the requested data scope.
  */
-export function subscribeWebMcpDataChanged(
-  handler: (detail: WebMcpDataChangedDetail) => void
-): () => void {
+export function subscribeWebMcpDataChanged(handler: (detail: WebMcpDataChangedDetail) => void): () => void {
   const host = globalThis as EventTargetGlobals;
   if (!host.window?.addEventListener || !host.window?.removeEventListener) {
     return () => {};

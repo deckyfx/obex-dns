@@ -29,13 +29,7 @@ export const DestinationMap: React.FC<DestinationMapProps> = ({
   customRange,
   accessPointId,
 }) => {
-  const {
-    geographyData,
-    destinationMap,
-    scaleConfig,
-    getLevel,
-    formatNumber,
-  } = useMapData(destinations);
+  const { geographyData, destinationMap, scaleConfig, getLevel, formatNumber } = useMapData(destinations);
 
   const [position, setPosition] = useState({ coordinates: createCoordinates(0, 0), zoom: 1.2 });
   const [hoveredCountry, setHoveredCountry] = useState<HoveredCountry | null>(null);
@@ -81,7 +75,7 @@ export const DestinationMap: React.FC<DestinationMapProps> = ({
       setDebouncedCountry(hoveredCountry);
     }
   }, [hoveredCountry?.x, hoveredCountry?.y, hoveredCountry?.isPinned, debouncedCountry]);
-  
+
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Clear cache when filters change
@@ -92,16 +86,13 @@ export const DestinationMap: React.FC<DestinationMapProps> = ({
   const handleCacheIsp = React.useCallback((countryCode: string, isps: { name: string; count: number }[]) => {
     setIspCache((prev) => ({
       ...prev,
-      [countryCode]: isps
+      [countryCode]: isps,
     }));
   }, []);
 
   /** Define the boundaries for map panning */
   const bounds = React.useMemo(() => {
-    return createTranslateExtent(
-      createCoordinates(-100, -50),
-      createCoordinates(900, 600)
-    );
+    return createTranslateExtent(createCoordinates(-100, -50), createCoordinates(900, 600));
   }, []);
 
   const handleZoomIn = () => {
@@ -130,16 +121,13 @@ export const DestinationMap: React.FC<DestinationMapProps> = ({
           }
         }}
       >
-        <ComposableMap
-          projection="geoEqualEarth"
-          width={800}
-          height={566}
-          style={{ width: "100%", height: "100%" }}
-        >
+        <ComposableMap projection="geoEqualEarth" width={800} height={566} style={{ width: "100%", height: "100%" }}>
           <ZoomableGroup
             zoom={position.zoom}
             center={position.coordinates}
-            onMoveEnd={(pos) => setPosition({ coordinates: createCoordinates(pos.coordinates[0], pos.coordinates[1]), zoom: pos.zoom })}
+            onMoveEnd={(pos) =>
+              setPosition({ coordinates: createCoordinates(pos.coordinates[0], pos.coordinates[1]), zoom: pos.zoom })
+            }
             maxZoom={8}
             minZoom={1}
             enablePan={true}
@@ -186,17 +174,10 @@ export const DestinationMap: React.FC<DestinationMapProps> = ({
       </div>
 
       {/* Zoom Controls */}
-      <ZoomControls
-        onZoomIn={handleZoomIn}
-        onZoomOut={handleZoomOut}
-        onReset={handleReset}
-      />
+      <ZoomControls onZoomIn={handleZoomIn} onZoomOut={handleZoomOut} onReset={handleReset} />
 
       {/* Legend */}
-      <Legend
-        maxThreshold={scaleConfig.maxThreshold}
-        formatNumber={formatNumber}
-      />
+      <Legend maxThreshold={scaleConfig.maxThreshold} formatNumber={formatNumber} />
     </div>
   );
 };

@@ -15,12 +15,12 @@ export enum AdGuardRuleKind {
   /** Informational comment or metadata line (e.g. ! or #) */
   COMMENT = 4,
   /** Non-DNS rule (e.g. cosmetic / element hiding ## or $$), ignored safely in DNS engine */
-  UNSUPPORTED = 5
+  UNSUPPORTED = 5,
 }
 
 /** Action and payload for DNS rewrites ($dnsrewrite) */
 export interface RewriteAction {
-  type: 'A' | 'AAAA' | 'CNAME' | 'NXDOMAIN' | 'REFUSED';
+  type: "A" | "AAAA" | "CNAME" | "NXDOMAIN" | "REFUSED";
   value?: string;
 }
 

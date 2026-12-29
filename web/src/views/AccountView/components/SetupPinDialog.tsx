@@ -9,7 +9,7 @@ import {
   Callout,
   Intent,
   Classes,
-  Divider
+  Divider,
 } from "@blueprintjs/core";
 import { Lock, Key, ShieldCheck } from "lucide-react";
 import { hashPasswordClient, hashPinV2, PIN_REGEX, formatApiErrorMessage } from "../../../utils/auth";
@@ -31,12 +31,7 @@ export interface SetupPinDialogProps {
  * SetupPinDialog handles configuring or changing the 4-digit PIN code for session locking.
  * Supports verifying identity via Current Password, Passkey, or Authenticator App (TOTP).
  */
-export const SetupPinDialog: React.FC<SetupPinDialogProps> = ({
-  isOpen,
-  onClose,
-  user,
-  onSuccess
-}) => {
+export const SetupPinDialog: React.FC<SetupPinDialogProps> = ({ isOpen, onClose, user, onSuccess }) => {
   const { t } = useTranslation();
 
   const hasPasskey = !!(user?.passkeys_count && user.passkeys_count > 0);
@@ -78,7 +73,8 @@ export const SetupPinDialog: React.FC<SetupPinDialogProps> = ({
     setError("");
 
     try {
-      const userId = user?.id || sessionStorage.getItem("dns_worker_user_id") || localStorage.getItem("dns_worker_user_id");
+      const userId =
+        user?.id || sessionStorage.getItem("dns_worker_user_id") || localStorage.getItem("dns_worker_user_id");
       if (!userId) {
         setError(t("auth.sessionExpired", "Session expired. Logging out..."));
         setTimeout(() => {
@@ -159,8 +155,8 @@ export const SetupPinDialog: React.FC<SetupPinDialogProps> = ({
             </Callout>
           )}
 
-          <FormGroup 
-            label={t("auth.newPin", "New 4-Digit PIN")} 
+          <FormGroup
+            label={t("auth.newPin", "New 4-Digit PIN")}
             labelFor="new-pin-input"
             helperText={t("auth.pinHelper", "Digits only, e.g., 1234")}
           >
@@ -199,7 +195,10 @@ export const SetupPinDialog: React.FC<SetupPinDialogProps> = ({
           <div className="mb-3 space-y-2">
             <span className="font-semibold text-sm block">{t("auth.verifyIdentity", "Verify Identity")}</span>
             {(hasPasskey || hasTotp) && (
-              <div className="w-full bg-gray-100/70 dark:bg-gray-800/70 p-1 rounded-lg isolate" style={{ isolation: "isolate" }}>
+              <div
+                className="w-full bg-gray-100/70 dark:bg-gray-800/70 p-1 rounded-lg isolate"
+                style={{ isolation: "isolate" }}
+              >
                 <ButtonGroup fill variant="minimal" style={{ isolation: "isolate" }}>
                   <Button
                     small
@@ -257,7 +256,11 @@ export const SetupPinDialog: React.FC<SetupPinDialogProps> = ({
                     minimal={true}
                     icon={showVerifyPassword ? "eye-open" : "eye-off"}
                     onClick={() => setShowVerifyPassword(!showVerifyPassword)}
-                    title={showVerifyPassword ? t("auth.hidePassword", "Hide password") : t("auth.showPassword", "Show password")}
+                    title={
+                      showVerifyPassword
+                        ? t("auth.hidePassword", "Hide password")
+                        : t("auth.showPassword", "Show password")
+                    }
                   />
                 }
                 required
@@ -286,7 +289,10 @@ export const SetupPinDialog: React.FC<SetupPinDialogProps> = ({
                 <span>
                   {t(
                     "account.passkey.submitNotice",
-                    t("account.passkey.changePwNotice", "You will be prompted to verify via biometric authentication or your security key when submitting.")
+                    t(
+                      "account.passkey.changePwNotice",
+                      "You will be prompted to verify via biometric authentication or your security key when submitting.",
+                    ),
                   )}
                 </span>
               </div>

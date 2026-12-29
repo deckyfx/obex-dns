@@ -7,11 +7,7 @@ import type {
   WebMcpNativeToolDescriptor,
   WebMcpRuntimeState,
 } from "../web/src/webmcp/types";
-import {
-  boundResultList,
-  sanitizeUntrustedString,
-  wrapUntrustedData,
-} from "../web/src/webmcp/sanitize";
+import { boundResultList, sanitizeUntrustedString, wrapUntrustedData } from "../web/src/webmcp/sanitize";
 
 function createMockState(overrides: Partial<WebMcpRuntimeState> = {}): WebMcpRuntimeState {
   return {
@@ -157,7 +153,7 @@ async function runTests(): Promise<void> {
         isE2eeEnabled: true,
         isE2eeUnlocked: false,
         isDemoMode: true,
-      })
+      }),
     );
 
     assert(!registeredMap.has("admin_diag"), "Admin tool hidden for regular user");
@@ -167,7 +163,7 @@ async function runTests(): Promise<void> {
     assert.strictEqual(e2eeErr.error.code, "E2EE_LOCKED");
 
     const demoErr = JSON.parse(
-      (await registry.invokeTool("write_rule", { pattern: "ads.example.com" })).content[0].text
+      (await registry.invokeTool("write_rule", { pattern: "ads.example.com" })).content[0].text,
     );
     assert.strictEqual(demoErr.error.code, "DEMO_MODE_READONLY");
 
@@ -178,7 +174,7 @@ async function runTests(): Promise<void> {
         isE2eeEnabled: true,
         isE2eeUnlocked: true,
         isDemoMode: false,
-      })
+      }),
     );
     assert(registeredMap.has("admin_diag"));
     assert(registeredMap.has("write_rule"));
@@ -188,13 +184,13 @@ async function runTests(): Promise<void> {
 
     confirmResponse = false;
     const deniedErr = JSON.parse(
-      (await registry.invokeTool("write_rule", { pattern: "ads.example.com" })).content[0].text
+      (await registry.invokeTool("write_rule", { pattern: "ads.example.com" })).content[0].text,
     );
     assert.strictEqual(deniedErr.error.code, "CONFIRMATION_DENIED");
 
     confirmResponse = true;
     const writeOk = JSON.parse(
-      (await registry.invokeTool("write_rule", { pattern: "  ads.example.com " })).content[0].text
+      (await registry.invokeTool("write_rule", { pattern: "  ads.example.com " })).content[0].text,
     );
     assert.strictEqual(writeOk.ok, true);
     assert.strictEqual(writeOk.data.added, "ads.example.com");

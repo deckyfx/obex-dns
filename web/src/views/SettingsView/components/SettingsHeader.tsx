@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { Button, InputGroup, Intent, Tooltip, Position } from "@blueprintjs/core";
 import { Download, Edit2, Check, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type {  Profile  } from "../types";
+import type { Profile } from "../types";
 import { PROFILE_NAME_REGEX } from "../../../utils/auth";
 import { useStickyHeaderTitle } from "../../../layouts/HeaderTitleContext";
 
@@ -75,15 +75,28 @@ export const SettingsHeader: React.FC<SettingsHeaderProps> = ({
             />
           </div>
         ) : (
-          <div ref={headerTitleRef} className="group flex items-center gap-2 mb-1 cursor-pointer" onClick={() => setIsEditingName(true)}>
+          <div
+            ref={headerTitleRef}
+            className="group flex items-center gap-2 mb-1 cursor-pointer"
+            onClick={() => setIsEditingName(true)}
+          >
             <h2 className="bp6-heading mb-0">{profile?.name}</h2>
-            <Button icon={<Edit2 size={14} />} minimal className="opacity-30 group-hover:opacity-100 transition-opacity" />
+            <Button
+              icon={<Edit2 size={14} />}
+              minimal
+              className="opacity-30 group-hover:opacity-100 transition-opacity"
+            />
           </div>
         )}
         <p className="bp6-text-muted">{t("settings.subtitle")}</p>
       </div>
       <div className="flex gap-2 items-center justify-end w-full md:w-auto">
-        <Button size="large" icon={<Download size={18} />} text={t("settings.export", "导出配置")} onClick={exportProfile} />
+        <Button
+          size="large"
+          icon={<Download size={18} />}
+          text={t("settings.export", "导出配置")}
+          onClick={exportProfile}
+        />
       </div>
     </div>
   );

@@ -38,12 +38,7 @@ export const ValidationStatusBanner: React.FC<ValidationStatusBannerProps> = ({
       {isMnemonicChecksumError && (
         <p className="text-xs text-red-500 dark:text-red-400 flex items-center justify-center gap-1 font-medium">
           <AlertCircle size={13} className="shrink-0" />
-          <span>
-            {t(
-              "auth.recoveryMnemonicChecksumError",
-              "助记词 SHA-256 校验和验证失败，请核对单词拼写与顺序"
-            )}
-          </span>
+          <span>{t("auth.recoveryMnemonicChecksumError", "助记词 SHA-256 校验和验证失败，请核对单词拼写与顺序")}</span>
         </p>
       )}
 

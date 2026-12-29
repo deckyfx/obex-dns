@@ -21,5 +21,5 @@ export type {
   AnalyticsData,
   SessionInfo,
   ActivityEntry,
-  ClientInfo
+  ClientInfo,
 };

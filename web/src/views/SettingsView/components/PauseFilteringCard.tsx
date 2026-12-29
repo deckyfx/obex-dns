@@ -1,15 +1,5 @@
 import React, { useEffect, useState } from "react";
-import {
-  Card,
-  Elevation,
-  H5,
-  Switch,
-  Button,
-  InputGroup,
-  Tag,
-  Intent,
-  Callout,
-} from "@blueprintjs/core";
+import { Card, Elevation, H5, Switch, Button, InputGroup, Tag, Intent, Callout } from "@blueprintjs/core";
 import { PauseCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { PauseFilteringSettings, ProfileSettings } from "../types";
@@ -36,10 +26,7 @@ function formatRemainingTime(remainingSec: number): string {
  * Renders the "Pause Filtering" settings card allowing users to temporarily bypass
  * filter lists, custom rules, and block policies with an hour/minute time limit.
  */
-export const PauseFilteringCard: React.FC<PauseFilteringCardProps> = ({
-  settings,
-  setSettings,
-}) => {
+export const PauseFilteringCard: React.FC<PauseFilteringCardProps> = ({ settings, setSettings }) => {
   const { t } = useTranslation();
   const [nowSec, setNowSec] = useState<number>(() => Math.floor(Date.now() / 1000));
 
@@ -108,9 +95,7 @@ export const PauseFilteringCard: React.FC<PauseFilteringCardProps> = ({
         <div className="flex items-center gap-2 shrink-0">
           {isActivelyPaused && (
             <Tag minimal intent={Intent.WARNING} className="font-mono text-xs">
-              {expiresAt > 0
-                ? formatRemainingTime(remainingSec)
-                : t("settings.pauseIndefiniteBadge", "持续停用")}
+              {expiresAt > 0 ? formatRemainingTime(remainingSec) : t("settings.pauseIndefiniteBadge", "持续停用")}
             </Tag>
           )}
           <Switch
@@ -124,7 +109,7 @@ export const PauseFilteringCard: React.FC<PauseFilteringCardProps> = ({
       <p className="text-xs opacity-70 mb-4">
         {t(
           "settings.pauseFilteringDesc",
-          "启用后将停用所有过滤列表、自定义规则与默认拦截策略，DNS 请求直接流向上游服务器。"
+          "启用后将停用所有过滤列表、自定义规则与默认拦截策略，DNS 请求直接流向上游服务器。",
         )}
       </p>
 
@@ -204,24 +189,16 @@ export const PauseFilteringCard: React.FC<PauseFilteringCardProps> = ({
         {isActivelyPaused && (
           <Callout intent={Intent.WARNING} className="text-xs py-2">
             {expiresAt > 0
-              ? t(
-                  "settings.pauseActiveCountdown",
-                  "当前已停用所有过滤规则，将在 {{time}} 后自动恢复。",
-                  { time: formatRemainingTime(remainingSec) }
-                )
-              : t(
-                  "settings.pauseActiveIndefinite",
-                  "当前已停用所有过滤规则（无时间限制，需手动关闭开关恢复）。"
-                )}
+              ? t("settings.pauseActiveCountdown", "当前已停用所有过滤规则，将在 {{time}} 后自动恢复。", {
+                  time: formatRemainingTime(remainingSec),
+                })
+              : t("settings.pauseActiveIndefinite", "当前已停用所有过滤规则（无时间限制，需手动关闭开关恢复）。")}
           </Callout>
         )}
 
         {!isActivelyPaused && durationSeconds === 0 && (
           <div className="text-xs opacity-60">
-            {t(
-              "settings.pauseZeroDurationHint",
-              "提示：0 小时 0 分钟表示持续停用，直到手动关闭开关。"
-            )}
+            {t("settings.pauseZeroDurationHint", "提示：0 小时 0 分钟表示持续停用，直到手动关闭开关。")}
           </div>
         )}
       </div>

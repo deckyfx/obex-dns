@@ -14,9 +14,7 @@ function sanitizeLabel(raw: string): string {
   // Remove C0/C1 control characters and normalize excessive length
   const cleaned = raw.replace(/[\u0000-\u001f\u007f-\u009f]/g, "").trim();
   if (!cleaned) return "";
-  return cleaned.length > MAX_LIST_LABEL_LENGTH
-    ? cleaned.slice(0, MAX_LIST_LABEL_LENGTH)
-    : cleaned;
+  return cleaned.length > MAX_LIST_LABEL_LENGTH ? cleaned.slice(0, MAX_LIST_LABEL_LENGTH) : cleaned;
 }
 
 /**

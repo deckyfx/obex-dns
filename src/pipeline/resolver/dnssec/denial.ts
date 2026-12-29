@@ -1,8 +1,4 @@
-import {
-  decodeName,
-  type ParsedWirePacket,
-  type ParsedWireRR,
-} from "../../../utils/dns";
+import { decodeName, type ParsedWirePacket, type ParsedWireRR } from "../../../utils/dns";
 import {
   compareCanonicalRdata,
   computeNsec3Hash,
@@ -12,13 +8,7 @@ import {
   nsecCoversName,
 } from "./canonical";
 import { verifyRrsetWithDnskeys } from "./crypto";
-import {
-  RR_TYPE_DS,
-  RR_TYPE_NSEC,
-  RR_TYPE_NSEC3,
-  RR_TYPE_SOA,
-  type DnskeyRecord,
-} from "./types";
+import { RR_TYPE_DS, RR_TYPE_NSEC, RR_TYPE_NSEC3, RR_TYPE_SOA, type DnskeyRecord } from "./types";
 import { groupSectionRrsets } from "./validator";
 
 /**
@@ -54,7 +44,7 @@ async function classifyDenialRecords(
   raw: Uint8Array,
   authorities: ParsedWireRR[],
   parentZone: string,
-  childZone: string
+  childZone: string,
 ): Promise<"NO_DS_DELEGATION" | "NOT_A_ZONE_CUT" | "BOGUS"> {
   for (const rr of authorities) {
     if (rr.typeCode === RR_TYPE_NSEC && rr.rdata.length >= 3) {
@@ -118,10 +108,7 @@ async function classifyDenialRecords(
         const cmpOwnerNext = compareCanonicalRdata(ownerHash, nextHash);
         const cmpOwnerChild = compareCanonicalRdata(ownerHash, childHash);
         const cmpChildNext = compareCanonicalRdata(childHash, nextHash);
-        const covers =
-          cmpOwnerNext < 0
-            ? cmpOwnerChild < 0 && cmpChildNext < 0
-            : cmpOwnerChild < 0 || cmpChildNext < 0;
+        const covers = cmpOwnerNext < 0 ? cmpOwnerChild < 0 && cmpChildNext < 0 : cmpOwnerChild < 0 || cmpChildNext < 0;
         if (covers) {
           return "NO_DS_DELEGATION";
         }
@@ -142,7 +129,7 @@ export async function verifyParentDenialOfDs(
   parentKeys: DnskeyRecord[],
   parentZone: string,
   childZone: string,
-  nowSec: number
+  nowSec: number,
 ): Promise<"NO_DS_DELEGATION" | "NOT_A_ZONE_CUT" | "BOGUS" | "UNSUPPORTED"> {
   const authGroups = groupSectionRrsets(dsRaw, dsParsed.authorities);
   if (authGroups.length === 0) {
@@ -168,7 +155,7 @@ export async function verifyParentDenialOfDs(
       grp.rrs,
       matchingSigs.map((rrsig) => ({ rrsig })),
       parentKeys,
-      nowSec
+      nowSec,
     );
     if (verdict === "INVALID") {
       return "BOGUS";

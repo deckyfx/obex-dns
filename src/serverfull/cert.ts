@@ -3,9 +3,9 @@
  * @description TLS certificate validation, wildcard detection, and certbot guidance utilities for Serverfull mode.
  */
 
-import fs from 'node:fs';
-import crypto from 'node:crypto';
-import { DiagnosticConfig } from './format';
+import fs from "node:fs";
+import crypto from "node:crypto";
+import { DiagnosticConfig } from "./format";
 
 export interface TlsCertificateInfo {
   configured: boolean;
@@ -31,11 +31,11 @@ export function inspectTlsCertificate(certPath: string, keyPath: string): TlsCer
     return {
       configured: false,
       filesExist: false,
-      certPath: certPath || '',
-      keyPath: keyPath || '',
+      certPath: certPath || "",
+      keyPath: keyPath || "",
       isWildcard: false,
       domains: [],
-      expiresAt: null
+      expiresAt: null,
     };
   }
 
@@ -49,9 +49,9 @@ export function inspectTlsCertificate(certPath: string, keyPath: string): TlsCer
   } catch (err: unknown) {
     const errCode = (err as { code?: string })?.code;
     const errMsg = err instanceof Error ? err.message : String(err);
-    if (errCode === 'EACCES') {
+    if (errCode === "EACCES") {
       accessError = `Permission denied (EACCES) reading certPath: ${certPath}`;
-    } else if (errCode === 'ENOENT') {
+    } else if (errCode === "ENOENT") {
       accessError = `Certificate file not found: ${certPath}`;
     } else {
       accessError = `Cannot read certPath (${certPath}): ${errMsg}`;
@@ -64,11 +64,12 @@ export function inspectTlsCertificate(certPath: string, keyPath: string): TlsCer
   } catch (err: unknown) {
     const errCode = (err as { code?: string })?.code;
     const errMsg = err instanceof Error ? err.message : String(err);
-    const keyMsg = errCode === 'EACCES'
-      ? `Permission denied (EACCES) reading keyPath: ${keyPath}`
-      : errCode === 'ENOENT'
-        ? `Private key file not found: ${keyPath}`
-        : `Cannot read keyPath (${keyPath}): ${errMsg}`;
+    const keyMsg =
+      errCode === "EACCES"
+        ? `Permission denied (EACCES) reading keyPath: ${keyPath}`
+        : errCode === "ENOENT"
+          ? `Private key file not found: ${keyPath}`
+          : `Cannot read keyPath (${keyPath}): ${errMsg}`;
     accessError = accessError ? `${accessError}; ${keyMsg}` : keyMsg;
   }
 
@@ -82,12 +83,12 @@ export function inspectTlsCertificate(certPath: string, keyPath: string): TlsCer
       isWildcard: false,
       domains: [],
       expiresAt: null,
-      error: accessError
+      error: accessError,
     };
   }
 
   try {
-    const certContent = fs.readFileSync(certPath, 'utf-8');
+    const certContent = fs.readFileSync(certPath, "utf-8");
     const x509 = new crypto.X509Certificate(certContent);
 
     const domains: string[] = [];
@@ -95,14 +96,14 @@ export function inspectTlsCertificate(certPath: string, keyPath: string): TlsCer
 
     // Check Subject Alternative Names (SANs)
     if (x509.subjectAltName) {
-      const parts = x509.subjectAltName.split(',').map((p) => p.trim());
+      const parts = x509.subjectAltName.split(",").map((p) => p.trim());
       for (const part of parts) {
-        if (part.startsWith('DNS:')) {
+        if (part.startsWith("DNS:")) {
           const d = part.slice(4).trim().toLowerCase();
           if (!domains.includes(d)) {
             domains.push(d);
           }
-          if (d.startsWith('*.')) {
+          if (d.startsWith("*.")) {
             isWildcard = true;
           }
         }
@@ -117,7 +118,7 @@ export function inspectTlsCertificate(certPath: string, keyPath: string): TlsCer
         if (!domains.includes(cn)) {
           domains.push(cn);
         }
-        if (cn.startsWith('*.')) {
+        if (cn.startsWith("*.")) {
           isWildcard = true;
         }
       }
@@ -132,7 +133,7 @@ export function inspectTlsCertificate(certPath: string, keyPath: string): TlsCer
       keyPath,
       isWildcard,
       domains,
-      expiresAt
+      expiresAt,
     };
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
@@ -144,7 +145,7 @@ export function inspectTlsCertificate(certPath: string, keyPath: string): TlsCer
       isWildcard: false,
       domains: [],
       expiresAt: null,
-      error: errorMsg
+      error: errorMsg,
     };
   }
 }
@@ -156,7 +157,7 @@ export function inspectTlsCertificate(certPath: string, keyPath: string): TlsCer
  * @returns Shell command string for certbot DNS challenge.
  */
 export function getCertbotCommand(targetDomain?: string): string {
-  const cleanDomain = targetDomain ? targetDomain.replace(/^\*\./, '').trim() : 'your.domain';
+  const cleanDomain = targetDomain ? targetDomain.replace(/^\*\./, "").trim() : "your.domain";
   return `certbot certonly -d *.${cleanDomain} -d ${cleanDomain} --manual --preferred-challenges dns`;
 }
 
@@ -168,39 +169,38 @@ export function getCertbotCommand(targetDomain?: string): string {
  * @returns DiagnosticOptions formatted for formatDiagnostic().
  */
 export function getCertbotDiagnosticOptions(
-  reason: 'missing' | 'non_wildcard',
-  targetDomain?: string
+  reason: "missing" | "non_wildcard",
+  targetDomain?: string,
 ): DiagnosticConfig {
   const cmd = getCertbotCommand(targetDomain);
 
-  if (reason === 'missing') {
+  if (reason === "missing") {
     return {
-      level: 'warning',
-      title: 'TLS Certificate Not Configured / Missing',
-      message: 'No valid TLS certificate detected. HTTPS Web UI (port 10443) and DoT (port 853) are disabled.',
-      details: [
-        'Plain HTTP Web UI (port 10080) and Classic UDP DNS (port 53) remain fully operational.'
-      ],
+      level: "warning",
+      title: "TLS Certificate Not Configured / Missing",
+      message: "No valid TLS certificate detected. HTTPS Web UI (port 10443) and DoT (port 853) are disabled.",
+      details: ["Plain HTTP Web UI (port 10080) and Classic UDP DNS (port 53) remain fully operational."],
       solutions: [
-        'To enable HTTPS and DoT with per-profile routing, register a free wildcard certificate using certbot:',
+        "To enable HTTPS and DoT with per-profile routing, register a free wildcard certificate using certbot:",
         `  ${cmd}`,
-        'Then configure SERVERFULL_TLS_CERT_PATH and SERVERFULL_TLS_KEY_PATH in your .env file.'
-      ]
+        "Then configure SERVERFULL_TLS_CERT_PATH and SERVERFULL_TLS_KEY_PATH in your .env file.",
+      ],
     };
   }
 
   return {
-    level: 'warning',
-    title: 'Non-Wildcard TLS Certificate Detected (DoT Paused)',
-    message: 'The current certificate does not cover wildcard subdomains (*.domain). DoT (DNS over TLS / DoQ) is paused until a valid wildcard certificate is installed.',
+    level: "warning",
+    title: "Non-Wildcard TLS Certificate Detected (DoT Paused)",
+    message:
+      "The current certificate does not cover wildcard subdomains (*.domain). DoT (DNS over TLS / DoQ) is paused until a valid wildcard certificate is installed.",
     details: [
-      'DoT requires a wildcard certificate (*.domain) to securely route queries to specific profiles via TLS SNI (<profileKey>.your.domain).',
-      'The policy allowing access to Default Profile without a wildcard certificate has been disabled.'
+      "DoT requires a wildcard certificate (*.domain) to securely route queries to specific profiles via TLS SNI (<profileKey>.your.domain).",
+      "The policy allowing access to Default Profile without a wildcard certificate has been disabled.",
     ],
     solutions: [
-      'You can register a wildcard certificate using Certbot via DNS challenge:',
+      "You can register a wildcard certificate using Certbot via DNS challenge:",
       `  ${cmd}`,
-      'Then update SERVERFULL_TLS_CERT_PATH and SERVERFULL_TLS_KEY_PATH to resume DoT service.'
-    ]
+      "Then update SERVERFULL_TLS_CERT_PATH and SERVERFULL_TLS_KEY_PATH to resume DoT service.",
+    ],
   };
 }

@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  Button,
-  FormGroup,
-  InputGroup,
-  Tooltip,
-  Position,
-  Intent
-} from "@blueprintjs/core";
+import { Button, FormGroup, InputGroup, Tooltip, Position, Intent } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 
 /**
@@ -55,7 +48,7 @@ export const SignupUsernameStep: React.FC<SignupUsernameStepProps> = ({
   setInviteCode,
   loading,
   onSubmit,
-  onClearError
+  onClearError,
 }) => {
   const { t } = useTranslation();
 
@@ -108,7 +101,10 @@ export const SignupUsernameStep: React.FC<SignupUsernameStepProps> = ({
             className="rounded-xl w-full font-mono uppercase tracking-widest"
             value={inviteCode}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-              const sanitized = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+              const sanitized = e.target.value
+                .toUpperCase()
+                .replace(/[^A-Z0-9]/g, "")
+                .slice(0, 6);
               setInviteCode(sanitized);
               onClearError();
             }}

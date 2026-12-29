@@ -68,10 +68,7 @@ export function resolveDekLifetimeMs(rawTtlSec?: string | number | null): number
     return DEK_LIFETIME_MS;
   }
 
-  const clampedSec = Math.min(
-    MAX_DEK_LIFETIME_SEC,
-    Math.max(MIN_DEK_LIFETIME_SEC, Math.floor(parsedSec))
-  );
+  const clampedSec = Math.min(MAX_DEK_LIFETIME_SEC, Math.max(MIN_DEK_LIFETIME_SEC, Math.floor(parsedSec)));
   return clampedSec * 1000;
 }
 
@@ -82,7 +79,10 @@ const activeDekMap = new Map<string, ActiveDek>();
 const dekGenerations = new Map<string, number>();
 
 /** Mutex to deduplicate concurrent in-flight DEK provisionings per profile in this isolate */
-const inFlightDekPromises = new Map<string, { pk: string; alg: PqcAlgorithm; ttlMs: number; promise: Promise<ActiveDek> }>();
+const inFlightDekPromises = new Map<
+  string,
+  { pk: string; alg: PqcAlgorithm; ttlMs: number; promise: Promise<ActiveDek> }
+>();
 
 /**
  * Key Provider / Consumer Interface:
@@ -120,7 +120,7 @@ export async function ensureActiveDek(
   profileId: string,
   pqcPublicKeyBase64: string,
   alg: PqcAlgorithm = "ML-KEM-1024",
-  dekLifetimeMs: number = resolveDekLifetimeMs()
+  dekLifetimeMs: number = resolveDekLifetimeMs(),
 ): Promise<ActiveDek> {
   const now = Date.now();
   const existing = activeDekMap.get(profileId);
@@ -175,7 +175,7 @@ export async function rotateDek(
   profileId: string,
   pqcPublicKeyBase64: string,
   alg?: PqcAlgorithm,
-  dekLifetimeMs: number = resolveDekLifetimeMs()
+  dekLifetimeMs: number = resolveDekLifetimeMs(),
 ): Promise<ActiveDek> {
   const startGen = dekGenerations.get(profileId) ?? 0;
   const now = Date.now();
@@ -185,8 +185,7 @@ export async function rotateDek(
 
   // 1. Encapsulate with recipient's public key
   const pkBytes = fromBase64(pqcPublicKeyBase64);
-  const resolvedAlg: PqcAlgorithm =
-    alg ?? (pkBytes.byteLength === 1568 ? "ML-KEM-1024" : "P256-MLKEM768");
+  const resolvedAlg: PqcAlgorithm = alg ?? (pkBytes.byteLength === 1568 ? "ML-KEM-1024" : "P256-MLKEM768");
   const { kemCtBytes, sharedSecret } = encapsulatePqcDek(pkBytes, resolvedAlg);
 
   // 2. Derive 256-bit AES-GCM DEK (HKDF-SHA384 for CNSA 2.0 v3, HKDF-SHA256 for v2) and scrub raw shared secret
@@ -205,15 +204,13 @@ export async function rotateDek(
   const kemKeyId = `kem_${generateLogId()}`;
   const kemCtBlob = kemCtBytes.buffer.slice(
     kemCtBytes.byteOffset,
-    kemCtBytes.byteOffset + kemCtBytes.byteLength
+    kemCtBytes.byteOffset + kemCtBytes.byteLength,
   ) as ArrayBuffer;
 
   // 4. Persist KEM ciphertext BLOB to kem_keys table in D1 (fail closed so logs never reference unpersisted keys)
   try {
     await db
-      .prepare(
-        "INSERT INTO kem_keys (id, profile_id, kem_ct, created_at, expires_at) VALUES (?, ?, ?, ?, ?)"
-      )
+      .prepare("INSERT INTO kem_keys (id, profile_id, kem_ct, created_at, expires_at) VALUES (?, ?, ?, ?, ?)")
       .bind(kemKeyId, profileId, kemCtBlob, nowSec, expiresAtSec)
       .run();
   } catch (err) {

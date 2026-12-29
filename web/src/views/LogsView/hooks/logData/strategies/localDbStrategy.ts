@@ -36,7 +36,7 @@ export async function queryInitialLocalLogs(
   params: LocalDbQueryParams,
   signal: AbortSignal,
   forceSync: boolean,
-  onImmediateLocalHit?: (result: LocalDbInitialResult) => void
+  onImmediateLocalHit?: (result: LocalDbInitialResult) => void,
 ): Promise<{ success: boolean; result?: LocalDbInitialResult }> {
   const isDbReady = await localDb.init();
   if (!isDbReady || signal.aborted) {
@@ -52,7 +52,7 @@ export async function queryInitialLocalLogs(
     ispFilter,
     since,
     until,
-    limit
+    limit,
   } = params;
 
   let localResult = await localDb.queryLogs({
@@ -66,7 +66,7 @@ export async function queryInitialLocalLogs(
     until,
     before: undefined,
     limit,
-    offset: 0
+    offset: 0,
   });
 
   if (signal.aborted) return { success: false };
@@ -75,7 +75,7 @@ export async function queryInitialLocalLogs(
     onImmediateLocalHit({
       rows: localResult.rows,
       hasMore: localResult.rows.length >= limit,
-      stats: localResult.stats
+      stats: localResult.stats,
     });
   }
 
@@ -84,13 +84,7 @@ export async function queryInitialLocalLogs(
   let priorWatermark: Awaited<ReturnType<typeof localDb.getWatermark>> = null;
   try {
     priorWatermark = await localDb.getWatermark(profileId);
-    const inserted = await localDb.syncProfileLogs(
-      profileId,
-      undefined,
-      since,
-      signal,
-      forceSync
-    );
+    const inserted = await localDb.syncProfileLogs(profileId, undefined, since, signal, forceSync);
     syncSucceeded = !signal.aborted;
 
     if (!signal.aborted && (inserted > 0 || localResult.rows.length === 0)) {
@@ -105,7 +99,7 @@ export async function queryInitialLocalLogs(
         until,
         before: undefined,
         limit,
-        offset: 0
+        offset: 0,
       });
 
       if (signal.aborted) return { success: false };
@@ -129,8 +123,8 @@ export async function queryInitialLocalLogs(
       result: {
         rows: localResult.rows,
         hasMore: localResult.rows.length >= limit,
-        stats: localResult.stats
-      }
+        stats: localResult.stats,
+      },
     };
   }
 
@@ -143,7 +137,7 @@ export async function queryInitialLocalLogs(
 export async function queryMoreLocalLogs(
   params: LocalDbQueryParams,
   before: number,
-  signal: AbortSignal
+  signal: AbortSignal,
 ): Promise<{ success: boolean; result?: LocalDbPaginationResult }> {
   const isDbReady = await localDb.init();
   if (!isDbReady || signal.aborted) {
@@ -159,7 +153,7 @@ export async function queryMoreLocalLogs(
     ispFilter,
     since,
     until,
-    limit
+    limit,
   } = params;
 
   const localResult = await localDb.queryLogs({
@@ -173,7 +167,7 @@ export async function queryMoreLocalLogs(
     until,
     before,
     limit,
-    offset: 0
+    offset: 0,
   });
 
   if (signal.aborted) return { success: false };
@@ -183,20 +177,14 @@ export async function queryMoreLocalLogs(
       success: true,
       result: {
         rows: localResult.rows,
-        hasMore: localResult.rows.length >= limit
-      }
+        hasMore: localResult.rows.length >= limit,
+      },
     };
   }
 
   if (before > since) {
     try {
-      const backfilled = await localDb.backfillLogs(
-        profileId,
-        before,
-        since,
-        limit,
-        signal
-      );
+      const backfilled = await localDb.backfillLogs(profileId, before, since, limit, signal);
       if (signal.aborted) return { success: false };
 
       if (backfilled.length > 0) {
@@ -211,7 +199,7 @@ export async function queryMoreLocalLogs(
           until,
           before,
           limit,
-          offset: 0
+          offset: 0,
         });
         if (signal.aborted) return { success: false };
 
@@ -219,8 +207,8 @@ export async function queryMoreLocalLogs(
           success: true,
           result: {
             rows: moreLocal.rows,
-            hasMore: moreLocal.rows.length >= limit && backfilled.length >= limit
-          }
+            hasMore: moreLocal.rows.length >= limit && backfilled.length >= limit,
+          },
         };
       }
 
@@ -228,8 +216,8 @@ export async function queryMoreLocalLogs(
         success: true,
         result: {
           rows: localResult.rows,
-          hasMore: false
-        }
+          hasMore: false,
+        },
       };
     } catch (backfillErr: unknown) {
       if ((backfillErr as Error).name !== "AbortError") {
@@ -239,8 +227,8 @@ export async function queryMoreLocalLogs(
         success: true,
         result: {
           rows: localResult.rows,
-          hasMore: false
-        }
+          hasMore: false,
+        },
       };
     }
   }
@@ -249,7 +237,7 @@ export async function queryMoreLocalLogs(
     success: true,
     result: {
       rows: localResult.rows,
-      hasMore: false
-    }
+      hasMore: false,
+    },
   };
 }

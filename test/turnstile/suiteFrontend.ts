@@ -19,7 +19,11 @@ export function runFrontendSuite(): void {
 
   const searchParams = new URL(expectedFullSrc).searchParams;
   assert.strictEqual(searchParams.get("render"), "explicit", "Turnstile script must specify render=explicit");
-  assert.strictEqual(searchParams.get("onload"), "onloadTurnstileCallback", "Turnstile script must specify onload callback");
+  assert.strictEqual(
+    searchParams.get("onload"),
+    "onloadTurnstileCallback",
+    "Turnstile script must specify onload callback",
+  );
   console.log("  PASS: Turnstile script tag URL matches explicit render specification.");
 
   // 2. Simulate useTurnstile state machine transitions
@@ -83,7 +87,7 @@ export function runFrontendSuite(): void {
       token = null;
       status = "error";
       parentError = "Verification service failed to load.";
-    }
+    },
   });
 
   assert.strictEqual(widgetId, "widget_mock_123");

@@ -45,7 +45,7 @@ export function formatDateTimeLocal(ms: number): string {
  */
 export function buildCustomRangeFromEnd(
   endInput: string,
-  baseRange: PresetTimeRange
+  baseRange: PresetTimeRange,
 ): { start: string; end: string } | null {
   if (!endInput) return null;
   const endMs = new Date(endInput).getTime();
@@ -62,10 +62,7 @@ export function buildCustomRangeFromEnd(
 /**
  * Calculates Unix timestamp boundaries (in seconds) for a given time range or custom date range.
  */
-export function calculateTimeBoundaries(
-  range: TimeRange,
-  customRange: { start: string; end: string }
-): TimeBoundaries {
+export function calculateTimeBoundaries(range: TimeRange, customRange: { start: string; end: string }): TimeBoundaries {
   const now = Math.floor(Date.now() / 1000);
 
   if (range === "custom" && customRange.start && customRange.end) {

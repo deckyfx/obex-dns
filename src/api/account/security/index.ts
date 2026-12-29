@@ -29,7 +29,7 @@ export async function handleSecurityRequest(
   env: Env,
   user: User,
   pathParts: string[],
-  ctx: ExecutionContext
+  ctx: ExecutionContext,
 ): Promise<Response> {
   const action = pathParts[2];
 
@@ -55,4 +55,3 @@ export async function handleSecurityRequest(
       return new Response("Not Found", { status: 404 });
   }
 }
-

@@ -10,10 +10,12 @@ export const usePresetLists = () => {
     getPresetFilters()
       .then((config) => {
         if (config && Array.isArray(config)) {
-          setPresets(config.map((item: any) => ({
-            label: t(item.label),
-            url: item.url
-          })));
+          setPresets(
+            config.map((item: any) => ({
+              label: t(item.label),
+              url: item.url,
+            })),
+          );
         }
       })
       .catch((e) => console.warn("Failed to fetch preset filters from API", e));

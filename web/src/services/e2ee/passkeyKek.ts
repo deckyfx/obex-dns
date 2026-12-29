@@ -26,7 +26,7 @@ export interface DerivePasskeyKekOptions {
  */
 export async function derivePasskeyKek(
   saltScope: string = "account",
-  options?: DerivePasskeyKekOptions
+  options?: DerivePasskeyKekOptions,
 ): Promise<DerivedPasskeyKek> {
   const authOptions = await getPasskeyAuthOptions();
   const normalizeB64 = (s: string) => (s || "").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
@@ -45,7 +45,8 @@ export async function derivePasskeyKek(
     if (filtered.length === 0) {
       const passkeys = await getPasskeys();
       const matchedPasskeys = passkeys.filter(
-        (p) => targetSet.has(p.id) || targetSet.has(p.credential_id) || targetNormSet.has(normalizeB64(p.credential_id))
+        (p) =>
+          targetSet.has(p.id) || targetSet.has(p.credential_id) || targetNormSet.has(normalizeB64(p.credential_id)),
       );
       if (matchedPasskeys.length > 0) {
         const matchedCredIds = new Set(matchedPasskeys.map((p) => normalizeB64(p.credential_id)));
@@ -106,7 +107,7 @@ export async function derivePasskeyKek(
           prf: {
             eval: prfEval,
           },
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } as any,
       },
     })) as PublicKeyCredential;
@@ -130,7 +131,7 @@ export async function derivePasskeyKek(
     }
   } else {
     throw new Error(
-      "Passkey authenticator does not support WebAuthn PRF extension. Please unlock using your Recovery Key."
+      "Passkey authenticator does not support WebAuthn PRF extension. Please unlock using your Recovery Key.",
     );
   }
 

@@ -14,13 +14,15 @@ export function buildDomainRollupInsertStatement(
   sinceSec: number,
   untilSec: number,
   minDomainCount: number,
-  onConflictUpdate: boolean
+  onConflictUpdate: boolean,
 ): D1PreparedStatement {
   const conflictClause = onConflictUpdate
     ? "ON CONFLICT (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id)\n      DO UPDATE SET count = excluded.count"
     : "ON CONFLICT (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id)\n      DO NOTHING";
 
-  return db.prepare(`
+  return db
+    .prepare(
+      `
     INSERT INTO hourly_rollups (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id, count)
     SELECT
         ?,
@@ -38,7 +40,9 @@ export function buildDomainRollupInsertStatement(
     GROUP BY (timestamp / 3600) * 3600, domain, action, COALESCE(access_point_id, '')
     HAVING COUNT(*) >= ?
     ${conflictClause}
-  `).bind(profileId, profileId, sinceSec, untilSec, minDomainCount);
+  `,
+    )
+    .bind(profileId, profileId, sinceSec, untilSec, minDomainCount);
 }
 
 /**
@@ -50,10 +54,12 @@ export function buildProfileHourlyRollupStatements(
   effectiveSince: number,
   effectiveUntil: number,
   hasPlaintextLogs: boolean,
-  minDomainCount: number
+  minDomainCount: number,
 ): D1PreparedStatement[] {
   const statements: D1PreparedStatement[] = [
-    db.prepare(`
+    db
+      .prepare(
+        `
       INSERT INTO hourly_rollups (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id, count)
       SELECT
           ?,
@@ -68,12 +74,16 @@ export function buildProfileHourlyRollupStatements(
       GROUP BY (timestamp / 3600) * 3600, action, COALESCE(access_point_id, '')
       ON CONFLICT (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id)
       DO UPDATE SET count = excluded.count
-    `).bind(profileId, profileId, effectiveSince, effectiveUntil),
+    `,
+      )
+      .bind(profileId, profileId, effectiveSince, effectiveUntil),
   ];
 
   if (hasPlaintextLogs) {
     statements.push(
-      db.prepare(`
+      db
+        .prepare(
+          `
         INSERT INTO hourly_rollups (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id, count)
         SELECT
             ?,
@@ -90,9 +100,13 @@ export function buildProfileHourlyRollupStatements(
         GROUP BY (timestamp / 3600) * 3600, client_ip, COALESCE(geo_country, ''), COALESCE(access_point_id, '')
         ON CONFLICT (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id)
         DO UPDATE SET count = excluded.count
-      `).bind(profileId, profileId, effectiveSince, effectiveUntil),
+      `,
+        )
+        .bind(profileId, profileId, effectiveSince, effectiveUntil),
 
-      db.prepare(`
+      db
+        .prepare(
+          `
         INSERT INTO hourly_rollups (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id, count)
         SELECT
             ?,
@@ -127,11 +141,15 @@ export function buildProfileHourlyRollupStatements(
                  COALESCE(access_point_id, '')
         ON CONFLICT (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id)
         DO UPDATE SET count = excluded.count
-      `).bind(profileId, profileId, effectiveSince, effectiveUntil),
+      `,
+        )
+        .bind(profileId, profileId, effectiveSince, effectiveUntil),
 
       buildDomainRollupInsertStatement(db, profileId, effectiveSince, effectiveUntil, minDomainCount, true),
 
-      db.prepare(`
+      db
+        .prepare(
+          `
         INSERT INTO hourly_rollups (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id, count)
         SELECT
             ?,
@@ -168,7 +186,9 @@ export function buildProfileHourlyRollupStatements(
         HAVING sub_key != ''
         ON CONFLICT (profile_id, metric_type, hour_timestamp, key, sub_key, access_point_id)
         DO UPDATE SET count = excluded.count
-      `).bind(profileId, profileId, effectiveSince, effectiveUntil)
+      `,
+        )
+        .bind(profileId, profileId, effectiveSince, effectiveUntil),
     );
   }
 

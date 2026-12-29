@@ -1,15 +1,5 @@
 import React from "react";
-import {
-  H5,
-  Button,
-  Intent,
-  HTMLTable,
-  Dialog,
-  FormGroup,
-  InputGroup,
-  HTMLSelect,
-  Tag,
-} from "@blueprintjs/core";
+import { H5, Button, Intent, HTMLTable, Dialog, FormGroup, InputGroup, HTMLSelect, Tag } from "@blueprintjs/core";
 import { Trash2, KeyRound, Plus, Copy, Check } from "lucide-react";
 import type { TFunction } from "i18next";
 import { formatDateTime } from "../../../../utils/date";
@@ -45,7 +35,9 @@ export const InviteCodesSection: React.FC<InviteCodesSectionProps> = ({
           <KeyRound className="w-4 h-4 text-blue-500 shrink-0" />
           <span>{t("account.inviteCodeList", "邀请码列表")}</span>
         </H5>
-        <Tag minimal round>{inviteCodes.length}</Tag>
+        <Tag minimal round>
+          {inviteCodes.length}
+        </Tag>
       </div>
       <Button
         small
@@ -81,18 +73,12 @@ export const InviteCodesSection: React.FC<InviteCodesSectionProps> = ({
                 <tr key={ic.code}>
                   <td className="whitespace-nowrap">
                     <div className="inline-flex items-center gap-1.5">
-                      <code className="text-xs font-mono font-semibold tracking-wider select-all">
-                        {ic.code}
-                      </code>
+                      <code className="text-xs font-mono font-semibold tracking-wider select-all">{ic.code}</code>
                       <Button
                         minimal
                         small
                         icon={
-                          copiedCode === ic.code ? (
-                            <Check size={12} className="text-green-500" />
-                          ) : (
-                            <Copy size={12} />
-                          )
+                          copiedCode === ic.code ? <Check size={12} className="text-green-500" /> : <Copy size={12} />
                         }
                         title={t("common.copy", "复制")}
                         onClick={() => onCopyInviteCode(ic.code)}
@@ -101,12 +87,7 @@ export const InviteCodesSection: React.FC<InviteCodesSectionProps> = ({
                   </td>
                   <td className="text-xs font-mono whitespace-nowrap">{ic.max_uses}</td>
                   <td className="whitespace-nowrap">
-                    <Tag
-                      minimal
-                      round
-                      intent={isExhausted ? Intent.DANGER : Intent.SUCCESS}
-                      className="font-mono"
-                    >
+                    <Tag minimal round intent={isExhausted ? Intent.DANGER : Intent.SUCCESS} className="font-mono">
                       {ic.remaining_uses}
                     </Tag>
                   </td>
@@ -117,11 +98,7 @@ export const InviteCodesSection: React.FC<InviteCodesSectionProps> = ({
                       </span>
                     ) : (
                       <div className="inline-flex items-center gap-1.5">
-                        <span
-                          className={
-                            isExpired ? "text-red-500 line-through" : "text-gray-600 dark:text-gray-300"
-                          }
-                        >
+                        <span className={isExpired ? "text-red-500 line-through" : "text-gray-600 dark:text-gray-300"}>
                           {formatDateTime(new Date(ic.expires_at * 1000))}
                         </span>
                         {isExpired && (
@@ -189,12 +166,7 @@ export const InviteCodeCreateDialog: React.FC<InviteCodeCreateDialogProps> = ({
   onSubmit,
   t,
 }) => (
-  <Dialog
-    isOpen={isOpen}
-    onClose={onClose}
-    title={t("account.createInviteCode", "创建邀请码")}
-    icon="key"
-  >
+  <Dialog isOpen={isOpen} onClose={onClose} title={t("account.createInviteCode", "创建邀请码")} icon="key">
     <form
       className="p-6 space-y-4"
       onSubmit={(e) => {
@@ -208,7 +180,7 @@ export const InviteCodeCreateDialog: React.FC<InviteCodeCreateDialogProps> = ({
         label={t("account.inviteCodeOptionalLabel", "邀请码（可选）")}
         helperText={t(
           "account.inviteCodeOptionalHelper",
-          "留空将自动生成 6 位大写英文字母或数字；手动填写需为 6 位大写字母/数字。"
+          "留空将自动生成 6 位大写英文字母或数字；手动填写需为 6 位大写字母/数字。",
         )}
       >
         <InputGroup
@@ -217,7 +189,10 @@ export const InviteCodeCreateDialog: React.FC<InviteCodeCreateDialogProps> = ({
           className="font-mono uppercase tracking-widest"
           placeholder={t("account.inviteCodeOptionalPlaceholder", "留空自动随机生成")}
           onChange={(e) => {
-            const sanitized = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
+            const sanitized = e.target.value
+              .toUpperCase()
+              .replace(/[^A-Z0-9]/g, "")
+              .slice(0, 6);
             onInviteCodeInputChange(sanitized);
           }}
           autoFocus
@@ -257,12 +232,7 @@ export const InviteCodeCreateDialog: React.FC<InviteCodeCreateDialogProps> = ({
       )}
       <div className="flex justify-end gap-2 mt-6">
         <Button type="button" text={t("account.cancel")} onClick={onClose} />
-        <Button
-          type="submit"
-          intent={Intent.PRIMARY}
-          text={t("account.createNow")}
-          loading={createInviteLoading}
-        />
+        <Button type="submit" intent={Intent.PRIMARY} text={t("account.createNow")} loading={createInviteLoading} />
       </div>
     </form>
   </Dialog>

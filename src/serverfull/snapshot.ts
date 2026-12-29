@@ -4,11 +4,11 @@
  * subprocesses and delegating storage inspection, pruning, and range streaming to `./snapshot/*`.
  */
 
-import crypto from 'node:crypto';
-import fs from 'node:fs';
-import path from 'node:path';
-import { spawn, ChildProcess } from 'node:child_process';
-import zlib from 'node:zlib';
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { spawn, ChildProcess } from "node:child_process";
+import zlib from "node:zlib";
 import type {
   ActiveSnapshotCapture,
   DatabaseSnapshotItem,
@@ -16,8 +16,8 @@ import type {
   DatabaseStorageStats,
   Env,
   ServerfullSnapshotBridge,
-} from '../types';
-import { resolveEffectiveEnv } from '../lib/runtimeSettings';
+} from "../types";
+import { resolveEffectiveEnv } from "../lib/runtimeSettings";
 import {
   ResolvedSnapshotConfig,
   SnapshotLockState,
@@ -26,8 +26,8 @@ import {
   isProcessAlive,
   resolveSnapshotConfig,
   writeJsonAtomic,
-} from './snapshot/config';
-import { CAPTURE_SUBPROCESS_SCRIPT } from './snapshot/subprocessScript';
+} from "./snapshot/config";
+import { CAPTURE_SUBPROCESS_SCRIPT } from "./snapshot/subprocessScript";
 import {
   cleanupTempSnapshotArtifacts,
   computeSnapshotStorageStats,
@@ -37,7 +37,7 @@ import {
   openSnapshotDownloadStream,
   pruneAndListSnapshotFiles,
   readActiveSnapshotLock,
-} from './snapshot/storage';
+} from "./snapshot/storage";
 
 export { resolveSnapshotConfig };
 export type { ResolvedSnapshotConfig };
@@ -80,8 +80,8 @@ export class ServerfullSnapshotManager implements ServerfullSnapshotBridge {
 
     let activeCapture: ActiveSnapshotCapture | null = null;
     if (lock) {
-      let progress = typeof lock.progress === 'number' ? Math.max(0, Math.min(99, lock.progress)) : 0;
-      if (!lock.cancelRequested && lock.stage === 'vacuumming' && storage.dbMainBytes > 0) {
+      let progress = typeof lock.progress === "number" ? Math.max(0, Math.min(99, lock.progress)) : 0;
+      if (!lock.cancelRequested && lock.stage === "vacuumming" && storage.dbMainBytes > 0) {
         const tmpSqliteSize = getFileSizeSafe(path.join(cfg.snapshotDir, `.tmp-${lock.id}.sqlite`));
         if (tmpSqliteSize > 0) {
           const vacuumPct = Math.min(48, Math.max(5, Math.round((tmpSqliteSize / storage.dbMainBytes) * 48)));
@@ -91,7 +91,7 @@ export class ServerfullSnapshotManager implements ServerfullSnapshotBridge {
       activeCapture = {
         id: lock.id,
         startedAt: lock.startedAt,
-        stage: lock.cancelRequested ? 'cancelling' : lock.stage,
+        stage: lock.cancelRequested ? "cancelling" : lock.stage,
         progress,
       };
     }
@@ -110,19 +110,19 @@ export class ServerfullSnapshotManager implements ServerfullSnapshotBridge {
   }
 
   public async startCapture(): Promise<ActiveSnapshotCapture> {
-    if (typeof zlib.createZstdCompress !== 'function') {
-      throw new Error('ZSTD_UNSUPPORTED: Current JavaScript runtime does not support native Zstd compression.');
+    if (typeof zlib.createZstdCompress !== "function") {
+      throw new Error("ZSTD_UNSUPPORTED: Current JavaScript runtime does not support native Zstd compression.");
     }
 
     const cfg = await this.getEffectiveConfig();
     ensureSnapshotDir(cfg.snapshotDir);
 
     if (readActiveSnapshotLock(cfg.snapshotDir)) {
-      throw new Error('SNAPSHOT_IN_PROGRESS');
+      throw new Error("SNAPSHOT_IN_PROGRESS");
     }
 
     const startedAt = Math.floor(Date.now() / 1000);
-    const shortId = crypto.randomBytes(3).toString('hex');
+    const shortId = crypto.randomBytes(3).toString("hex");
     const id = `${formatSnapshotTimestampUtc(startedAt)}-${shortId}`;
     const finalFilename = `dns-worker-snapshot-${id}.sqlite.zst`;
 
@@ -136,34 +136,34 @@ export class ServerfullSnapshotManager implements ServerfullSnapshotBridge {
       pid: 0,
       workerPid: process.pid,
       startedAt,
-      stage: 'vacuumming',
+      stage: "vacuumming",
       progress: 0,
       cancelRequested: false,
     };
 
     try {
-      const fd = fs.openSync(lockPath, 'wx');
+      const fd = fs.openSync(lockPath, "wx");
       try {
-        fs.writeFileSync(fd, JSON.stringify(initialLock), 'utf-8');
+        fs.writeFileSync(fd, JSON.stringify(initialLock), "utf-8");
       } finally {
         fs.closeSync(fd);
       }
     } catch (err: unknown) {
-      if ((err as { code?: string })?.code === 'EEXIST') {
-        throw new Error('SNAPSHOT_IN_PROGRESS');
+      if ((err as { code?: string })?.code === "EEXIST") {
+        throw new Error("SNAPSHOT_IN_PROGRESS");
       }
       throw err;
     }
 
     const isBun = Boolean((process.versions as Record<string, string | undefined>).bun);
     const execArgs = isBun
-      ? ['-e', CAPTURE_SUBPROCESS_SCRIPT]
-      : ['--input-type=commonjs', '-e', CAPTURE_SUBPROCESS_SCRIPT];
+      ? ["-e", CAPTURE_SUBPROCESS_SCRIPT]
+      : ["--input-type=commonjs", "-e", CAPTURE_SUBPROCESS_SCRIPT];
 
     let child: ChildProcess;
     try {
       child = spawn(process.execPath, execArgs, {
-        stdio: ['ignore', 'ignore', 'pipe'],
+        stdio: ["ignore", "ignore", "pipe"],
         env: {
           ...process.env,
           SNAPSHOT_DB_PATH: cfg.dbPath,
@@ -177,15 +177,17 @@ export class ServerfullSnapshotManager implements ServerfullSnapshotBridge {
         writeJsonAtomic(lockPath, { ...initialLock, pid: child.pid });
       }
     } catch (err) {
-      try { fs.rmSync(lockPath, { force: true }); } catch {}
+      try {
+        fs.rmSync(lockPath, { force: true });
+      } catch {}
       throw err;
     }
 
     this.activeChild = child;
 
-    let stderrBuf = '';
-    child.stderr?.on('data', (chunk: Buffer) => {
-      stderrBuf += chunk.toString('utf-8');
+    let stderrBuf = "";
+    child.stderr?.on("data", (chunk: Buffer) => {
+      stderrBuf += chunk.toString("utf-8");
     });
 
     if (this.activeMonitorTimer) {
@@ -194,14 +196,16 @@ export class ServerfullSnapshotManager implements ServerfullSnapshotBridge {
     this.activeMonitorTimer = setInterval(() => {
       try {
         if (!fs.existsSync(lockPath)) return;
-        const lock = JSON.parse(fs.readFileSync(lockPath, 'utf-8')) as SnapshotLockState;
+        const lock = JSON.parse(fs.readFileSync(lockPath, "utf-8")) as SnapshotLockState;
         if (lock.cancelRequested && this.activeChild === child) {
-          try { child.kill('SIGKILL'); } catch {}
+          try {
+            child.kill("SIGKILL");
+          } catch {}
         }
       } catch {}
     }, 200);
 
-    child.once('exit', (code, signal) => {
+    child.once("exit", (code, signal) => {
       if (this.activeChild === child) {
         this.activeChild = null;
       }
@@ -217,13 +221,15 @@ export class ServerfullSnapshotManager implements ServerfullSnapshotBridge {
       cleanupTempSnapshotArtifacts(cfg.snapshotDir, id);
       try {
         if (fs.existsSync(lockPath)) {
-          const cur = JSON.parse(fs.readFileSync(lockPath, 'utf-8')) as SnapshotLockState;
+          const cur = JSON.parse(fs.readFileSync(lockPath, "utf-8")) as SnapshotLockState;
           if (cur.id === id) {
             fs.rmSync(lockPath, { force: true });
           }
         }
       } catch {
-        try { fs.rmSync(lockPath, { force: true }); } catch {}
+        try {
+          fs.rmSync(lockPath, { force: true });
+        } catch {}
       }
 
       pruneAndListSnapshotFiles(cfg);
@@ -232,7 +238,7 @@ export class ServerfullSnapshotManager implements ServerfullSnapshotBridge {
     return {
       id,
       startedAt,
-      stage: 'vacuumming',
+      stage: "vacuumming",
       progress: 0,
     };
   }
@@ -248,7 +254,7 @@ export class ServerfullSnapshotManager implements ServerfullSnapshotBridge {
 
     const updated: SnapshotLockState = {
       ...lock,
-      stage: 'cancelling',
+      stage: "cancelling",
       cancelRequested: true,
     };
     try {
@@ -257,11 +263,11 @@ export class ServerfullSnapshotManager implements ServerfullSnapshotBridge {
 
     if (this.activeChild) {
       try {
-        this.activeChild.kill('SIGKILL');
+        this.activeChild.kill("SIGKILL");
       } catch {}
     } else if (lock.pid > 0 && lock.pid !== lock.workerPid && isProcessAlive(lock.pid)) {
       try {
-        process.kill(lock.pid, 'SIGKILL');
+        process.kill(lock.pid, "SIGKILL");
       } catch {}
     }
 
@@ -275,7 +281,9 @@ export class ServerfullSnapshotManager implements ServerfullSnapshotBridge {
 
     if (!isProcessAlive(lock.pid)) {
       cleanupTempSnapshotArtifacts(cfg.snapshotDir, lock.id);
-      try { fs.rmSync(lockPath, { force: true }); } catch {}
+      try {
+        fs.rmSync(lockPath, { force: true });
+      } catch {}
     }
 
     return { aborted: true };

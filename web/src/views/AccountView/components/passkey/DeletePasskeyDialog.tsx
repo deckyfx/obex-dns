@@ -40,7 +40,7 @@ export const DeletePasskeyDialog: React.FC<DeletePasskeyDialogProps> = ({
   onConfirm,
   password,
   setPassword,
-  error
+  error,
 }) => {
   const { t } = useTranslation();
 
@@ -63,7 +63,7 @@ export const DeletePasskeyDialog: React.FC<DeletePasskeyDialogProps> = ({
             {t(
               "account.passkey.deleteConfirm",
               'Are you sure you want to delete passkey "{{name}}"? You will no longer be able to use this passkey for MFA.',
-              { name: targetToDelete?.name }
+              { name: targetToDelete?.name },
             )}
           </p>
           {setPassword && (
@@ -90,11 +90,7 @@ export const DeletePasskeyDialog: React.FC<DeletePasskeyDialogProps> = ({
         </div>
         <div className={Classes.DIALOG_FOOTER}>
           <div className={Classes.DIALOG_FOOTER_ACTIONS}>
-            <Button
-              text={t("common.cancel", "Cancel")}
-              onClick={onClose}
-              disabled={deleting}
-            />
+            <Button text={t("common.cancel", "Cancel")} onClick={onClose} disabled={deleting} />
             <Button
               intent={Intent.DANGER}
               text={t("common.delete", "Delete")}

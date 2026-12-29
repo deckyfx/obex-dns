@@ -29,7 +29,7 @@ class MockCache {
 
 const mockCtx = {
   waitUntil: () => {},
-  passThroughOnException: () => {}
+  passThroughOnException: () => {},
 } as unknown as ExecutionContext;
 
 async function runMaxUsersTestSuite(): Promise<void> {
@@ -49,7 +49,7 @@ async function runMaxUsersTestSuite(): Promise<void> {
     DB: db,
     ASSETS: { fetch: async () => new Response("Not Found", { status: 404 }) },
     JWT_SECRET: "test_jwt_secret_must_be_at_least_32_characters_long_for_security",
-    MAX_USERS: "2"
+    MAX_USERS: "2",
   };
 
   const userModel = new UserModel(db, env);
@@ -67,12 +67,12 @@ async function runMaxUsersTestSuite(): Promise<void> {
       "Content-Type": "application/json",
       "CF-Connecting-IP": "1.2.3.4",
       "CF-IPLatitude": "37.7749",
-      "CF-IPLongitude": "-122.4194"
+      "CF-IPLongitude": "-122.4194",
     },
     body: JSON.stringify({
       username: "admin_user",
-      password: "Password12345!"
-    })
+      password: "Password12345!",
+    }),
   });
   const regRes1 = await handleAuthRegisterRequest(regReq1, env);
   assert.strictEqual(regRes1.status, 200, `First admin registration should succeed: status=${regRes1.status}`);
@@ -87,12 +87,12 @@ async function runMaxUsersTestSuite(): Promise<void> {
       "Content-Type": "application/json",
       "CF-Connecting-IP": "1.2.3.5",
       "CF-IPLatitude": "37.7749",
-      "CF-IPLongitude": "-122.4194"
+      "CF-IPLongitude": "-122.4194",
     },
     body: JSON.stringify({
       username: "regular_user2",
-      password: "Password12345!"
-    })
+      password: "Password12345!",
+    }),
   });
   const regRes2 = await handleAuthRegisterRequest(regReq2, env);
   assert.strictEqual(regRes2.status, 200, `Second user registration should succeed: status=${regRes2.status}`);
@@ -106,12 +106,12 @@ async function runMaxUsersTestSuite(): Promise<void> {
       "Content-Type": "application/json",
       "CF-Connecting-IP": "1.2.3.6",
       "CF-IPLatitude": "37.7749",
-      "CF-IPLongitude": "-122.4194"
+      "CF-IPLongitude": "-122.4194",
     },
     body: JSON.stringify({
       username: "blocked_user3",
-      password: "Password12345!"
-    })
+      password: "Password12345!",
+    }),
   });
   const regRes3 = await handleAuthRegisterRequest(regReq3, env);
   assert.strictEqual(regRes3.status, 403, "Third user registration must return HTTP 403");
@@ -124,7 +124,7 @@ async function runMaxUsersTestSuite(): Promise<void> {
     id: "admin_user_id",
     username: "admin_user",
     role: "admin",
-    created_at: Math.floor(Date.now() / 1000)
+    created_at: Math.floor(Date.now() / 1000),
   };
 
   const adminCreateReq = new Request("http://localhost/api/admin/users", {
@@ -133,8 +133,8 @@ async function runMaxUsersTestSuite(): Promise<void> {
     body: JSON.stringify({
       username: "admin_created_user",
       password: "Password12345!",
-      role: "user"
-    })
+      role: "user",
+    }),
   });
   const adminCreateRes = await handleAdminRequest(adminCreateReq, env, adminUser, ["", "api", "users"], mockCtx);
   assert.strictEqual(adminCreateRes.status, 400, "Admin creation must be blocked with HTTP 400");
@@ -145,16 +145,20 @@ async function runMaxUsersTestSuite(): Promise<void> {
   const configReq = new Request("http://localhost/api/auth/config", { method: "GET" });
   const configRes = await handleAuthConfigRequest(configReq, env);
   assert.strictEqual(configRes.status, 200);
-  const configJson = await configRes.json() as any;
+  const configJson = (await configRes.json()) as any;
   assert.strictEqual(configJson.max_users, 2, "max_users should be 2");
   assert.strictEqual(configJson.max_users_reached, true, "max_users_reached should be true");
-  assert.strictEqual(configJson.registration_enabled, false, "registration_enabled should be false when max_users reached");
+  assert.strictEqual(
+    configJson.registration_enabled,
+    false,
+    "registration_enabled should be false when max_users reached",
+  );
 
   console.log("\n[7] Testing Dynamic Admin Settings Update (increasing max_users to 5)");
   const patchSettingsReq = new Request("http://localhost/api/admin/settings", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ max_users: "5" })
+    body: JSON.stringify({ max_users: "5" }),
   });
   const patchSettingsRes = await handleAdminRequest(patchSettingsReq, env, adminUser, ["", "api", "settings"], mockCtx);
   assert.strictEqual(patchSettingsRes.status, 200, "PATCH settings should succeed");
@@ -163,7 +167,7 @@ async function runMaxUsersTestSuite(): Promise<void> {
 
   console.log("\n[8] Testing Registration and Config after Quota Increase");
   const configRes2 = await handleAuthConfigRequest(configReq, env);
-  const configJson2 = await configRes2.json() as any;
+  const configJson2 = (await configRes2.json()) as any;
   assert.strictEqual(configJson2.max_users, 5, "max_users should now be 5");
   assert.strictEqual(configJson2.max_users_reached, false, "max_users_reached should now be false");
   assert.strictEqual(configJson2.registration_enabled, true, "registration_enabled should now be true");
@@ -174,12 +178,12 @@ async function runMaxUsersTestSuite(): Promise<void> {
       "Content-Type": "application/json",
       "CF-Connecting-IP": "1.2.3.7",
       "CF-IPLatitude": "37.7749",
-      "CF-IPLongitude": "-122.4194"
+      "CF-IPLongitude": "-122.4194",
     },
     body: JSON.stringify({
       username: "allowed_user3",
-      password: "Password12345!"
-    })
+      password: "Password12345!",
+    }),
   });
   const regRes4 = await handleAuthRegisterRequest(regReq4, env);
   assert.strictEqual(regRes4.status, 200, `User 3 registration should now succeed: status=${regRes4.status}`);
@@ -189,11 +193,11 @@ async function runMaxUsersTestSuite(): Promise<void> {
   const patchUnlimitedReq = new Request("http://localhost/api/admin/settings", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ max_users: "0" })
+    body: JSON.stringify({ max_users: "0" }),
   });
   await handleAdminRequest(patchUnlimitedReq, env, adminUser, ["", "api", "settings"], mockCtx);
   const configRes3 = await handleAuthConfigRequest(configReq, env);
-  const configJson3 = await configRes3.json() as any;
+  const configJson3 = (await configRes3.json()) as any;
   assert.strictEqual(configJson3.max_users, null, "max_users 0 should be exposed as null (unlimited)");
   assert.strictEqual(configJson3.max_users_reached, false, "max_users_reached should be false for unlimited");
   assert.strictEqual(configJson3.registration_enabled, true, "registration_enabled should be true for unlimited");

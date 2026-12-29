@@ -45,16 +45,14 @@ export function useBulkRuleActions({
   const [isTogglingBulk, setIsTogglingBulk] = useState(false);
 
   const handleToggleSelectRule = useCallback((id: number): void => {
-    setSelectedRuleIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+    setSelectedRuleIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
   }, []);
 
   const handleToggleSelectAll = useCallback(
     (checked: boolean): void => {
       setSelectedRuleIds(checked ? rules.map((r) => r.id) : []);
     },
-    [rules]
+    [rules],
   );
 
   const selectedRules = useMemo(() => {
@@ -64,12 +62,12 @@ export function useBulkRuleActions({
 
   const hasActiveSelected = useMemo(
     () => selectedRules.some((r) => r.enabled !== 0 && r.enabled !== false),
-    [selectedRules]
+    [selectedRules],
   );
 
   const hasDisabledSelected = useMemo(
     () => selectedRules.some((r) => r.enabled === 0 || r.enabled === false),
-    [selectedRules]
+    [selectedRules],
   );
 
   const handleBulkToggleEnabled = useCallback(
@@ -104,7 +102,7 @@ export function useBulkRuleActions({
         setIsTogglingBulk(false);
       }
     },
-    [fetchRules, profileId, selectedRuleIds, t, toasterRef]
+    [fetchRules, profileId, selectedRuleIds, t, toasterRef],
   );
 
   const handleConfirmBulkDelete = useCallback(async (): Promise<void> => {

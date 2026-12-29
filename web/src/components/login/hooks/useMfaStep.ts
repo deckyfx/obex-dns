@@ -32,7 +32,7 @@ export function useMfaStep({
   hasPasswordEntered,
   passkeyOptions,
   executeLogin,
-  onError
+  onError,
 }: UseMfaStepProps): UseMfaStepReturn {
   const [mfaMethod, setMfaMethod] = useState<"passkey" | "totp" | "recovery">("passkey");
   const [totpToken, setTotpToken] = useState<string>("");
@@ -51,7 +51,7 @@ export function useMfaStep({
       const assertion = await startPasskeyAuthentication(passkeyOptions as any);
       await executeLogin({
         useEnteredPassword: hasPasswordEntered,
-        passkeyAssertion: assertion
+        passkeyAssertion: assertion,
       });
     } catch (err: unknown) {
       console.error("Passkey authentication error:", err);
@@ -72,7 +72,7 @@ export function useMfaStep({
       }
       await executeLogin({
         useEnteredPassword: hasPasswordEntered,
-        totpToken: cleanToken
+        totpToken: cleanToken,
       });
     } else if (mfaMethod === "recovery") {
       const validation = await validateRecoveryKeyInput(recoveryKey);
@@ -81,14 +81,14 @@ export function useMfaStep({
           validation.reason === "checksum_mismatch"
             ? t("auth.recoveryChecksumFailedSubmit", "恢复密钥校验码错误，请核对后重试")
             : validation.reason === "unknown_word"
-            ? t("auth.recoveryUnknownWordSubmit", "存在不在 BIP-39 词库中的助记词，请核对拼写")
-            : t("auth.recoveryKeyRequired", "Please enter your recovery key")
+              ? t("auth.recoveryUnknownWordSubmit", "存在不在 BIP-39 词库中的助记词，请核对拼写")
+              : t("auth.recoveryKeyRequired", "Please enter your recovery key"),
         );
         return;
       }
       await executeLogin({
         useEnteredPassword: hasPasswordEntered,
-        recoveryKey: validation.normalized
+        recoveryKey: validation.normalized,
       });
     }
   };
@@ -111,6 +111,6 @@ export function useMfaStep({
     setPasskeyLoading,
     handlePasskeyLogin,
     handleStep3Submit,
-    resetMfaFields
+    resetMfaFields,
   };
 }

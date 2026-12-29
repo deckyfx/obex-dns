@@ -103,123 +103,99 @@ export const PersonalInfoCard: React.FC<PersonalInfoCardProps> = ({
       bodyClassName="space-y-4"
     >
       <FormGroup label={t("account.username")}>
-          {isEditingUsername ? (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!usernameLoading) {
-                  onUpdateUsername();
-                }
-              }}
-            >
-              <div className="flex gap-2">
-                <Tooltip
-                  content={t("account.formatTipUsername")}
-                  isOpen={usernameFocused}
-                  position={Position.TOP}
-                  intent={Intent.PRIMARY}
-                  className="w-full"
-                >
-                  <div className="w-full block">
-                    <InputGroup
-                      fill
-                      value={editUsername}
-                      onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
-                        setEditUsername(e.target.value)
-                      }
-                      onFocus={() => setUsernameFocused(true)}
-                      onBlur={() => setUsernameFocused(false)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Escape") {
-                          setIsEditingUsername(false);
-                          setEditUsername(me?.username || "");
-                        }
-                      }}
-                      autoFocus
-                    />
-                  </div>
-                </Tooltip>
-                <ButtonGroup>
-                  <Button
-                    type="submit"
-                    icon={<Check size={16} />}
-                    intent={Intent.SUCCESS}
-                    loading={usernameLoading}
-                  />
-                  <Button
-                    type="button"
-                    icon={<X size={16} />}
-                    onClick={() => {
-                      setIsEditingUsername(false);
-                      setEditUsername(me?.username || "");
-                    }}
-                  />
-                </ButtonGroup>
-              </div>
-            </form>
-          ) : (
-            <div className="flex items-center justify-between gap-2 min-h-8">
-              <button
-                type="button"
-                onClick={() => setIsEditingUsername(true)}
-                aria-label={t("common.rename", "Rename")}
-                title={t("common.rename", "Rename")}
-                className="group/rename inline-flex items-center gap-1.5 min-w-0 bg-transparent border-0 p-0 text-left text-base font-semibold text-gray-900 dark:text-gray-100 cursor-pointer"
+        {isEditingUsername ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!usernameLoading) {
+                onUpdateUsername();
+              }
+            }}
+          >
+            <div className="flex gap-2">
+              <Tooltip
+                content={t("account.formatTipUsername")}
+                isOpen={usernameFocused}
+                position={Position.TOP}
+                intent={Intent.PRIMARY}
+                className="w-full"
               >
-                <span className="truncate">{me?.username}</span>
-                <Edit2
-                  size={14}
-                  className="shrink-0 opacity-30 group-hover/rename:opacity-100 transition-opacity"
+                <div className="w-full block">
+                  <InputGroup
+                    fill
+                    value={editUsername}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditUsername(e.target.value)}
+                    onFocus={() => setUsernameFocused(true)}
+                    onBlur={() => setUsernameFocused(false)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        setIsEditingUsername(false);
+                        setEditUsername(me?.username || "");
+                      }
+                    }}
+                    autoFocus
+                  />
+                </div>
+              </Tooltip>
+              <ButtonGroup>
+                <Button type="submit" icon={<Check size={16} />} intent={Intent.SUCCESS} loading={usernameLoading} />
+                <Button
+                  type="button"
+                  icon={<X size={16} />}
+                  onClick={() => {
+                    setIsEditingUsername(false);
+                    setEditUsername(me?.username || "");
+                  }}
                 />
-              </button>
-              <Button
-                minimal
-                small
-                icon={
-                  copiedField === "username" ? (
-                    <Check size={14} className="text-green-500" />
-                  ) : (
-                    <Copy size={14} />
-                  )
-                }
-                onClick={() => void handleCopy("username", me?.username)}
-                disabled={!me?.username}
-                title={t("common.copy", "Copy")}
-                aria-label={t("common.copy", "Copy")}
-              />
+              </ButtonGroup>
             </div>
-          )}
-        </FormGroup>
-        <FormGroup label={t("account.userId")}>
+          </form>
+        ) : (
           <div className="flex items-center justify-between gap-2 min-h-8">
-            <span className="font-mono text-sm text-gray-900 dark:text-gray-100 select-all truncate">
-              {me?.id}
-            </span>
+            <button
+              type="button"
+              onClick={() => setIsEditingUsername(true)}
+              aria-label={t("common.rename", "Rename")}
+              title={t("common.rename", "Rename")}
+              className="group/rename inline-flex items-center gap-1.5 min-w-0 bg-transparent border-0 p-0 text-left text-base font-semibold text-gray-900 dark:text-gray-100 cursor-pointer"
+            >
+              <span className="truncate">{me?.username}</span>
+              <Edit2 size={14} className="shrink-0 opacity-30 group-hover/rename:opacity-100 transition-opacity" />
+            </button>
             <Button
               minimal
               small
-              icon={
-                copiedField === "id" ? (
-                  <Check size={14} className="text-green-500" />
-                ) : (
-                  <Copy size={14} />
-                )
-              }
-              onClick={() => void handleCopy("id", me?.id)}
-              disabled={!me?.id}
+              icon={copiedField === "username" ? <Check size={14} className="text-green-500" /> : <Copy size={14} />}
+              onClick={() => void handleCopy("username", me?.username)}
+              disabled={!me?.username}
               title={t("common.copy", "Copy")}
               aria-label={t("common.copy", "Copy")}
             />
           </div>
-        </FormGroup>
-        <FormGroup label={t("account.timezone", "Timezone")}>
-          <HTMLSelect
-            fill
-            value={me?.timezone || ""}
-            onChange={(e) => onUpdateTimezone?.(e.target.value || null)}
-            options={timezoneOptions}
+        )}
+      </FormGroup>
+      <FormGroup label={t("account.userId")}>
+        <div className="flex items-center justify-between gap-2 min-h-8">
+          <span className="font-mono text-sm text-gray-900 dark:text-gray-100 select-all truncate">{me?.id}</span>
+          <Button
+            minimal
+            small
+            icon={copiedField === "id" ? <Check size={14} className="text-green-500" /> : <Copy size={14} />}
+            onClick={() => void handleCopy("id", me?.id)}
+            disabled={!me?.id}
+            title={t("common.copy", "Copy")}
+            aria-label={t("common.copy", "Copy")}
           />
-        </FormGroup>
+        </div>
+      </FormGroup>
+      <FormGroup label={t("account.timezone", "Timezone")}>
+        <HTMLSelect
+          fill
+          value={me?.timezone || ""}
+          onChange={(e) => onUpdateTimezone?.(e.target.value || null)}
+          options={timezoneOptions}
+        />
+      </FormGroup>
     </StickyCard>
   );
 };

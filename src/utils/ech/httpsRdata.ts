@@ -94,7 +94,7 @@ export function encodeHttpsRDataFromParams(options: {
     port,
     ipv4hints = [],
     ipv6hints = [],
-    echBase64 = null
+    echBase64 = null,
   } = options;
 
   const bytes: number[] = [];
@@ -222,7 +222,7 @@ export function encodeHttpsRDataFromString(value: string): number[] {
     port,
     ipv4hints,
     ipv6hints,
-    echBase64
+    echBase64,
   });
 }
 
@@ -237,7 +237,7 @@ export function encodeHttpsRDataFromString(value: string): number[] {
  */
 export function injectEchIntoHttpsPacket(
   rawPacket: Uint8Array,
-  resolveEchBase64: (existingEchBase64?: string) => string | null
+  resolveEchBase64: (existingEchBase64?: string) => string | null,
 ): { packet: Uint8Array; modified: boolean } | null {
   if (!rawPacket || rawPacket.length < 12) return null;
 
@@ -335,11 +335,7 @@ export function injectEchIntoHttpsPacket(
           }
         }
 
-        const svcBytes: number[] = [
-          (priority >> 8) & 0xff,
-          priority & 0xff,
-          ...targetBytes,
-        ];
+        const svcBytes: number[] = [(priority >> 8) & 0xff, priority & 0xff, ...targetBytes];
         const sortedKeys = Array.from(paramMap.keys()).sort((a, b) => a - b);
         for (const key of sortedKeys) {
           const val = paramMap.get(key)!;

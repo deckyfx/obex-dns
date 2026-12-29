@@ -1,9 +1,5 @@
 import React from "react";
-import {
-  isWordInBip39List,
-  MNEMONIC_WORD_COUNT,
-  type RecoveryKeyFormat,
-} from "../../utils/auth";
+import { isWordInBip39List, MNEMONIC_WORD_COUNT, type RecoveryKeyFormat } from "../../utils/auth";
 import { serializeWordSlots } from "./helpers";
 
 export interface MnemonicWordGridProps {
@@ -141,11 +137,9 @@ export const MnemonicWordGrid: React.FC<MnemonicWordGridProps> = ({
           borderClass =
             "border-red-500 ring-2 ring-red-500/25 bg-red-50/40 dark:bg-red-950/20 text-red-600 dark:text-red-400";
         } else if (isValid && inList) {
-          borderClass =
-            "border-green-500/80 dark:border-green-500/60 bg-green-50/20 dark:bg-green-950/10";
+          borderClass = "border-green-500/80 dark:border-green-500/60 bg-green-50/20 dark:bg-green-950/10";
         } else if (inList) {
-          borderClass =
-            "border-blue-400/70 dark:border-blue-500/50 bg-blue-50/10 dark:bg-blue-950/10";
+          borderClass = "border-blue-400/70 dark:border-blue-500/50 bg-blue-50/10 dark:bg-blue-950/10";
         }
 
         return (

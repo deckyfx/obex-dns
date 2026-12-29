@@ -3,8 +3,8 @@
  * @description HTTP network client for E2EE account and profile endpoints.
  */
 
-import { profileFetch } from '../profiles';
-import type { ProfileE2eeStatus } from './types';
+import { profileFetch } from "../profiles";
+import type { ProfileE2eeStatus } from "./types";
 
 export interface WrappedKeyResponse {
   encryptedSk: string;
@@ -22,7 +22,7 @@ export interface RecoveryWrappedKeyResponse {
  */
 export async function fetchUserE2eeStatus(): Promise<ProfileE2eeStatus> {
   try {
-    const res = await fetch('/api/account/e2ee/status');
+    const res = await fetch("/api/account/e2ee/status");
     if (res.ok) {
       return (await res.json()) as ProfileE2eeStatus;
     }
@@ -32,7 +32,7 @@ export async function fetchUserE2eeStatus(): Promise<ProfileE2eeStatus> {
 
   // Fallback: check profile list
   try {
-    const profilesRes = await fetch('/api/profiles');
+    const profilesRes = await fetch("/api/profiles");
     if (profilesRes.ok) {
       const profiles = await profilesRes.json();
       if (profiles && profiles.length > 0) {
@@ -40,7 +40,7 @@ export async function fetchUserE2eeStatus(): Promise<ProfileE2eeStatus> {
       }
     }
   } catch (err) {
-    console.warn('[E2EE HTTP] Fallback status check failed:', err);
+    console.warn("[E2EE HTTP] Fallback status check failed:", err);
   }
 
   return {
@@ -49,7 +49,7 @@ export async function fetchUserE2eeStatus(): Promise<ProfileE2eeStatus> {
     wrappedPasskeys: [],
     hasRecoveryKey: false,
     userPasskeyCount: 0,
-    createdAt: null
+    createdAt: null,
   };
 }
 
@@ -68,7 +68,7 @@ export async function fetchProfileE2eeStatus(profileId: string): Promise<Profile
  * Activates already enrolled E2EE on the account.
  */
 export async function postEnableUserE2ee(): Promise<void> {
-  const res = await fetch('/api/account/e2ee/enable', { method: 'POST' });
+  const res = await fetch("/api/account/e2ee/enable", { method: "POST" });
   if (!res.ok) {
     throw new Error(`Failed to enable user E2EE: ${await res.text()}`);
   }
@@ -78,10 +78,10 @@ export async function postEnableUserE2ee(): Promise<void> {
  * Posts initial E2EE public key and wrapped private key payload for account.
  */
 export async function postInitUserE2ee(payload: Record<string, any>): Promise<void> {
-  const res = await fetch('/api/account/e2ee/init', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+  const res = await fetch("/api/account/e2ee/init", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
   });
   if (!res.ok) {
     throw new Error(`Failed to initialize user E2EE: ${await res.text()}`);
@@ -93,9 +93,9 @@ export async function postInitUserE2ee(payload: Record<string, any>): Promise<vo
  */
 export async function postInitProfileE2ee(profileId: string, payload: Record<string, any>): Promise<void> {
   const res = await profileFetch(`/api/profiles/${profileId}/e2ee/init`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
   });
   if (!res.ok) {
     throw new Error(`Failed to enable E2EE: ${await res.text()}`);
@@ -106,7 +106,7 @@ export async function postInitProfileE2ee(profileId: string, payload: Record<str
  * Fetches wrapped private key for a given Passkey from account or profile endpoint.
  */
 export async function fetchWrappedKey(targetPasskeyId?: string, profileId?: string): Promise<WrappedKeyResponse> {
-  const query = targetPasskeyId ? `?passkey_id=${encodeURIComponent(targetPasskeyId)}` : '';
+  const query = targetPasskeyId ? `?passkey_id=${encodeURIComponent(targetPasskeyId)}` : "";
 
   if (profileId) {
     let res = await fetch(`/api/profiles/${profileId}/e2ee/wrapped-key${query}`);
@@ -121,7 +121,7 @@ export async function fetchWrappedKey(targetPasskeyId?: string, profileId?: stri
 
   let res = await fetch(`/api/account/e2ee/wrapped-key${query}`);
   if (!res.ok) {
-    const profilesRes = await fetch('/api/profiles');
+    const profilesRes = await fetch("/api/profiles");
     if (profilesRes.ok) {
       const profiles = await profilesRes.json();
       if (profiles && profiles.length > 0) {
@@ -141,7 +141,7 @@ export async function fetchWrappedKey(targetPasskeyId?: string, profileId?: stri
  * Fetches recovery wrapped private key payload.
  */
 export async function fetchRecoveryWrappedKey(): Promise<RecoveryWrappedKeyResponse> {
-  const res = await fetch('/api/account/e2ee/recovery-wrapped-key');
+  const res = await fetch("/api/account/e2ee/recovery-wrapped-key");
   if (!res.ok) {
     throw new Error(`Failed to fetch recovery wrapped key: ${await res.text()}`);
   }
@@ -152,10 +152,10 @@ export async function fetchRecoveryWrappedKey(): Promise<RecoveryWrappedKeyRespo
  * Uploads a wrapped key for a newly registered Passkey.
  */
 export async function postWrapKey(payload: { passkeyId: string; encryptedSk: string; iv: string }): Promise<boolean> {
-  const res = await fetch('/api/account/e2ee/wrap', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+  const res = await fetch("/api/account/e2ee/wrap", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
   });
   return res.ok;
 }
@@ -163,11 +163,15 @@ export async function postWrapKey(payload: { passkeyId: string; encryptedSk: str
 /**
  * Uploads a newly wrapped private key under a rotated Recovery Key.
  */
-export async function postWrapRecoveryKey(payload: { encryptedSk: string; iv: string; salt: string }): Promise<boolean> {
-  const res = await fetch('/api/account/e2ee/wrap-recovery', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
+export async function postWrapRecoveryKey(payload: {
+  encryptedSk: string;
+  iv: string;
+  salt: string;
+}): Promise<boolean> {
+  const res = await fetch("/api/account/e2ee/wrap-recovery", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
   });
   return res.ok;
 }
@@ -176,7 +180,7 @@ export async function postWrapRecoveryKey(payload: { encryptedSk: string; iv: st
  * Disables E2EE across user account.
  */
 export async function deleteUserE2ee(): Promise<void> {
-  const res = await fetch('/api/account/e2ee', { method: 'DELETE' });
+  const res = await fetch("/api/account/e2ee", { method: "DELETE" });
   if (!res.ok) {
     throw new Error(`Failed to disable E2EE: ${await res.text()}`);
   }
@@ -186,7 +190,7 @@ export async function deleteUserE2ee(): Promise<void> {
  * Disables E2EE for a profile.
  */
 export async function deleteProfileE2ee(profileId: string): Promise<void> {
-  const res = await profileFetch(`/api/profiles/${profileId}/e2ee`, { method: 'DELETE' });
+  const res = await profileFetch(`/api/profiles/${profileId}/e2ee`, { method: "DELETE" });
   if (!res.ok) {
     throw new Error(`Failed to disable E2EE: ${await res.text()}`);
   }

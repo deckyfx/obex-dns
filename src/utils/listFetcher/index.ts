@@ -35,7 +35,7 @@ export async function fetchListContent(
   maxBytes: number,
   timeoutMs: number,
   onDomain: DomainConsumer,
-  options?: FetchListOptions
+  options?: FetchListOptions,
 ): Promise<FetchListResult> {
   const deadline = Date.now() + timeoutMs;
   const startByteOffset = Math.max(0, Math.floor(options?.startByteOffset ?? 0));
@@ -61,10 +61,7 @@ export async function fetchListContent(
   let currentLastModified: number | null = options?.lastModified ?? null;
 
   // 辅助：执行 HTTP Range 分段循环
-  const runRangeSegmentLoop = async (
-    initialOffset: number,
-    cumulativeBytesStart: number
-  ): Promise<FetchListResult> => {
+  const runRangeSegmentLoop = async (initialOffset: number, cumulativeBytesStart: number): Promise<FetchListResult> => {
     let offset = initialOffset;
     let cumulativeBytes = cumulativeBytesStart;
     let runBytes = 0;
@@ -116,7 +113,7 @@ export async function fetchListContent(
       if (segOutcome.error || !segOutcome.response) {
         if (segmentsCompleted > 0) {
           console.warn(
-            `[Fetcher] Range segment at offset ${offset} failed (${segOutcome.error}); saving partial progress for resume.`
+            `[Fetcher] Range segment at offset ${offset} failed (${segOutcome.error}); saving partial progress for resume.`,
           );
           partial = true;
           break;
@@ -136,7 +133,7 @@ export async function fetchListContent(
       if (segResp.status === 200) {
         if (offset > 0) {
           console.warn(
-            `[Fetcher] Upstream returned HTTP 200 while resuming ${url} at byte ${offset}; restarting cleanly from byte 0.`
+            `[Fetcher] Upstream returned HTTP 200 while resuming ${url} at byte ${offset}; restarting cleanly from byte 0.`,
           );
           if (options?.onReset) {
             await options.onReset();
@@ -149,21 +146,15 @@ export async function fetchListContent(
           state.stoppedByConsumer = false;
           state.pausedByRunLimit = false;
         }
-        return await consumeFullStreamResponse(
-          segResp,
-          url,
-          maxBytes,
-          maxBytesPerRun,
-          onDomain,
-          state
-        );
+        return await consumeFullStreamResponse(segResp, url, maxBytes, maxBytesPerRun, onDomain, state);
       }
 
       const contentRange = parseContentRangeHeader(segResp.headers.get("content-range"));
-      const { bytes: rawSegBytes, hitByteLimit, streamError } = await readBoundedSegmentBytes(
-        segResp,
-        remainingTotalBytes
-      );
+      const {
+        bytes: rawSegBytes,
+        hitByteLimit,
+        streamError,
+      } = await readBoundedSegmentBytes(segResp, remainingTotalBytes);
 
       if (rawSegBytes.length === 0) {
         if (streamError && segmentsCompleted > 0) {
@@ -341,20 +332,12 @@ export async function fetchListContent(
   const contentEncoding = response.headers.get("content-encoding");
   const hasPerRunBudget = maxBytesPerRun > 0 || maxRulesPerRun > 0;
   const shouldSegmentViaRange =
-    acceptRanges &&
-    (hasPerRunBudget || (!contentEncoding && hasKnownLength && contentLength > segmentBytes));
+    acceptRanges && (hasPerRunBudget || (!contentEncoding && hasKnownLength && contentLength > segmentBytes));
 
   if (shouldSegmentViaRange) {
     await response.body?.cancel().catch(() => {});
     return await runRangeSegmentLoop(0, 0);
   }
 
-  return await consumeFullStreamResponse(
-    response,
-    url,
-    maxBytes,
-    maxBytesPerRun,
-    onDomain,
-    state
-  );
+  return await consumeFullStreamResponse(response, url, maxBytes, maxBytesPerRun, onDomain, state);
 }

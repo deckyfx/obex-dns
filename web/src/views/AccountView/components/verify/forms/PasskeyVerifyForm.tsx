@@ -11,10 +11,7 @@ export interface PasskeyVerifyFormProps {
 /**
  * Form / presentation for verifying identity using a WebAuthn Passkey.
  */
-export const PasskeyVerifyForm: React.FC<PasskeyVerifyFormProps> = ({
-  loading,
-  onVerify
-}) => {
+export const PasskeyVerifyForm: React.FC<PasskeyVerifyFormProps> = ({ loading, onVerify }) => {
   const { t } = useTranslation();
 
   return (
@@ -27,7 +24,7 @@ export const PasskeyVerifyForm: React.FC<PasskeyVerifyFormProps> = ({
       <p className="text-sm text-gray-600 dark:text-gray-300">
         {t(
           "account.passkey.verifyPrompt",
-          "Authenticate using your device's biometric sensor (Face ID, Touch ID, Windows Hello) or security key."
+          "Authenticate using your device's biometric sensor (Face ID, Touch ID, Windows Hello) or security key.",
         )}
       </p>
       <Button

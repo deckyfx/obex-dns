@@ -19,7 +19,7 @@ export const RotatedKeyNotificationDialog: React.FC<RotatedKeyNotificationDialog
   rotatedKey,
   onClose,
   copiedKey,
-  onCopyKey
+  onCopyKey,
 }) => {
   const { t } = useTranslation();
 
@@ -34,17 +34,13 @@ export const RotatedKeyNotificationDialog: React.FC<RotatedKeyNotificationDialog
       className="dark:bg-gray-900 max-w-lg w-full"
     >
       <div className={Classes.DIALOG_BODY}>
-        <Callout
-          intent={Intent.WARNING}
-          icon={null}
-          className="mb-4 text-xs"
-        >
+        <Callout intent={Intent.WARNING} icon={null} className="mb-4 text-xs">
           <div className="flex items-start gap-2">
             <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
               {t(
                 "account.recoveryKey.autoRotatedNotice",
-                "根据恢复密钥单次使用规则，您的原恢复密钥已失效，系统已为您生成全新 12 词 BIP-39 紧急恢复助记词。请务必立即复制并妥善离线保存，关闭后将无法再次查看！"
+                "根据恢复密钥单次使用规则，您的原恢复密钥已失效，系统已为您生成全新 12 词 BIP-39 紧急恢复助记词。请务必立即复制并妥善离线保存，关闭后将无法再次查看！",
               )}
             </span>
           </div>
@@ -56,18 +52,8 @@ export const RotatedKeyNotificationDialog: React.FC<RotatedKeyNotificationDialog
             <div className="flex justify-center">
               <Button
                 intent={Intent.PRIMARY}
-                icon={
-                  copiedKey ? (
-                    <Check size={14} className="text-green-400" />
-                  ) : (
-                    <Copy size={14} />
-                  )
-                }
-                text={
-                  copiedKey
-                    ? t("common.copied", "已复制")
-                    : t("common.copyKey", "复制新恢复密钥")
-                }
+                icon={copiedKey ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
+                text={copiedKey ? t("common.copied", "已复制") : t("common.copyKey", "复制新恢复密钥")}
                 onClick={() => onCopyKey(rotatedKey)}
               />
             </div>

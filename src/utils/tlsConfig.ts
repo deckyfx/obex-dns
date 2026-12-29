@@ -1,20 +1,20 @@
-import type * as TlsTypes from 'node:tls';
+import type * as TlsTypes from "node:tls";
 
 /**
  * Preferred TLS 1.3 key exchange group order prioritizing hybrid post-quantum
  * X25519MLKEM768 with graceful fallback to standard classical ECDHE curves.
  */
-export const PQC_PREFERRED_TLS_GROUPS = 'X25519MLKEM768:X25519:prime256v1:secp384r1';
+export const PQC_PREFERRED_TLS_GROUPS = "X25519MLKEM768:X25519:prime256v1:secp384r1";
 
 /** Strict post-quantum-only TLS 1.3 key exchange group when FORCE_PQC=true. */
-export const PQC_STRICT_TLS_GROUP = 'X25519MLKEM768';
+export const PQC_STRICT_TLS_GROUP = "X25519MLKEM768";
 
 /** Fallback TLS curve setting for runtimes running older OpenSSL builds (< 3.5). */
-export const FALLBACK_TLS_GROUPS = 'auto';
+export const FALLBACK_TLS_GROUPS = "auto";
 
 export interface PqcTlsContextOptions {
   ecdhCurve: string;
-  minVersion?: 'TLSv1.3';
+  minVersion?: "TLSv1.3";
 }
 
 let cachedPreferredEcdhCurve: string | null = null;
@@ -29,11 +29,11 @@ let forcePqcMode = false;
  * @returns True if enabled.
  */
 export function parsePqcBoolFlag(value: unknown): boolean {
-  if (typeof value === 'boolean') return value;
-  if (typeof value === 'number') return value === 1;
-  if (typeof value === 'string') {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "number") return value === 1;
+  if (typeof value === "string") {
     const normalized = value.trim().toLowerCase();
-    return normalized === 'true' || normalized === '1' || normalized === 'yes';
+    return normalized === "true" || normalized === "1" || normalized === "yes";
   }
   return false;
 }
@@ -50,22 +50,20 @@ export function isForcePqcEnabled(env?: {
   SERVERFULL_FORCE_PQC?: string | boolean;
 }): boolean {
   if (env) {
-    const rawPrimary = typeof env.FORCE_PQC === 'string' ? env.FORCE_PQC.trim() : env.FORCE_PQC;
-    if (rawPrimary !== undefined && rawPrimary !== '') {
+    const rawPrimary = typeof env.FORCE_PQC === "string" ? env.FORCE_PQC.trim() : env.FORCE_PQC;
+    if (rawPrimary !== undefined && rawPrimary !== "") {
       return parsePqcBoolFlag(rawPrimary);
     }
     const rawFallback =
-      typeof env.SERVERFULL_FORCE_PQC === 'string'
-        ? env.SERVERFULL_FORCE_PQC.trim()
-        : env.SERVERFULL_FORCE_PQC;
-    if (rawFallback !== undefined && rawFallback !== '') {
+      typeof env.SERVERFULL_FORCE_PQC === "string" ? env.SERVERFULL_FORCE_PQC.trim() : env.SERVERFULL_FORCE_PQC;
+    if (rawFallback !== undefined && rawFallback !== "") {
       return parsePqcBoolFlag(rawFallback);
     }
   }
   if (forcePqcMode) {
     return true;
   }
-  if (isNodeRuntime() && typeof process !== 'undefined' && process.env) {
+  if (isNodeRuntime() && typeof process !== "undefined" && process.env) {
     const procPrimary = process.env.FORCE_PQC?.trim();
     const procFallback = process.env.SERVERFULL_FORCE_PQC?.trim();
     return parsePqcBoolFlag(procPrimary || procFallback);
@@ -81,9 +79,9 @@ export function isForcePqcEnabled(env?: {
  */
 export function isNodeRuntime(): boolean {
   const isCloudflare =
-    (typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers') ||
-    typeof WebSocketPair !== 'undefined';
-  return !isCloudflare && typeof process !== 'undefined' && !!process.versions?.node;
+    (typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers") ||
+    typeof WebSocketPair !== "undefined";
+  return !isCloudflare && typeof process !== "undefined" && !!process.versions?.node;
 }
 
 /**
@@ -105,14 +103,14 @@ export function isBunRuntime(): boolean {
  */
 export function resolvePreferredTlsEcdhCurveSync(
   tlsModule: typeof TlsTypes,
-  strictPqc: boolean = isForcePqcEnabled()
+  strictPqc: boolean = isForcePqcEnabled(),
 ): string {
   if (strictPqc) {
     if (cachedStrictEcdhCurve !== null) {
       return cachedStrictEcdhCurve;
     }
     try {
-      tlsModule.createSecureContext({ ecdhCurve: PQC_STRICT_TLS_GROUP, minVersion: 'TLSv1.3' });
+      tlsModule.createSecureContext({ ecdhCurve: PQC_STRICT_TLS_GROUP, minVersion: "TLSv1.3" });
       cachedStrictEcdhCurve = PQC_STRICT_TLS_GROUP;
       cachedPqcTlsSupported = true;
       return cachedStrictEcdhCurve;
@@ -120,7 +118,7 @@ export function resolvePreferredTlsEcdhCurveSync(
       cachedPqcTlsSupported = false;
       const msg = err instanceof Error ? err.message : String(err);
       throw new Error(
-        `FORCE_PQC=true requires runtime TLS support for ${PQC_STRICT_TLS_GROUP} (OpenSSL >= 3.5): ${msg}`
+        `FORCE_PQC=true requires runtime TLS support for ${PQC_STRICT_TLS_GROUP} (OpenSSL >= 3.5): ${msg}`,
       );
     }
   }
@@ -151,10 +149,10 @@ export function resolvePreferredTlsEcdhCurveSync(
  */
 export function getPqcTlsOptionsSync(
   tlsModule: typeof TlsTypes,
-  strictPqc: boolean = isForcePqcEnabled()
+  strictPqc: boolean = isForcePqcEnabled(),
 ): PqcTlsContextOptions {
   const ecdhCurve = resolvePreferredTlsEcdhCurveSync(tlsModule, strictPqc);
-  return strictPqc ? { ecdhCurve, minVersion: 'TLSv1.3' } : { ecdhCurve };
+  return strictPqc ? { ecdhCurve, minVersion: "TLSv1.3" } : { ecdhCurve };
 }
 
 /**
@@ -164,14 +162,12 @@ export function getPqcTlsOptionsSync(
  * @param strictPqc - Optional override for strict PQC enforcement.
  * @returns Preferred `ecdhCurve` string.
  */
-export async function resolvePreferredTlsEcdhCurve(
-  strictPqc: boolean = isForcePqcEnabled()
-): Promise<string> {
+export async function resolvePreferredTlsEcdhCurve(strictPqc: boolean = isForcePqcEnabled()): Promise<string> {
   if (!isNodeRuntime()) {
     return FALLBACK_TLS_GROUPS;
   }
 
-  const tlsModule = await import('node:tls');
+  const tlsModule = await import("node:tls");
   return resolvePreferredTlsEcdhCurveSync(tlsModule, strictPqc);
 }
 
@@ -189,7 +185,7 @@ export async function applyDefaultNodePqcTlsPolicy(forcePqc: boolean = isForcePq
     return FALLBACK_TLS_GROUPS;
   }
 
-  const tlsModule = await import('node:tls');
+  const tlsModule = await import("node:tls");
   const preferred = resolvePreferredTlsEcdhCurveSync(tlsModule, forcePqc);
 
   try {
@@ -197,8 +193,8 @@ export async function applyDefaultNodePqcTlsPolicy(forcePqc: boolean = isForcePq
     if (preferred !== FALLBACK_TLS_GROUPS && targetTls.DEFAULT_ECDH_CURVE !== preferred) {
       (targetTls as { DEFAULT_ECDH_CURVE: string }).DEFAULT_ECDH_CURVE = preferred;
     }
-    if (forcePqc && targetTls.DEFAULT_MIN_VERSION !== 'TLSv1.3') {
-      (targetTls as { DEFAULT_MIN_VERSION: string }).DEFAULT_MIN_VERSION = 'TLSv1.3';
+    if (forcePqc && targetTls.DEFAULT_MIN_VERSION !== "TLSv1.3") {
+      (targetTls as { DEFAULT_MIN_VERSION: string }).DEFAULT_MIN_VERSION = "TLSv1.3";
     }
   } catch {
     // Ignore if runtime freezes tls defaults; callers still pass explicit options
@@ -229,10 +225,10 @@ export function supportsOutboundQuic(): boolean {
     return false;
   }
   const getBuiltin = (process as unknown as { getBuiltinModule?: (id: string) => unknown }).getBuiltinModule;
-  if (typeof getBuiltin !== 'function') {
+  if (typeof getBuiltin !== "function") {
     return false;
   }
-  return Boolean(getBuiltin('node:quic'));
+  return Boolean(getBuiltin("node:quic"));
 }
 
 /**
@@ -246,18 +242,18 @@ export function supportsOutboundHttp3(): boolean {
     return false;
   }
   const getBuiltin = (process as unknown as { getBuiltinModule?: (id: string) => unknown }).getBuiltinModule;
-  if (typeof getBuiltin !== 'function') {
+  if (typeof getBuiltin !== "function") {
     return false;
   }
-  const quicMod = getBuiltin('node:quic') as
+  const quicMod = getBuiltin("node:quic") as
     | {
         connect?: unknown;
         QuicEndpoint?: unknown;
         QuicStream?: { prototype?: { sendHeaders?: unknown } };
       }
     | undefined;
-  if (!quicMod || typeof quicMod.connect !== 'function' || typeof quicMod.QuicEndpoint !== 'function') {
+  if (!quicMod || typeof quicMod.connect !== "function" || typeof quicMod.QuicEndpoint !== "function") {
     return false;
   }
-  return typeof quicMod.QuicStream?.prototype?.sendHeaders === 'function';
+  return typeof quicMod.QuicStream?.prototype?.sendHeaders === "function";
 }

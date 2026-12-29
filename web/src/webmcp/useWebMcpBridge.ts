@@ -15,14 +15,8 @@ import { createAdminOpsWebMcpTools } from "./tools/adminOpsTools";
 import { createAnalyticsLogsWebMcpTools } from "./tools/analyticsLogsTools";
 import { createDiagnosticsWebMcpTools } from "./tools/diagnosticsTools";
 import { createFilteringWebMcpTools } from "./tools/filteringTools";
-import {
-  createBrowserAnalyticsLogsDeps,
-  createBrowserDiagnosticsDeps,
-} from "./tools/phase1Defaults";
-import {
-  createBrowserFilteringDeps,
-  createBrowserRulesDeps,
-} from "./tools/phase2Defaults";
+import { createBrowserAnalyticsLogsDeps, createBrowserDiagnosticsDeps } from "./tools/phase1Defaults";
+import { createBrowserFilteringDeps, createBrowserRulesDeps } from "./tools/phase2Defaults";
 import {
   createBrowserAccessPointsDeps,
   createBrowserAdminOpsDeps,
@@ -30,11 +24,7 @@ import {
 } from "./tools/phase3Defaults";
 import { createProfilesWebMcpTools } from "./tools/profilesTools";
 import { createRulesWebMcpTools } from "./tools/rulesTools";
-import {
-  isBrowserWebMcpSupported,
-  isWebMcpPreferenceEnabled,
-  setWebMcpPreferenceEnabled,
-} from "./policy";
+import { isBrowserWebMcpSupported, isWebMcpPreferenceEnabled, setWebMcpPreferenceEnabled } from "./policy";
 import { webMcpRegistry } from "./registry";
 import type { WebMcpRuntimeState } from "./types";
 
@@ -91,20 +81,11 @@ export function useWebMcpBridge({
   // Register foundational, diagnostics/analytics, rules/filtering, access points/profiles, and admin ops groups
   useEffect(() => {
     webMcpRegistry.registerGroup("base", createBaseWebMcpTools(webMcpRegistry));
-    webMcpRegistry.registerGroup(
-      "diagnostics",
-      createDiagnosticsWebMcpTools(createBrowserDiagnosticsDeps())
-    );
-    webMcpRegistry.registerGroup(
-      "analytics_logs",
-      createAnalyticsLogsWebMcpTools(createBrowserAnalyticsLogsDeps())
-    );
+    webMcpRegistry.registerGroup("diagnostics", createDiagnosticsWebMcpTools(createBrowserDiagnosticsDeps()));
+    webMcpRegistry.registerGroup("analytics_logs", createAnalyticsLogsWebMcpTools(createBrowserAnalyticsLogsDeps()));
     webMcpRegistry.registerGroup("rules", createRulesWebMcpTools(createBrowserRulesDeps()));
     webMcpRegistry.registerGroup("filtering", createFilteringWebMcpTools(createBrowserFilteringDeps()));
-    webMcpRegistry.registerGroup(
-      "access_points",
-      createAccessPointsWebMcpTools(createBrowserAccessPointsDeps())
-    );
+    webMcpRegistry.registerGroup("access_points", createAccessPointsWebMcpTools(createBrowserAccessPointsDeps()));
     webMcpRegistry.registerGroup("profiles", createProfilesWebMcpTools(createBrowserProfilesDeps()));
     webMcpRegistry.registerGroup("admin_ops", createAdminOpsWebMcpTools(createBrowserAdminOpsDeps()));
     return () => {

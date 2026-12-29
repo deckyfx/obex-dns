@@ -150,9 +150,9 @@ export async function resolveDomainDnsIps(domain: string): Promise<{ ipv4: strin
         const data = await queryDnsJson(server, cleanDomain, type);
         if (Array.isArray(data?.Answer) && data.Answer.length > 0) {
           const typeNum = type === "A" ? 1 : 28;
-          const records = data.Answer
-            .filter((a: any) => a.type === typeNum && typeof a.data === "string")
-            .map((a: any) => a.data as string);
+          const records = data.Answer.filter((a: any) => a.type === typeNum && typeof a.data === "string").map(
+            (a: any) => a.data as string,
+          );
           if (records.length > 0) return records;
         }
       } catch {
@@ -163,10 +163,7 @@ export async function resolveDomainDnsIps(domain: string): Promise<{ ipv4: strin
   };
 
   try {
-    const [ipv4, ipv6] = await Promise.all([
-      resolveDoH("A"),
-      resolveDoH("AAAA"),
-    ]);
+    const [ipv4, ipv6] = await Promise.all([resolveDoH("A"), resolveDoH("AAAA")]);
 
     if (ipv4.length > 0 || ipv6.length > 0) {
       return { ipv4, ipv6 };
@@ -200,9 +197,12 @@ export async function resolveDomainDnsIps(domain: string): Promise<{ ipv4: strin
  * @returns Resolved IPv4/IPv6 lists and `isCloudflare` flag.
  */
 export async function resolveDomainWithCloudflareCheck(
-  domain: string
+  domain: string,
 ): Promise<{ ipv4: string[]; ipv6: string[]; isCloudflare: boolean }> {
-  const cleanDomain = domain.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  const cleanDomain = domain
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, "");
   if (!cleanDomain || cleanDomain === "localhost" || cleanDomain.endsWith(".local")) {
     return { ipv4: [], ipv6: [], isCloudflare: false };
   }
@@ -284,7 +284,8 @@ export async function getDomainGeoLocation(domain: string): Promise<string> {
 
   // If it's a domain name, resolve an IP first
   let targetIp = cleanDomain;
-  const isIp = /^(\d{1,3}\.){3}\d{1,3}$/.test(cleanDomain) || /^([0-9a-fA-F]{0,4}:){1,7}[0-9a-fA-F]{0,4}$/.test(cleanDomain);
+  const isIp =
+    /^(\d{1,3}\.){3}\d{1,3}$/.test(cleanDomain) || /^([0-9a-fA-F]{0,4}:){1,7}[0-9a-fA-F]{0,4}$/.test(cleanDomain);
   if (!isIp) {
     const resolved = await resolveDomainDnsIps(cleanDomain);
     if (resolved.ipv4.length > 0) {
@@ -353,5 +354,3 @@ export async function getDomainGeoLocation(domain: string): Promise<string> {
 
   return "";
 }
-
-

@@ -1,13 +1,5 @@
 import React from "react";
-import {
-  Button,
-  FormGroup,
-  HTMLSelect,
-  InputGroup,
-  Intent,
-  Switch,
-  Tag,
-} from "@blueprintjs/core";
+import { Button, FormGroup, HTMLSelect, InputGroup, Intent, Switch, Tag } from "@blueprintjs/core";
 import { RotateCcw } from "lucide-react";
 import type { TFunction } from "i18next";
 import { formatJsonDefault, type SettingFieldDef } from "./fields";
@@ -123,11 +115,7 @@ export const SettingFieldItem: React.FC<SettingFieldItemProps> = ({
     );
   }
 
-  const inputValue = isOverridden
-    ? value
-    : field.kind === "number"
-      ? defaultValue
-      : "";
+  const inputValue = isOverridden ? value : field.kind === "number" ? defaultValue : "";
 
   return (
     <FormGroup label={labelContent} helperText={helperText} className="mb-0! [&_.bp6-label]:w-full">

@@ -3,14 +3,18 @@
  * @description SQLite D1Database adapter and automatic schema migration runner for Serverfull mode.
  */
 
-import fs from 'node:fs';
-import path from 'node:path';
-import { Buffer } from 'node:buffer';
-import { DatabaseSync, StatementSync } from 'node:sqlite';
-import { D1Database, D1PreparedStatement, D1Result, D1ExecResult, D1DatabaseSession } from '@cloudflare/workers-types';
-import { getPackageRoot } from './config';
-import { SizeCappedMap } from '../pipeline/cache';
-import { ensureExactDomainTables, replaceExactDomainHashes as replaceExactHashes, verifyExactRuleHit as verifyExactHit } from './exactSet';
+import fs from "node:fs";
+import path from "node:path";
+import { Buffer } from "node:buffer";
+import { DatabaseSync, StatementSync } from "node:sqlite";
+import { D1Database, D1PreparedStatement, D1Result, D1ExecResult, D1DatabaseSession } from "@cloudflare/workers-types";
+import { getPackageRoot } from "./config";
+import { SizeCappedMap } from "../pipeline/cache";
+import {
+  ensureExactDomainTables,
+  replaceExactDomainHashes as replaceExactHashes,
+  verifyExactRuleHit as verifyExactHit,
+} from "./exactSet";
 
 /**
  * Normalizes input parameter values to primitive types safely bindable by SQLite and node:sqlite.
@@ -36,7 +40,7 @@ export function toSqliteParam(val: unknown): any {
   if (val === null || val === undefined) {
     return null;
   }
-  if (typeof val === 'boolean') {
+  if (typeof val === "boolean") {
     return val ? 1 : 0;
   }
   if (val instanceof ArrayBuffer) {
@@ -77,7 +81,7 @@ export class NodeD1PreparedStatement implements D1PreparedStatement {
     public readonly db: DatabaseSync,
     public readonly sql: string,
     private readonly getStmt?: (sql: string) => StatementSync,
-    private readonly evictStmt?: (sql: string) => void
+    private readonly evictStmt?: (sql: string) => void,
   ) {}
 
   private prepareStmt(): StatementSync {
@@ -109,7 +113,7 @@ export class NodeD1PreparedStatement implements D1PreparedStatement {
     try {
       const stmt = this.prepareStmt();
       const rows = stmt.all(...this.params) as Record<string, any>[];
-      const normalizedRows = rows.map(r => fromSqliteRow<T>(r));
+      const normalizedRows = rows.map((r) => fromSqliteRow<T>(r));
       return {
         results: normalizedRows,
         success: true,
@@ -120,8 +124,8 @@ export class NodeD1PreparedStatement implements D1PreparedStatement {
           rows_written: 0,
           last_row_id: 0,
           changed_db: false,
-          changes: 0
-        }
+          changes: 0,
+        },
       };
     } catch (err: any) {
       this.evictStmt?.(this.sql);
@@ -146,8 +150,8 @@ export class NodeD1PreparedStatement implements D1PreparedStatement {
           rows_written: changes,
           last_row_id: lastInsertRowid,
           changed_db: changes > 0,
-          changes: changes
-        }
+          changes: changes,
+        },
       };
     } catch (err: any) {
       this.evictStmt?.(this.sql);
@@ -160,7 +164,7 @@ export class NodeD1PreparedStatement implements D1PreparedStatement {
     try {
       const stmt = this.prepareStmt();
       const rows = stmt.all(...this.params) as Record<string, any>[];
-      const rawRows = rows.map(r => Object.values(r).map(fromSqliteValue));
+      const rawRows = rows.map((r) => Object.values(r).map(fromSqliteValue));
       if (options?.columnNames && rows.length > 0) {
         return [Object.keys(rows[0]), ...rawRows];
       }
@@ -178,7 +182,7 @@ export class NodeD1Database implements D1Database {
 
   constructor(
     public readonly rawDb: DatabaseSync,
-    public readonly dbPath?: string
+    public readonly dbPath?: string,
   ) {}
 
   private getOrPrepareStatement = (sql: string): StatementSync => {
@@ -195,13 +199,12 @@ export class NodeD1Database implements D1Database {
     this.stmtCache.delete(sql);
   };
 
-
   /**
    * Returns current filesystem space metrics for the directory hosting this SQLite file,
    * or null for in-memory databases or unsupported filesystems.
    */
   getDiskSpace(): { totalBytes: number; freeBytes: number; freeRatio: number } | null {
-    if (!this.dbPath || this.dbPath === ':memory:') {
+    if (!this.dbPath || this.dbPath === ":memory:") {
       return null;
     }
     try {
@@ -229,12 +232,13 @@ export class NodeD1Database implements D1Database {
   vacuum(): void {
     this.stmtCache.clear();
     // Flush and shrink existing WAL first so VACUUM does not compete with a huge WAL file for disk space.
-    this.checkpoint('TRUNCATE');
+    this.checkpoint("TRUNCATE");
     try {
-      if (this.dbPath && this.dbPath !== ':memory:') {
-        const pageCountRow = this.rawDb.prepare('PRAGMA page_count;').get() as { page_count?: number } | undefined;
-        const freelistRow = this.rawDb.prepare('PRAGMA freelist_count;').get() as { freelist_count?: number } | undefined;
-        const pageSizeRow = this.rawDb.prepare('PRAGMA page_size;').get() as { page_size?: number } | undefined;
+      if (this.dbPath && this.dbPath !== ":memory:") {
+        const pageCountRow = this.rawDb.prepare("PRAGMA page_count;").get() as { page_count?: number } | undefined;
+        const freelistRow = this.rawDb.prepare("PRAGMA freelist_count;").get() as
+          { freelist_count?: number } | undefined;
+        const pageSizeRow = this.rawDb.prepare("PRAGMA page_size;").get() as { page_size?: number } | undefined;
 
         const pageCount = Number(pageCountRow?.page_count || 0);
         const freelistCount = Number(freelistRow?.freelist_count || 0);
@@ -248,7 +252,7 @@ export class NodeD1Database implements D1Database {
           const requiredBytes = liveBytes * 2 + 64 * 1024 * 1024;
           if (freeDiskBytes < requiredBytes) {
             console.warn(
-              `[SQLite D1] Skipping VACUUM: insufficient free disk space (${(freeDiskBytes / (1024 * 1024)).toFixed(1)} MiB free, ~${(requiredBytes / (1024 * 1024)).toFixed(1)} MiB needed for ${(liveBytes / (1024 * 1024)).toFixed(1)} MiB live data). WAL was checkpointed.`
+              `[SQLite D1] Skipping VACUUM: insufficient free disk space (${(freeDiskBytes / (1024 * 1024)).toFixed(1)} MiB free, ~${(requiredBytes / (1024 * 1024)).toFixed(1)} MiB needed for ${(liveBytes / (1024 * 1024)).toFixed(1)} MiB live data). WAL was checkpointed.`,
             );
             return;
           }
@@ -257,12 +261,12 @@ export class NodeD1Database implements D1Database {
         }
       }
 
-      this.rawDb.exec('VACUUM;');
+      this.rawDb.exec("VACUUM;");
     } catch (err: unknown) {
-      console.warn('[SQLite D1] VACUUM warning:', err);
+      console.warn("[SQLite D1] VACUUM warning:", err);
     } finally {
       // Ensure the WAL file is always truncated after VACUUM, even if VACUUM threw (e.g. SQLITE_FULL).
-      this.checkpoint('TRUNCATE');
+      this.checkpoint("TRUNCATE");
     }
   }
 
@@ -278,21 +282,21 @@ export class NodeD1Database implements D1Database {
   vacuumIfNeeded(minFreeBytes = 64 * 1024 * 1024, minFreeRatio = 0.1): boolean {
     try {
       // Always checkpoint & truncate an oversized WAL even when freelist is below threshold.
-      if (this.dbPath && this.dbPath !== ':memory:') {
+      if (this.dbPath && this.dbPath !== ":memory:") {
         const walPath = `${this.dbPath}-wal`;
         try {
           if (fs.existsSync(walPath) && fs.statSync(walPath).size >= 64 * 1024 * 1024) {
             this.stmtCache.clear();
-            this.checkpoint('TRUNCATE');
+            this.checkpoint("TRUNCATE");
           }
         } catch {
           // Non-fatal WAL size probe failure
         }
       }
 
-      const pageCountRow = this.rawDb.prepare('PRAGMA page_count;').get() as { page_count?: number } | undefined;
-      const freelistRow = this.rawDb.prepare('PRAGMA freelist_count;').get() as { freelist_count?: number } | undefined;
-      const pageSizeRow = this.rawDb.prepare('PRAGMA page_size;').get() as { page_size?: number } | undefined;
+      const pageCountRow = this.rawDb.prepare("PRAGMA page_count;").get() as { page_count?: number } | undefined;
+      const freelistRow = this.rawDb.prepare("PRAGMA freelist_count;").get() as { freelist_count?: number } | undefined;
+      const pageSizeRow = this.rawDb.prepare("PRAGMA page_size;").get() as { page_size?: number } | undefined;
 
       const pageCount = Number(pageCountRow?.page_count || 0);
       const freelistCount = Number(freelistRow?.freelist_count || 0);
@@ -307,14 +311,14 @@ export class NodeD1Database implements D1Database {
 
       if (freeBytes >= minFreeBytes || freeRatio >= minFreeRatio) {
         console.log(
-          `[SQLite D1] Reclaiming ${(freeBytes / (1024 * 1024)).toFixed(1)} MiB (${(freeRatio * 100).toFixed(1)}% free pages) via VACUUM.`
+          `[SQLite D1] Reclaiming ${(freeBytes / (1024 * 1024)).toFixed(1)} MiB (${(freeRatio * 100).toFixed(1)}% free pages) via VACUUM.`,
         );
         this.vacuum();
         return true;
       }
       return false;
     } catch (err: unknown) {
-      console.warn('[SQLite D1] vacuumIfNeeded check warning:', err);
+      console.warn("[SQLite D1] vacuumIfNeeded check warning:", err);
       return false;
     }
   }
@@ -324,7 +328,7 @@ export class NodeD1Database implements D1Database {
    * - PASSIVE (default): checkpoints as many frames as possible without blocking concurrent readers or writers.
    * - TRUNCATE: blocks until all transactions finish and truncates the WAL file to zero bytes.
    */
-  checkpoint(mode: 'PASSIVE' | 'FULL' | 'RESTART' | 'TRUNCATE' = 'PASSIVE'): void {
+  checkpoint(mode: "PASSIVE" | "FULL" | "RESTART" | "TRUNCATE" = "PASSIVE"): void {
     try {
       this.rawDb.exec(`PRAGMA wal_checkpoint(${mode});`);
     } catch (err: unknown) {
@@ -337,31 +341,19 @@ export class NodeD1Database implements D1Database {
    */
   optimize(): void {
     try {
-      this.rawDb.exec('PRAGMA optimize;');
+      this.rawDb.exec("PRAGMA optimize;");
     } catch (err: unknown) {
-      console.warn('[SQLite D1] PRAGMA optimize warning:', err);
+      console.warn("[SQLite D1] PRAGMA optimize warning:", err);
     }
   }
 
   /**
    * Replaces the exact 64-bit domain hash index for a synchronized global filter list.
    */
-  replaceExactDomainHashes(
-    listUrl: string,
-    flatHashes: Uint8Array,
-    ruleCount: number,
-    updatedAt: number
-  ): void {
+  replaceExactDomainHashes(listUrl: string, flatHashes: Uint8Array, ruleCount: number, updatedAt: number): void {
     try {
       this.stmtCache.clear();
-      replaceExactHashes(
-        this.rawDb,
-        (mode) => this.checkpoint(mode),
-        listUrl,
-        flatHashes,
-        ruleCount,
-        updatedAt
-      );
+      replaceExactHashes(this.rawDb, (mode) => this.checkpoint(mode), listUrl, flatHashes, ruleCount, updatedAt);
     } catch (err: unknown) {
       console.warn(`[SQLite D1] replaceExactDomainHashes warning for ${listUrl}:`, err);
     }
@@ -382,7 +374,7 @@ export class NodeD1Database implements D1Database {
       this.rawDb,
       query,
       this.getOrPrepareStatement,
-      this.evictStatement
+      this.evictStatement,
     ) as unknown as D1PreparedStatement;
   }
 
@@ -395,17 +387,17 @@ export class NodeD1Database implements D1Database {
 
     await acquireLock;
     try {
-      this.rawDb.exec('BEGIN IMMEDIATE');
+      this.rawDb.exec("BEGIN IMMEDIATE");
       try {
         const results: D1Result<T>[] = [];
         for (const stmt of statements) {
           const res = await stmt.run<T>();
           results.push(res);
         }
-        this.rawDb.exec('COMMIT');
+        this.rawDb.exec("COMMIT");
         return results;
       } catch (err) {
-        this.rawDb.exec('ROLLBACK');
+        this.rawDb.exec("ROLLBACK");
         throw err;
       }
     } finally {
@@ -420,7 +412,7 @@ export class NodeD1Database implements D1Database {
   }
 
   async dump(): Promise<ArrayBuffer> {
-    throw new Error('dump() is not supported in NodeD1Database');
+    throw new Error("dump() is not supported in NodeD1Database");
   }
 
   close(): void {
@@ -432,7 +424,7 @@ export class NodeD1Database implements D1Database {
 
   withSession(_constraintOrBookmark?: string): D1DatabaseSession {
     const session = Object.assign(this, {
-      getBookmark: () => null
+      getBookmark: () => null,
     });
     return session as unknown as D1DatabaseSession;
   }
@@ -462,12 +454,13 @@ export function runMigrations(db: DatabaseSync, migrationsDir: string): void {
     return;
   }
 
-  const files = fs.readdirSync(migrationsDir)
-    .filter((f: string) => f.endsWith('.sql'))
+  const files = fs
+    .readdirSync(migrationsDir)
+    .filter((f: string) => f.endsWith(".sql"))
     .sort();
 
-  const stmtGet = db.prepare('SELECT name FROM d1_migrations WHERE name = ?');
-  const stmtInsertD1 = db.prepare('INSERT OR REPLACE INTO d1_migrations (name, applied_at) VALUES (?, ?)');
+  const stmtGet = db.prepare("SELECT name FROM d1_migrations WHERE name = ?");
+  const stmtInsertD1 = db.prepare("INSERT OR REPLACE INTO d1_migrations (name, applied_at) VALUES (?, ?)");
 
   let appliedCount = 0;
   for (const file of files) {
@@ -475,28 +468,28 @@ export function runMigrations(db: DatabaseSync, migrationsDir: string): void {
     if (existing) continue;
 
     const filePath = path.join(migrationsDir, file);
-    const sql = fs.readFileSync(filePath, 'utf-8');
+    const sql = fs.readFileSync(filePath, "utf-8");
 
     console.log(`[Migrations] Applying ${file}...`);
     const needsFkOff = /PRAGMA\s+foreign_keys\s*=\s*OFF|DROP\s+TABLE/i.test(sql);
     if (needsFkOff) {
       // SQLite ignores PRAGMA foreign_keys changes inside an active transaction
-      db.exec('PRAGMA foreign_keys = OFF;');
+      db.exec("PRAGMA foreign_keys = OFF;");
     }
-    db.exec('BEGIN IMMEDIATE');
+    db.exec("BEGIN IMMEDIATE");
     try {
       db.exec(sql);
       const appliedAt = Math.floor(Date.now() / 1000);
       stmtInsertD1.run(file, appliedAt);
-      db.exec('COMMIT');
+      db.exec("COMMIT");
       appliedCount++;
     } catch (err: any) {
-      db.exec('ROLLBACK');
+      db.exec("ROLLBACK");
       console.error(`[Migrations] Failed to apply ${file}:`, err.message || err);
       throw err;
     } finally {
       if (needsFkOff) {
-        db.exec('PRAGMA foreign_keys = ON;');
+        db.exec("PRAGMA foreign_keys = ON;");
       }
     }
   }
@@ -504,7 +497,7 @@ export function runMigrations(db: DatabaseSync, migrationsDir: string): void {
   if (appliedCount > 0) {
     console.log(`[Migrations] Successfully applied ${appliedCount} migration(s).`);
   } else {
-    console.log('[Migrations] Database schema is up-to-date.');
+    console.log("[Migrations] Database schema is up-to-date.");
   }
 }
 
@@ -515,7 +508,11 @@ export function runMigrations(db: DatabaseSync, migrationsDir: string): void {
  * @param rootDir - Root directory containing migrations/ folder.
  * @param skipMigrations - When true, skips migration execution (e.g. for cluster worker processes).
  */
-export function initServerfullDb(dbPath: string, rootDir: string = getPackageRoot(), skipMigrations = false): NodeD1Database {
+export function initServerfullDb(
+  dbPath: string,
+  rootDir: string = getPackageRoot(),
+  skipMigrations = false,
+): NodeD1Database {
   const dir = path.dirname(dbPath);
   if (!fs.existsSync(dir)) {
     fs.mkdirSync(dir, { recursive: true });
@@ -523,7 +520,7 @@ export function initServerfullDb(dbPath: string, rootDir: string = getPackageRoo
 
   // Seamlessly migrate legacy database from ./data/dns_worker.sqlite if target database does not exist yet
   if (!fs.existsSync(dbPath)) {
-    const legacyPath = path.join(process.cwd(), 'data', 'dns_worker.sqlite');
+    const legacyPath = path.join(process.cwd(), "data", "dns_worker.sqlite");
     if (fs.existsSync(legacyPath) && path.resolve(legacyPath) !== path.resolve(dbPath)) {
       try {
         fs.copyFileSync(legacyPath, dbPath);
@@ -538,19 +535,19 @@ export function initServerfullDb(dbPath: string, rootDir: string = getPackageRoo
   const rawDb = new DatabaseSync(dbPath);
 
   // Configure SQLite for high concurrency, zero-copy memory reads & integrity
-  rawDb.exec('PRAGMA journal_mode = WAL;');
-  rawDb.exec('PRAGMA synchronous = NORMAL;');
-  rawDb.exec('PRAGMA busy_timeout = 5000;');
-  rawDb.exec('PRAGMA foreign_keys = ON;');
-  rawDb.exec('PRAGMA temp_store = MEMORY;');
-  rawDb.exec('PRAGMA cache_size = -64000;'); // 64 MB in-memory page cache
-  rawDb.exec('PRAGMA mmap_size = 268435456;'); // 256 MB zero-copy memory-mapped I/O
-  rawDb.exec('PRAGMA wal_autocheckpoint = 1000;'); // Automatically checkpoint WAL every 1000 pages (~4MB)
-  rawDb.exec('PRAGMA journal_size_limit = 67108864;'); // Cap retained WAL/journal size at 64 MiB after checkpoint
+  rawDb.exec("PRAGMA journal_mode = WAL;");
+  rawDb.exec("PRAGMA synchronous = NORMAL;");
+  rawDb.exec("PRAGMA busy_timeout = 5000;");
+  rawDb.exec("PRAGMA foreign_keys = ON;");
+  rawDb.exec("PRAGMA temp_store = MEMORY;");
+  rawDb.exec("PRAGMA cache_size = -64000;"); // 64 MB in-memory page cache
+  rawDb.exec("PRAGMA mmap_size = 268435456;"); // 256 MB zero-copy memory-mapped I/O
+  rawDb.exec("PRAGMA wal_autocheckpoint = 1000;"); // Automatically checkpoint WAL every 1000 pages (~4MB)
+  rawDb.exec("PRAGMA journal_size_limit = 67108864;"); // Cap retained WAL/journal size at 64 MiB after checkpoint
 
   // Run migrations if not skipped
   if (!skipMigrations) {
-    const migrationsDir = path.join(rootDir, 'migrations');
+    const migrationsDir = path.join(rootDir, "migrations");
     runMigrations(rawDb, migrationsDir);
   }
 

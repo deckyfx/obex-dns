@@ -1,11 +1,5 @@
 import React from "react";
-import {
-  Dialog,
-  Classes,
-  Callout,
-  Button,
-  Intent
-} from "@blueprintjs/core";
+import { Dialog, Classes, Callout, Button, Intent } from "@blueprintjs/core";
 import { Check, Copy, ShieldAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { RecoveryKeyDisplay } from "../../../../../components/RecoveryKeyDisplay";
@@ -17,12 +11,7 @@ export interface RotatedKeyAlertProps {
   onCopyKey: (key: string) => void;
 }
 
-export const RotatedKeyAlert: React.FC<RotatedKeyAlertProps> = ({
-  rotatedKey,
-  onClose,
-  copiedKey,
-  onCopyKey
-}) => {
+export const RotatedKeyAlert: React.FC<RotatedKeyAlertProps> = ({ rotatedKey, onClose, copiedKey, onCopyKey }) => {
   const { t } = useTranslation();
 
   return (
@@ -36,11 +25,7 @@ export const RotatedKeyAlert: React.FC<RotatedKeyAlertProps> = ({
       className="dark:bg-gray-900 max-w-lg w-full"
     >
       <div className={Classes.DIALOG_BODY}>
-        <Callout
-          intent={Intent.WARNING}
-          icon={null}
-          className="mb-4 text-xs"
-        >
+        <Callout intent={Intent.WARNING} icon={null} className="mb-4 text-xs">
           <div className="flex items-start gap-2">
             <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" />
             <span>{t("account.recoveryKey.autoRotatedNotice")}</span>
@@ -53,13 +38,7 @@ export const RotatedKeyAlert: React.FC<RotatedKeyAlertProps> = ({
             <div className="flex justify-center">
               <Button
                 intent={Intent.PRIMARY}
-                icon={
-                  copiedKey ? (
-                    <Check size={14} className="text-green-400" />
-                  ) : (
-                    <Copy size={14} />
-                  )
-                }
+                icon={copiedKey ? <Check size={14} className="text-green-400" /> : <Copy size={14} />}
                 text={copiedKey ? t("common.copied") : t("common.copyKey")}
                 onClick={() => onCopyKey(rotatedKey)}
               />
@@ -69,11 +48,7 @@ export const RotatedKeyAlert: React.FC<RotatedKeyAlertProps> = ({
       </div>
       <div className={Classes.DIALOG_FOOTER}>
         <div className={Classes.DIALOG_FOOTER_ACTIONS}>
-          <Button
-            intent={Intent.SUCCESS}
-            onClick={onClose}
-            text={t("account.recoveryKey.savedAndClose")}
-          />
+          <Button intent={Intent.SUCCESS} onClick={onClose} text={t("account.recoveryKey.savedAndClose")} />
         </div>
       </div>
     </Dialog>

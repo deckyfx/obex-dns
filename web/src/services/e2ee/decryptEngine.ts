@@ -80,7 +80,7 @@ export class DecryptEngine {
     kemKeyId: string,
     kemCtBase64: string,
     version: 2 | 3,
-    privKey: UnlockedPrivateKey
+    privKey: UnlockedPrivateKey,
   ): Promise<CryptoKey | undefined> {
     const cached = this.getCachedDek(kemKeyId);
     if (cached) return cached;
@@ -105,8 +105,7 @@ export class DecryptEngine {
         }
         dek = await deriveCnsa2DekFromSharedSecret(sharedSecret);
       } else {
-        const v2SeedB64 =
-          privKey.alg === "ML-KEM-1024" ? privKey.legacyV2SeedBase64 : privKey.seedBase64;
+        const v2SeedB64 = privKey.alg === "ML-KEM-1024" ? privKey.legacyV2SeedBase64 : privKey.seedBase64;
         if (!v2SeedB64) return undefined;
         seedOrSk = fromBase64(v2SeedB64);
         sharedSecret = ml_kem768_p256.decapsulate(kemCt, seedOrSk);
@@ -202,9 +201,9 @@ export class DecryptEngine {
           "kty" in privKey
             ? privKey
             : "legacyKey" in privKey && privKey.legacyKey
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            ? (privKey as any).legacyKey
-            : null
+              ? // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                (privKey as any).legacyKey
+              : null
         ) as JsonWebKey | null;
         if (!privKeyJwk) {
           return {
@@ -218,7 +217,7 @@ export class DecryptEngine {
           privKeyJwk,
           { name: "ECDH", namedCurve: "P-256" },
           false,
-          ["deriveKey"]
+          ["deriveKey"],
         );
 
         const importedEphem = await crypto.subtle.importKey(
@@ -226,7 +225,7 @@ export class DecryptEngine {
           payload.ephem_pk,
           { name: "ECDH", namedCurve: "P-256" },
           false,
-          []
+          [],
         );
 
         const aesKey = await crypto.subtle.deriveKey(
@@ -234,7 +233,7 @@ export class DecryptEngine {
           importedPriv,
           { name: "AES-GCM", length: 256 },
           false,
-          ["decrypt"]
+          ["decrypt"],
         );
 
         const iv = fromBase64(payload.iv);
@@ -245,7 +244,7 @@ export class DecryptEngine {
           decryptedBytes = await crypto.subtle.decrypt(
             { name: "AES-GCM", iv: iv as BufferSource },
             aesKey,
-            ciphertext as BufferSource
+            ciphertext as BufferSource,
           );
 
           data = JSON.parse(new TextDecoder().decode(decryptedBytes)) as SensitiveLogData;

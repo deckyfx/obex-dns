@@ -2,7 +2,7 @@ import React from "react";
 import { Card, Elevation, H5, FormGroup, InputGroup, Button, PopoverNext, Menu, MenuItem } from "@blueprintjs/core";
 import { Server } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type {  ProfileSettings  } from "../types";
+import type { ProfileSettings } from "../types";
 import { usePresetUpstreams } from "../hooks";
 
 export interface UpstreamCardProps {

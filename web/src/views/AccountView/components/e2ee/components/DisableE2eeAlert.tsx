@@ -9,12 +9,7 @@ export interface DisableE2eeAlertProps {
   onCancel: () => void;
 }
 
-export const DisableE2eeAlert: React.FC<DisableE2eeAlertProps> = ({
-  isOpen,
-  processing,
-  onConfirm,
-  onCancel
-}) => {
+export const DisableE2eeAlert: React.FC<DisableE2eeAlertProps> = ({ isOpen, processing, onConfirm, onCancel }) => {
   const { t } = useTranslation();
 
   return (

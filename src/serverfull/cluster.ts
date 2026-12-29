@@ -3,8 +3,8 @@
  * @description Multi-process cluster coordination for scaling across multi-core CPUs.
  */
 
-import cluster from 'node:cluster';
-import os from 'node:os';
+import cluster from "node:cluster";
+import os from "node:os";
 
 export interface ClusterInfo {
   isPrimary: boolean;
@@ -26,7 +26,7 @@ export function getClusterInfo(configuredWorkers: number): ClusterInfo {
     return {
       isPrimary: true,
       isWorker: false,
-      workersCount: 1
+      workersCount: 1,
     };
   }
 
@@ -39,7 +39,7 @@ export function getClusterInfo(configuredWorkers: number): ClusterInfo {
     isPrimary,
     isWorker,
     workerId,
-    workersCount
+    workersCount,
   };
 }
 
@@ -50,28 +50,28 @@ export function getClusterInfo(configuredWorkers: number): ClusterInfo {
  * @param onRestartRequest - Optional callback invoked when a worker requests a graceful cluster restart.
  */
 export function forkClusterWorkers(count: number, onRestartRequest?: () => void): void {
-  const cpuCount = typeof os.cpus === 'function' ? os.cpus().length : 1;
+  const cpuCount = typeof os.cpus === "function" ? os.cpus().length : 1;
   console.log(`[Cluster] Spawning ${count} worker processes across ${cpuCount} available CPU core(s)...`);
 
   for (let i = 0; i < count; i++) {
     cluster.fork();
   }
 
-  cluster.on('message', (senderWorker, message: unknown) => {
-    if (!message || typeof message !== 'object' || !cluster.workers) {
+  cluster.on("message", (senderWorker, message: unknown) => {
+    if (!message || typeof message !== "object" || !cluster.workers) {
       return;
     }
     const msgType = (message as { type?: string }).type;
-    if (msgType === 'CONTROL_RESTART') {
+    if (msgType === "CONTROL_RESTART") {
       onRestartRequest?.();
       return;
     }
     if (
-      msgType !== 'ACTIVE_DNS_SYNC' &&
-      msgType !== 'PROFILE_KEY_INVALIDATE' &&
-      msgType !== 'AUTH_CACHE_INVALIDATE' &&
-      msgType !== 'PROFILE_CACHE_INVALIDATE' &&
-      msgType !== 'SYSTEM_SETTINGS_INVALIDATE'
+      msgType !== "ACTIVE_DNS_SYNC" &&
+      msgType !== "PROFILE_KEY_INVALIDATE" &&
+      msgType !== "AUTH_CACHE_INVALIDATE" &&
+      msgType !== "PROFILE_CACHE_INVALIDATE" &&
+      msgType !== "SYSTEM_SETTINGS_INVALIDATE"
     ) {
       return;
     }
@@ -83,7 +83,7 @@ export function forkClusterWorkers(count: number, onRestartRequest?: () => void)
     }
   });
 
-  cluster.on('exit', (worker, code, signal) => {
+  cluster.on("exit", (worker, code, signal) => {
     if (!worker.exitedAfterDisconnect) {
       console.warn(`[Cluster] Worker #${worker.id} exited (code: ${code}, signal: ${signal}). Respawning...`);
       cluster.fork();
@@ -111,7 +111,9 @@ export function shutdownClusterWorkers(): Promise<void> {
     const timeout = setTimeout(() => {
       // Force kill remaining workers if graceful disconnect timed out
       for (const w of workerList) {
-        try { w?.kill('SIGKILL'); } catch {}
+        try {
+          w?.kill("SIGKILL");
+        } catch {}
       }
       resolve();
     }, 3000);
@@ -121,7 +123,7 @@ export function shutdownClusterWorkers(): Promise<void> {
         remaining--;
         continue;
       }
-      w.once('disconnect', () => {
+      w.once("disconnect", () => {
         remaining--;
         if (remaining <= 0) {
           clearTimeout(timeout);

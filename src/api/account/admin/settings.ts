@@ -18,33 +18,29 @@ import {
  * - `GET /api/admin/settings/defaults`: returns `{ settings, defaults }` showing env/built-in defaults.
  * - `PATCH /api/admin/settings`: validates and upserts overrides; empty string clears override back to env default.
  */
-export async function handleAdminSettingsRequest(
-  request: Request,
-  env: Env,
-  pathParts?: string[]
-): Promise<Response> {
+export async function handleAdminSettingsRequest(request: Request, env: Env, pathParts?: string[]): Promise<Response> {
   const systemSettings = new SystemSettingsModel(env.DB);
   const subResource = pathParts?.[3];
 
-  if (request.method === 'GET' && subResource === 'defaults') {
+  if (request.method === "GET" && subResource === "defaults") {
     const settings = await systemSettings.getAll();
     delete settings.jwt_secret;
     const defaults = buildSystemSettingDefaults(env);
     return new Response(JSON.stringify({ settings, defaults }), {
-      headers: { 'Content-Type': 'application/json' },
+      headers: { "Content-Type": "application/json" },
     });
   }
 
-  if (request.method === 'GET') {
+  if (request.method === "GET") {
     const settings = await systemSettings.getAll();
     delete settings.jwt_secret;
-    return new Response(JSON.stringify(settings), { headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify(settings), { headers: { "Content-Type": "application/json" } });
   }
 
-  if (request.method === 'PATCH') {
+  if (request.method === "PATCH") {
     let body: Record<string, unknown> = {};
     try {
-      body = await request.json() as Record<string, unknown>;
+      body = (await request.json()) as Record<string, unknown>;
     } catch {
       return new Response("Invalid JSON payload", { status: 400 });
     }
@@ -58,7 +54,7 @@ export async function handleAdminSettingsRequest(
       if (!result.ok) {
         return new Response(JSON.stringify({ error: result.error }), {
           status: 400,
-          headers: { 'Content-Type': 'application/json' },
+          headers: { "Content-Type": "application/json" },
         });
       }
       if (result.action === "delete") {

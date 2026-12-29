@@ -12,12 +12,7 @@ export interface DohUrlCardProps {
   flashTrigger?: number;
 }
 
-export const DohUrlCard: React.FC<DohUrlCardProps> = ({
-  dohUrl,
-  copyToClipboard,
-  isMobile,
-  flashTrigger = 0,
-}) => {
+export const DohUrlCard: React.FC<DohUrlCardProps> = ({ dohUrl, copyToClipboard, isMobile, flashTrigger = 0 }) => {
   const { t } = useTranslation();
 
   return (
@@ -32,9 +27,7 @@ export const DohUrlCard: React.FC<DohUrlCardProps> = ({
           content={
             <div className="p-4 max-w-sm">
               <H5>{t("setup.whatIsDoh")}</H5>
-              <p className="text-sm mb-2">
-                {t("setup.dohDesc")}
-              </p>
+              <p className="text-sm mb-2">{t("setup.dohDesc")}</p>
               <ul className="list-disc list-inside text-sm opacity-80 mb-3 space-y-1">
                 <li>{t("setup.dohBenefit1")}</li>
                 <li>{t("setup.dohBenefit2")}</li>
@@ -84,4 +77,3 @@ export const DohUrlCard: React.FC<DohUrlCardProps> = ({
     </Section>
   );
 };
-

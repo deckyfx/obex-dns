@@ -15,7 +15,7 @@ const MAX_USER_ID_GENERATION_ATTEMPTS = 16;
 export class UserCoreModel {
   constructor(
     private db: D1Database,
-    private secretProcessor: UserSecretProcessor
+    private secretProcessor: UserSecretProcessor,
   ) {}
 
   /**
@@ -92,9 +92,7 @@ export class UserCoreModel {
     }
     try {
       const row = await this.db
-        .prepare(
-          "SELECT id FROM users WHERE LOWER(id) = LOWER(?) OR (username = ? AND (? IS NULL OR id != ?)) LIMIT 1"
-        )
+        .prepare("SELECT id FROM users WHERE LOWER(id) = LOWER(?) OR (username = ? AND (? IS NULL OR id != ?)) LIMIT 1")
         .bind(trimmed, trimmed, currentUserId ?? null, currentUserId ?? null)
         .first<{ id: string }>();
       return !!row;
@@ -137,7 +135,9 @@ export class UserCoreModel {
    * @returns Array of user summary entities.
    */
   async listAll(): Promise<User[]> {
-    const { results } = await this.db.prepare(`
+    const { results } = await this.db
+      .prepare(
+        `
       SELECT 
         u.id, 
         u.username, 
@@ -152,7 +152,9 @@ export class UserCoreModel {
         u.last_active_at as last_resolve_at
       FROM users u
       ORDER BY u.created_at DESC
-    `).all<User>();
+    `,
+      )
+      .all<User>();
     return results;
   }
 
@@ -166,47 +168,53 @@ export class UserCoreModel {
    */
   async createAtomic(
     user: CreateUserOptions,
-    maxUsers: number = 0
+    maxUsers: number = 0,
   ): Promise<"created" | "admin_exists" | "max_users_reached"> {
     const now = Math.floor(Date.now() / 1000);
     const hasPasswordFlag = user.hasPassword === false ? 0 : 1;
     if (user.role === "admin") {
-      const result = await this.db.prepare(
-        "INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale, invite_code, has_password, password_version) " +
-        "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM users)"
-      ).bind(
-        user.id,
-        user.username,
-        user.passwordHash,
-        user.role,
-        now,
-        user.timezone || null,
-        user.locale || 'en-US',
-        user.inviteCode || null,
-        hasPasswordFlag,
-        user.passwordVersion ?? 3
-      ).run();
+      const result = await this.db
+        .prepare(
+          "INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale, invite_code, has_password, password_version) " +
+            "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM users)",
+        )
+        .bind(
+          user.id,
+          user.username,
+          user.passwordHash,
+          user.role,
+          now,
+          user.timezone || null,
+          user.locale || "en-US",
+          user.inviteCode || null,
+          hasPasswordFlag,
+          user.passwordVersion ?? 3,
+        )
+        .run();
       if (!result.success) throw new Error("Failed to create admin user");
       return (result.meta?.changes ?? 0) > 0 ? "created" : "admin_exists";
     }
 
     if (maxUsers > 0) {
-      const result = await this.db.prepare(
-        "INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale, invite_code, has_password, password_version) " +
-        "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM users) < ?"
-      ).bind(
-        user.id,
-        user.username,
-        user.passwordHash,
-        user.role,
-        now,
-        user.timezone || null,
-        user.locale || 'en-US',
-        user.inviteCode || null,
-        hasPasswordFlag,
-        user.passwordVersion ?? 3,
-        maxUsers
-      ).run();
+      const result = await this.db
+        .prepare(
+          "INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale, invite_code, has_password, password_version) " +
+            "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM users) < ?",
+        )
+        .bind(
+          user.id,
+          user.username,
+          user.passwordHash,
+          user.role,
+          now,
+          user.timezone || null,
+          user.locale || "en-US",
+          user.inviteCode || null,
+          hasPasswordFlag,
+          user.passwordVersion ?? 3,
+          maxUsers,
+        )
+        .run();
       if (!result.success) throw new Error("Failed to create user");
       return (result.meta?.changes ?? 0) > 0 ? "created" : "max_users_reached";
     }
@@ -225,20 +233,23 @@ export class UserCoreModel {
   async create(user: CreateUserOptions): Promise<boolean> {
     const now = Math.floor(Date.now() / 1000);
     const hasPasswordFlag = user.hasPassword === false ? 0 : 1;
-    const result = await this.db.prepare(
-      "INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale, invite_code, has_password, password_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
-    ).bind(
-      user.id,
-      user.username,
-      user.passwordHash,
-      user.role,
-      now,
-      user.timezone || null,
-      user.locale || 'en-US',
-      user.inviteCode || null,
-      hasPasswordFlag,
-      user.passwordVersion ?? 3
-    ).run();
+    const result = await this.db
+      .prepare(
+        "INSERT INTO users (id, username, hashed_password, role, created_at, timezone, locale, invite_code, has_password, password_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .bind(
+        user.id,
+        user.username,
+        user.passwordHash,
+        user.role,
+        now,
+        user.timezone || null,
+        user.locale || "en-US",
+        user.inviteCode || null,
+        hasPasswordFlag,
+        user.passwordVersion ?? 3,
+      )
+      .run();
     return result.success;
   }
 
@@ -274,7 +285,10 @@ export class UserCoreModel {
    * @returns True if update succeeded.
    */
   async updateLocale(id: string, locale: string | null): Promise<boolean> {
-    const result = await this.db.prepare("UPDATE users SET locale = ? WHERE id = ?").bind(locale || 'en-US', id).run();
+    const result = await this.db
+      .prepare("UPDATE users SET locale = ? WHERE id = ?")
+      .bind(locale || "en-US", id)
+      .run();
     return result.success;
   }
 
@@ -295,7 +309,7 @@ export class UserCoreModel {
    * @returns The total number of users registered in the system.
    */
   async count(): Promise<number> {
-    const count = await this.db.prepare("SELECT COUNT(*) as count FROM users").first<number>('count');
+    const count = await this.db.prepare("SELECT COUNT(*) as count FROM users").first<number>("count");
     return count ?? 0;
   }
 
@@ -310,7 +324,7 @@ export class UserCoreModel {
    */
   async isEmpty(): Promise<boolean> {
     try {
-      const count = await this.db.prepare("SELECT COUNT(*) as count FROM users").first<number>('count');
+      const count = await this.db.prepare("SELECT COUNT(*) as count FROM users").first<number>("count");
       return (count ?? 0) === 0;
     } catch (err) {
       console.error("[UserModel] isEmpty: query failed, failing closed (assuming users exist):", err);

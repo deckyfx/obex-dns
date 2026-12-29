@@ -44,25 +44,23 @@ export const BestEffortEchCard: React.FC<BestEffortEchCardProps> = ({ settings, 
             domains.map((item: any) =>
               typeof item === "string"
                 ? { domain: item, isPreferred: item === "cloudflare-ech.com" }
-                : { domain: item.domain, isPreferred: !!item.isPreferred }
-            )
+                : { domain: item.domain, isPreferred: !!item.isPreferred },
+            ),
           );
         }
       })
       .catch((e) => console.warn("Failed to fetch preset ECH fronting domains from API", e));
   }, []);
 
-  const isEnabled = typeof settings.best_effort_ech === "boolean"
-    ? settings.best_effort_ech
-    : !!settings.best_effort_ech?.enabled;
+  const isEnabled =
+    typeof settings.best_effort_ech === "boolean" ? settings.best_effort_ech : !!settings.best_effort_ech?.enabled;
 
-  const currentFronting = (typeof settings.best_effort_ech === "object" && settings.best_effort_ech?.fronting_domain)
-    ? settings.best_effort_ech.fronting_domain
-    : "cloudflare-ech.com";
+  const currentFronting =
+    typeof settings.best_effort_ech === "object" && settings.best_effort_ech?.fronting_domain
+      ? settings.best_effort_ech.fronting_domain
+      : "cloudflare-ech.com";
 
-  const skipExisting =
-    typeof settings.best_effort_ech === "object" &&
-    Boolean(settings.best_effort_ech?.skip_existing);
+  const skipExisting = typeof settings.best_effort_ech === "object" && Boolean(settings.best_effort_ech?.skip_existing);
 
   const handleToggle = (checked: boolean) => {
     setSettings({
@@ -128,9 +126,7 @@ export const BestEffortEchCard: React.FC<BestEffortEchCardProps> = ({ settings, 
           content={
             <div className="p-4 max-w-sm">
               <H5>{t("settings.whatIsEch", "何为 ECH (Encrypted Client Hello)？")}</H5>
-              <p className="text-sm mb-2">
-                {t("settings.echHelpDesc")}
-              </p>
+              <p className="text-sm mb-2">{t("settings.echHelpDesc")}</p>
               <ul className="list-disc list-inside text-sm opacity-80 mb-3 space-y-1">
                 <li>{t("settings.echHelpBenefit1")}</li>
                 <li>{t("settings.echHelpBenefit2")}</li>
@@ -161,7 +157,7 @@ export const BestEffortEchCard: React.FC<BestEffortEchCardProps> = ({ settings, 
         <p className="text-xs opacity-60 leading-relaxed">
           {t(
             "settings.echDesc",
-            "针对由 Cloudflare 代理的域名，当查询 HTTPS (Type 65) 或 SVCB (Type 64) 记录时，自动重写注入 ECH 参数与表层 SNI 以保护访问隐私。"
+            "针对由 Cloudflare 代理的域名，当查询 HTTPS (Type 65) 或 SVCB (Type 64) 记录时，自动重写注入 ECH 参数与表层 SNI 以保护访问隐私。",
           )}
         </p>
 
@@ -177,7 +173,10 @@ export const BestEffortEchCard: React.FC<BestEffortEchCardProps> = ({ settings, 
             >
               <InputGroup
                 fill
-                placeholder={t("settings.echFrontingCustomPlaceholder", "输入自定义表层域名，例如 crypto.cloudflare.com")}
+                placeholder={t(
+                  "settings.echFrontingCustomPlaceholder",
+                  "输入自定义表层域名，例如 crypto.cloudflare.com",
+                )}
                 value={currentFronting}
                 onChange={(e) => handleDomainChange(e.target.value)}
                 onFocus={(e) => e.target.select()}
@@ -199,7 +198,7 @@ export const BestEffortEchCard: React.FC<BestEffortEchCardProps> = ({ settings, 
               <p className="text-xs opacity-60 leading-relaxed pl-1">
                 {t(
                   "settings.echSkipExistingDesc",
-                  "开启后，若上游 Type 65/64 应答已包含 ECH 配置则直接透传原记录，不再改写其表层 SNI；仅对缺失 ECH 的 Cloudflare 代理域名注入参数。"
+                  "开启后，若上游 Type 65/64 应答已包含 ECH 配置则直接透传原记录，不再改写其表层 SNI；仅对缺失 ECH 的 Cloudflare 代理域名注入参数。",
                 )}
               </p>
             </div>

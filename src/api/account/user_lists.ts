@@ -14,22 +14,22 @@ export async function handleUserListsRequest(
   env: Env,
   user: User,
   pathParts: string[],
-  ctx: ExecutionContext
+  ctx: ExecutionContext,
 ): Promise<Response> {
   const listModel = new ListModel(env.DB);
   const listBloomModel = new ListBloomModel(env.DB);
 
   // Helper to trigger bloom rebuild across all profiles of this user
   const triggerUserBloomRebuilds = async () => {
-    const { results: userProfiles } = await env.DB.prepare(
-      "SELECT id FROM profiles WHERE owner_id = ?"
-    ).bind(user.id).all<{ id: string }>();
+    const { results: userProfiles } = await env.DB.prepare("SELECT id FROM profiles WHERE owner_id = ?")
+      .bind(user.id)
+      .all<{ id: string }>();
 
     for (const p of userProfiles || []) {
       ctx.waitUntil(
         rebuildProfileBloom(p.id, env, ctx)
           .then(() => pipeline.clearCache(p.id, true, env))
-          .catch((e) => console.error(`[UserLists] Bloom rebuild failed for profile ${p.id}:`, e))
+          .catch((e) => console.error(`[UserLists] Bloom rebuild failed for profile ${p.id}:`, e)),
       );
     }
   };
@@ -38,7 +38,7 @@ export async function handleUserListsRequest(
   if (request.method === "GET") {
     const lists = await listModel.getUserLists(user.id);
     return new Response(JSON.stringify(lists), {
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json" },
     });
   }
 
@@ -48,12 +48,12 @@ export async function handleUserListsRequest(
     if (systemListsOnly === "true") {
       return new Response(
         JSON.stringify({ error: "User-added filter lists are disabled. Only system-level lists are supported." }),
-        { status: 403, headers: { "Content-Type": "application/json" } }
+        { status: 403, headers: { "Content-Type": "application/json" } },
       );
     }
     let body: { url?: string };
     try {
-      body = await request.json() as { url?: string };
+      body = (await request.json()) as { url?: string };
     } catch {
       return new Response("Invalid JSON payload", { status: 400 });
     }
@@ -74,7 +74,7 @@ export async function handleUserListsRequest(
     if (existing) {
       return new Response(JSON.stringify({ error: "This filter list already exists in your user-level lists" }), {
         status: 400,
-        headers: { "Content-Type": "application/json" }
+        headers: { "Content-Type": "application/json" },
       });
     }
 
@@ -83,7 +83,7 @@ export async function handleUserListsRequest(
     if (existingUserLists.filter((l) => !l.is_system).length >= MAX_USER_LISTS) {
       return new Response(JSON.stringify({ error: `User filter list limit (${MAX_USER_LISTS}) exceeded` }), {
         status: 400,
-        headers: { "Content-Type": "application/json" }
+        headers: { "Content-Type": "application/json" },
       });
     }
 
@@ -98,12 +98,12 @@ export async function handleUserListsRequest(
     ctx.waitUntil(
       syncGlobalList(canonicalUrl, env, listModel, listBloomModel, Math.floor(Date.now() / 1000))
         .then(() => triggerUserBloomRebuilds())
-        .catch((e) => console.error(`[UserLists] Global sync failed for ${canonicalUrl}:`, e))
+        .catch((e) => console.error(`[UserLists] Global sync failed for ${canonicalUrl}:`, e)),
     );
 
     return new Response(JSON.stringify({ success: true, list: createdList }), {
       status: 201,
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json" },
     });
   }
 
@@ -116,7 +116,7 @@ export async function handleUserListsRequest(
 
     let body: { enabled?: unknown };
     try {
-      body = await request.json() as { enabled?: unknown };
+      body = (await request.json()) as { enabled?: unknown };
     } catch {
       return new Response("Invalid JSON payload", { status: 400 });
     }
@@ -138,7 +138,7 @@ export async function handleUserListsRequest(
     triggerUserBloomRebuilds();
 
     return new Response(JSON.stringify({ success: true, id: listId, enabled: body.enabled }), {
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json" },
     });
   }
 
@@ -147,7 +147,7 @@ export async function handleUserListsRequest(
     let listId = Number(pathParts[3]);
     if (!Number.isInteger(listId) || listId <= 0) {
       try {
-        const body = await request.json() as { id?: number };
+        const body = (await request.json()) as { id?: number };
         if (typeof body?.id === "number") listId = body.id;
       } catch {}
     }
@@ -162,10 +162,10 @@ export async function handleUserListsRequest(
     }
 
     if (existing.is_system === 1) {
-      return new Response(
-        JSON.stringify({ error: "System-distributed lists cannot be deleted by users" }),
-        { status: 403, headers: { "Content-Type": "application/json" } }
-      );
+      return new Response(JSON.stringify({ error: "System-distributed lists cannot be deleted by users" }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      });
     }
 
     const deleted = await listModel.deleteUserList(listId, user.id);
@@ -177,7 +177,7 @@ export async function handleUserListsRequest(
 
     return new Response(JSON.stringify({ success: true }), {
       status: 200,
-      headers: { "Content-Type": "application/json" }
+      headers: { "Content-Type": "application/json" },
     });
   }
 

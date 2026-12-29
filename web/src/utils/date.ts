@@ -20,10 +20,7 @@ export function setSystemLocale(locale: string) {
   formatterCache.clear();
 }
 
-function getFormatter(
-  locale: string | undefined,
-  options?: Intl.DateTimeFormatOptions
-): Intl.DateTimeFormat {
+function getFormatter(locale: string | undefined, options?: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
   const key = `${locale || ""}:${options ? JSON.stringify(options) : ""}`;
   let formatter = formatterCache.get(key);
   if (!formatter) {
@@ -33,10 +30,7 @@ function getFormatter(
   return formatter;
 }
 
-export function formatDateTime(
-  date: Date,
-  options?: Intl.DateTimeFormatOptions
-): string {
+export function formatDateTime(date: Date, options?: Intl.DateTimeFormatOptions): string {
   const mergedOptions: Intl.DateTimeFormatOptions = {
     timeZone: systemTimeZone,
     timeZoneName: "short",

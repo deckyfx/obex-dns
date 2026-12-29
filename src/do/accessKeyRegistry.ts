@@ -62,12 +62,12 @@ export class AccessKeyRegistry extends DurableObject<Env> {
           entry.ownerId,
           entry.accessPointId,
           entry.accessPointName,
-          Math.floor(entry.updatedAt || Date.now() / 1000)
+          Math.floor(entry.updatedAt || Date.now() / 1000),
         );
       }
       this.ctx.storage.sql.exec(
         `INSERT INTO registry_meta (key, value) VALUES ('seeded', '1')
-         ON CONFLICT(key) DO UPDATE SET value = '1'`
+         ON CONFLICT(key) DO UPDATE SET value = '1'`,
       );
     });
   }
@@ -80,14 +80,11 @@ export class AccessKeyRegistry extends DurableObject<Env> {
 
     this.ctx.storage.transactionSync(() => {
       for (const key of keys) {
-        this.ctx.storage.sql.exec(
-          "DELETE FROM access_keys WHERE access_key = ?",
-          key
-        );
+        this.ctx.storage.sql.exec("DELETE FROM access_keys WHERE access_key = ?", key);
       }
       this.ctx.storage.sql.exec(
         `INSERT INTO registry_meta (key, value) VALUES ('seeded', '1')
-         ON CONFLICT(key) DO UPDATE SET value = '1'`
+         ON CONFLICT(key) DO UPDATE SET value = '1'`,
       );
     });
   }
@@ -107,12 +104,12 @@ export class AccessKeyRegistry extends DurableObject<Env> {
           entry.ownerId,
           entry.accessPointId,
           entry.accessPointName,
-          Math.floor(entry.updatedAt || Date.now() / 1000)
+          Math.floor(entry.updatedAt || Date.now() / 1000),
         );
       }
       this.ctx.storage.sql.exec(
         `INSERT INTO registry_meta (key, value) VALUES ('seeded', '1')
-         ON CONFLICT(key) DO UPDATE SET value = '1'`
+         ON CONFLICT(key) DO UPDATE SET value = '1'`,
       );
     });
   }
@@ -125,7 +122,7 @@ export class AccessKeyRegistry extends DurableObject<Env> {
       .exec<AccessKeySqlRow>(
         `SELECT access_key, profile_id, owner_id, access_point_id, access_point_name, updated_at
          FROM access_keys WHERE access_key = ? LIMIT 1`,
-        accessKey
+        accessKey,
       )
       .toArray();
 
@@ -149,8 +146,8 @@ export class AccessKeyRegistry extends DurableObject<Env> {
         ownerId: row.owner_id,
         accessPointId: row.access_point_id ?? null,
         accessPointName: row.access_point_name ?? null,
-        updatedAt: Number(row.updated_at)
-      }
+        updatedAt: Number(row.updated_at),
+      },
     };
   }
 }

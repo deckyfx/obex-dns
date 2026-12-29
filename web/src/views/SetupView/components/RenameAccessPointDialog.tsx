@@ -23,7 +23,7 @@ export const RenameAccessPointDialog: React.FC<RenameAccessPointDialogProps> = (
   setRenameApNameFocused,
   handleRename,
   isRenaming,
-  isValidApName
+  isValidApName,
 }) => {
   const { t } = useTranslation();
 
@@ -60,7 +60,9 @@ export const RenameAccessPointDialog: React.FC<RenameAccessPointDialogProps> = (
         </div>
         <div className={Classes.DIALOG_FOOTER}>
           <div className={Classes.DIALOG_FOOTER_ACTIONS}>
-            <Button type="button" onClick={onClose}>{t("common.cancel", "Cancel")}</Button>
+            <Button type="button" onClick={onClose}>
+              {t("common.cancel", "Cancel")}
+            </Button>
             <Button type="submit" intent={Intent.PRIMARY} loading={isRenaming} disabled={!isValidApName(renameApName)}>
               {t("common.save")}
             </Button>

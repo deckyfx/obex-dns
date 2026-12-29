@@ -130,11 +130,7 @@ export function createServFail(queryRaw?: Uint8Array): Uint8Array {
  * @param rcode - The response error code (defaults to 0, i.e. NOERROR).
  * @returns A Uint8Array containing the compiled DNS response packet.
  */
-export function buildResponseMulti(
-  queryRaw: Uint8Array,
-  records: DNSRecord[],
-  rcode: number = 0
-): Uint8Array {
+export function buildResponseMulti(queryRaw: Uint8Array, records: DNSRecord[], rcode: number = 0): Uint8Array {
   try {
     if (!queryRaw || queryRaw.length < 12) {
       return createServFail(queryRaw);
@@ -252,7 +248,7 @@ export function buildResponse(
   type: string,
   value: string,
   ttl: number = 60,
-  rcode: number = 0
+  rcode: number = 0,
 ): Uint8Array {
   try {
     if (!queryRaw || queryRaw.length < 12) {

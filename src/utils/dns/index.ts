@@ -1,18 +1,6 @@
 export { DNS_TYPES, DNS_TYPE_TO_CODE } from "./constants";
-export {
-  decodeName,
-  getQTypeName,
-  parseDNSQuery,
-  parseDNSQueryFromRaw,
-  parseDNSAnswer
-} from "./decoder";
-export {
-  buildDNSQuery,
-  buildResponse,
-  buildResponseMulti,
-  createServFail,
-  rewriteDNSPacketTTL
-} from "./encoder";
+export { decodeName, getQTypeName, parseDNSQuery, parseDNSQueryFromRaw, parseDNSAnswer } from "./decoder";
+export { buildDNSQuery, buildResponse, buildResponseMulti, createServFail, rewriteDNSPacketTTL } from "./encoder";
 export {
   DEFAULT_EDNS_UDP_PAYLOAD,
   EDNS_OPT_TYPE,
@@ -35,7 +23,7 @@ export {
   type ParsedWireRR,
   type ParsedWireQuestion,
   type ParsedWirePacket,
-  type DnssecValidationStatus
+  type DnssecValidationStatus,
 } from "./edns";
 export { encodeRData } from "./rdata";
 export { injectEcsIntoQuery } from "./injectEcs";

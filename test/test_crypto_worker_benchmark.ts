@@ -662,7 +662,7 @@ export default {
     format: "esm",
     platform: "neutral",
     mainFields: ["module", "main"],
-    external: ["node:*", "cloudflare:*"]
+    external: ["node:*", "cloudflare:*"],
   });
 
   const mf = new Miniflare(
@@ -673,9 +673,9 @@ export default {
       compatibilityFlags: ["nodejs_compat"],
       d1Databases: { DB: "test-crypto-opt-db" },
       bindings: {
-        JWT_SECRET: "benchmark_super_secure_jwt_secret_key_64_characters_long_0001"
-      }
-    } as any)
+        JWT_SECRET: "benchmark_super_secure_jwt_secret_key_64_characters_long_0001",
+      },
+    } as any),
   );
 
   try {
@@ -705,7 +705,9 @@ export default {
     assert.strictEqual(compatJson.results.totpCompat, true);
     assert.strictEqual(compatJson.results.passkeyCompat, true);
     assert.strictEqual(compatJson.results.d1KemBlob, true);
-    console.log("   ✓ All v1/v2/v3 password, PIN v2/v1, HKDF/PBKDF2 recovery, HS256/HS512 JWT, TOTP, Passkey, and D1 BLOB KEM checks passed!\n");
+    console.log(
+      "   ✓ All v1/v2/v3 password, PIN v2/v1, HKDF/PBKDF2 recovery, HS256/HS512 JWT, TOTP, Passkey, and D1 BLOB KEM checks passed!\n",
+    );
 
     console.log("2. Running side-by-side constrained Worker (workerd) crypto benchmark...");
     const benchRes = await mf.dispatchFetch("https://worker.test/api/benchmark");
@@ -716,10 +718,10 @@ export default {
     for (const b of benchJson.benchmarks) {
       assert.ok(
         b.optimizedTotalMs <= b.legacyTotalMs + 1,
-        `Expected optimization for ${b.name}: legacy=${b.legacyTotalMs}, opt=${b.optimizedTotalMs}`
+        `Expected optimization for ${b.name}: legacy=${b.legacyTotalMs}, opt=${b.optimizedTotalMs}`,
       );
       console.log(
-        `   - ${b.name} (${b.iterations} ops): Legacy=${b.legacyTotalMs.toFixed(2)}ms | Optimized=${b.optimizedTotalMs.toFixed(2)}ms | Speedup=${b.speedup.toFixed(1)}x`
+        `   - ${b.name} (${b.iterations} ops): Legacy=${b.legacyTotalMs.toFixed(2)}ms | Optimized=${b.optimizedTotalMs.toFixed(2)}ms | Speedup=${b.speedup.toFixed(1)}x`,
       );
     }
 

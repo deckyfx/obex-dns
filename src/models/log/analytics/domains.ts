@@ -10,7 +10,7 @@ import { computeRollupWindow, buildRollupUnionParts, hasActiveE2eeKey } from "./
 export class LogDomainAnalytics {
   constructor(
     private readonly db: D1Database,
-    private readonly aggregation?: LogAggregationModel
+    private readonly aggregation?: LogAggregationModel,
   ) {}
 
   /**
@@ -26,7 +26,7 @@ export class LogDomainAnalytics {
     profileId: string,
     since: number,
     until: number,
-    accessPointId?: string
+    accessPointId?: string,
   ): Promise<DomainCountResult[]> {
     return this.queryTopDomains(profileId, since, until, "PASS", accessPointId);
   }
@@ -44,7 +44,7 @@ export class LogDomainAnalytics {
     profileId: string,
     since: number,
     until: number,
-    accessPointId?: string
+    accessPointId?: string,
   ): Promise<DomainCountResult[]> {
     return this.queryTopDomains(profileId, since, until, "BLOCK_OR_REDIRECT", accessPointId);
   }
@@ -54,12 +54,10 @@ export class LogDomainAnalytics {
     since: number,
     until: number,
     mode: "PASS" | "BLOCK_OR_REDIRECT",
-    accessPointId?: string
+    accessPointId?: string,
   ): Promise<DomainCountResult[]> {
-    const rollupSubKeyFilter =
-      mode === "PASS" ? "sub_key = 'PASS'" : "sub_key IN ('BLOCK', 'REDIRECT')";
-    const logActionFilter =
-      mode === "PASS" ? "action = 'PASS'" : "action IN ('BLOCK', 'REDIRECT')";
+    const rollupSubKeyFilter = mode === "PASS" ? "sub_key = 'PASS'" : "sub_key IN ('BLOCK', 'REDIRECT')";
+    const logActionFilter = mode === "PASS" ? "action = 'PASS'" : "action IN ('BLOCK', 'REDIRECT')";
 
     const queryRawDomains = async (fromTs: number, toTs: number): Promise<DomainCountResult[]> => {
       let queryStr = `SELECT domain, COUNT(*) as count FROM logs WHERE profile_id = ? AND timestamp >= ? AND timestamp <= ? AND domain IS NOT NULL AND domain != '' AND domain != '[Encrypted]' AND ${logActionFilter}`;
@@ -83,7 +81,7 @@ export class LogDomainAnalytics {
 
     const [latestRollupHour, isE2eeActive] = await Promise.all([
       this.aggregation.getLatestDomainRollupHour(profileId),
-      hasActiveE2eeKey(this.db, profileId)
+      hasActiveE2eeKey(this.db, profileId),
     ]);
     const window = computeRollupWindow(since, until, latestRollupHour);
 
@@ -105,7 +103,7 @@ export class LogDomainAnalytics {
         }
         return {
           sql: `SELECT key as domain, count FROM hourly_rollups WHERE ${where}`,
-          params
+          params,
         };
       },
       (fromTs, toTs) => {
@@ -117,10 +115,10 @@ export class LogDomainAnalytics {
         }
         return {
           sql: `SELECT domain, COUNT(*) as count FROM logs WHERE ${where} GROUP BY domain`,
-          params
+          params,
         };
       },
-      { skipTailLogs: isE2eeActive }
+      { skipTailLogs: isE2eeActive },
     );
 
     const { results } = await this.db

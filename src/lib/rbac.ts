@@ -5,7 +5,7 @@ export class RBAC {
    * 检查用户是否为管理员
    */
   static isAdmin(user: User): boolean {
-    return user.role === 'admin';
+    return user.role === "admin";
   }
 
   /**

@@ -40,7 +40,7 @@ import { sendLengthPrefixedDnsAnswer, attachLengthPrefixedDnsReader } from "../s
 function buildSyntheticSignedResponse(
   queryRaw: Uint8Array,
   answerCount: number = 1,
-  includeRrsig: boolean = true
+  includeRrsig: boolean = true,
 ): Uint8Array {
   const records: Array<{ type: string; value: string; ttl: number }> = [];
   for (let i = 0; i < answerCount; i++) {
@@ -82,8 +82,7 @@ function buildSyntheticSignedResponse(
   rrHeader.set(sigPayload, 12);
 
   // Splice RRSIG right before Additional section
-  const firstAddOffset =
-    parsed.additionals.length > 0 ? parsed.additionals[0].rrStart : base.length;
+  const firstAddOffset = parsed.additionals.length > 0 ? parsed.additionals[0].rrStart : base.length;
   const out = new Uint8Array(base.length + rrHeader.length);
   out.set(base.slice(0, firstAddOffset), 0);
   out.set(rrHeader, firstAddOffset);
@@ -123,8 +122,14 @@ async function testEdns0AndEcsPreservation(): Promise<void> {
   assert.strictEqual(parsedEcs.dnssecOk, true, "injectEcsIntoQuery must preserve DO=1");
   assert.strictEqual(parsedEcs.checkingDisabled, true, "injectEcsIntoQuery must preserve CD=1");
   assert.strictEqual(parsedEcs.udpPayloadSize, 4096, "injectEcsIntoQuery must preserve UDP size");
-  assert.ok(parsedEcs.options.some((o) => o.code === 10), "Cookie option must be preserved");
-  assert.ok(parsedEcs.options.some((o) => o.code === 8), "ECS option must be present");
+  assert.ok(
+    parsedEcs.options.some((o) => o.code === 10),
+    "Cookie option must be preserved",
+  );
+  assert.ok(
+    parsedEcs.options.some((o) => o.code === 8),
+    "ECS option must be present",
+  );
 
   // Synthesized responses preserve CD and echo OPT+DO, keeping AD=0
   const blocked = buildResponse(withDo, "A", "0.0.0.0", 60, 0);
@@ -165,7 +170,10 @@ async function testInboundDnssecPolicyAndTruncation(): Promise<void> {
   });
   const parsedDoSecure = parseWirePacket(respDoSecure)!;
   assert.strictEqual((respDoSecure[3] & 0x20) !== 0, true, "AD=1 must be set when SECURE & DO=1");
-  assert.ok(parsedDoSecure.answers.some((r) => r.typeCode === 46), "RRSIG must be kept for DO=1");
+  assert.ok(
+    parsedDoSecure.answers.some((r) => r.typeCode === 46),
+    "RRSIG must be kept for DO=1",
+  );
 
   // DO=0 + INSECURE -> strips RRSIG, clears AD=0, clears OPT DO=0
   const respNoDoInsecure = applyInboundDnssecResponsePolicy({
@@ -176,7 +184,11 @@ async function testInboundDnssecPolicyAndTruncation(): Promise<void> {
   });
   const parsedNoDo = parseWirePacket(respNoDoInsecure)!;
   assert.strictEqual((respNoDoInsecure[3] & 0x20) !== 0, false, "AD=0 when INSECURE");
-  assert.strictEqual(parsedNoDo.answers.some((r) => r.typeCode === 46), false, "Unsolicited RRSIG stripped on DO=0");
+  assert.strictEqual(
+    parsedNoDo.answers.some((r) => r.typeCode === 46),
+    false,
+    "Unsolicited RRSIG stripped on DO=0",
+  );
   assert.strictEqual(parseEdns0(respNoDoInsecure).dnssecOk, false);
 
   // Plain non-EDNS query -> strips OPT RR too
@@ -256,16 +268,16 @@ async function signAndTestZoneAlgorithm(params: {
   assert.strictEqual(
     await verifyDsMatchesDnskey("example.com", { keyTag, algorithm: algNum, digestType: 2, digestHex }, dnskey),
     true,
-    `${name}: DS digest must match DNSKEY`
+    `${name}: DS digest must match DNSKEY`,
   );
   assert.strictEqual(
     await verifyDsMatchesDnskey(
       "example.com",
       { keyTag, algorithm: algNum, digestType: 2, digestHex: "00".repeat(32) },
-      dnskey
+      dnskey,
     ),
     false,
-    `${name}: Tampered DS digest must fail`
+    `${name}: Tampered DS digest must fail`,
   );
 
   // Build unsigned A response & sign it with canonical RRSIG
@@ -329,12 +341,7 @@ async function signAndTestZoneAlgorithm(params: {
   assert.ok(signedData && signedData.length > rrsigPrefix.length);
   const sig = await sign(signedData);
 
-  const validVerdict = await verifyRrsigSignature(
-    dnskey,
-    { ...rrsigObj, signature: sig },
-    signedData,
-    nowSec
-  );
+  const validVerdict = await verifyRrsigSignature(dnskey, { ...rrsigObj, signature: sig }, signedData, nowSec);
   assert.strictEqual(validVerdict, "VALID", `${name}: Valid RRSIG must verify`);
 
   // Tamper A record byte -> must fail verification
@@ -346,7 +353,7 @@ async function signAndTestZoneAlgorithm(params: {
     dnskey,
     { ...rrsigObj, signature: sig },
     tamperedSignedData,
-    nowSec
+    nowSec,
   );
   assert.strictEqual(tamperedVerdict, "INVALID", `${name}: Tampered RRset must fail RRSIG verification`);
 
@@ -355,7 +362,7 @@ async function signAndTestZoneAlgorithm(params: {
     dnskey,
     { ...rrsigObj, signature: sig },
     signedData,
-    expiration + 3600
+    expiration + 3600,
   );
   assert.strictEqual(expiredVerdict, "INVALID", `${name}: Expired RRSIG must fail verification`);
 
@@ -388,7 +395,7 @@ async function testCryptographicVerification(): Promise<void> {
           hash: "SHA-256",
         },
         true,
-        ["sign", "verify"]
+        ["sign", "verify"],
       )) as CryptoKeyPair;
       const jwk = (await crypto.subtle.exportKey("jwk", kp.publicKey)) as JsonWebKey;
       const n = base64UrlToBytes(jwk.n!);
@@ -396,9 +403,7 @@ async function testCryptographicVerification(): Promise<void> {
       return {
         pubDnskeyBytes: encodeRsaDnskeyPublicBytes(n, e),
         sign: async (data) =>
-          new Uint8Array(
-            await crypto.subtle.sign({ name: "RSASSA-PKCS1-v1_5" }, kp.privateKey, new Uint8Array(data))
-          ),
+          new Uint8Array(await crypto.subtle.sign({ name: "RSASSA-PKCS1-v1_5" }, kp.privateKey, new Uint8Array(data))),
       };
     },
   });
@@ -408,17 +413,16 @@ async function testCryptographicVerification(): Promise<void> {
     name: "ECDSAP256SHA256 (Alg 13)",
     algNum: 13,
     genKey: async () => {
-      const kp = (await crypto.subtle.generateKey(
-        { name: "ECDSA", namedCurve: "P-256" },
-        true,
-        ["sign", "verify"]
-      )) as CryptoKeyPair;
+      const kp = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, [
+        "sign",
+        "verify",
+      ])) as CryptoKeyPair;
       const rawPub = new Uint8Array((await crypto.subtle.exportKey("raw", kp.publicKey)) as ArrayBuffer);
       return {
         pubDnskeyBytes: rawPub.slice(1), // Strip 0x04 uncompressed prefix -> 64 bytes (X||Y)
         sign: async (data) =>
           new Uint8Array(
-            await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, kp.privateKey, new Uint8Array(data))
+            await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, kp.privateKey, new Uint8Array(data)),
           ),
       };
     },
@@ -429,11 +433,7 @@ async function testCryptographicVerification(): Promise<void> {
     name: "ED25519 (Alg 15)",
     algNum: 15,
     genKey: async () => {
-      const kp = (await crypto.subtle.generateKey(
-        { name: "Ed25519" },
-        true,
-        ["sign", "verify"]
-      )) as CryptoKeyPair;
+      const kp = (await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"])) as CryptoKeyPair;
       const rawPub = new Uint8Array((await crypto.subtle.exportKey("raw", kp.publicKey)) as ArrayBuffer);
       return {
         pubDnskeyBytes: rawPub,

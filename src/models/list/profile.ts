@@ -21,7 +21,9 @@ export class ListProfileModel {
    */
   async getLists(profileId: string): Promise<List[]> {
     // 1. Fetch Profile-level lists
-    const { results: profileRaw } = await this.db.prepare(`
+    const { results: profileRaw } = await this.db
+      .prepare(
+        `
       SELECT 
         l.id, 
         l.profile_id, 
@@ -36,7 +38,10 @@ export class ListProfileModel {
       FROM lists l
       LEFT JOIN global_list_metadata gm ON l.url = gm.url
       WHERE l.profile_id = ?
-    `).bind(profileId).all<List & { stats_json?: string | null }>();
+    `,
+      )
+      .bind(profileId)
+      .all<List & { stats_json?: string | null }>();
 
     const profileLists: List[] = (profileRaw || []).map(({ stats_json, ...item }) => ({
       ...item,
@@ -47,15 +52,18 @@ export class ListProfileModel {
     }));
 
     // 2. Fetch User-level & System-level lists for this profile's owner
-    const profileRow = await this.db.prepare(
-      "SELECT owner_id FROM profiles WHERE id = ?"
-    ).bind(profileId).first<{ owner_id: string }>();
+    const profileRow = await this.db
+      .prepare("SELECT owner_id FROM profiles WHERE id = ?")
+      .bind(profileId)
+      .first<{ owner_id: string }>();
 
     if (!profileRow?.owner_id) {
       return profileLists;
     }
 
-    const { results: userRaw } = await this.db.prepare(`
+    const { results: userRaw } = await this.db
+      .prepare(
+        `
       SELECT 
         ul.id AS user_list_id,
         ul.url,
@@ -73,17 +81,20 @@ export class ListProfileModel {
         ON ul.url = gm.url
       WHERE ul.user_id = ?
       ORDER BY ul.id ASC
-    `).bind(profileId, profileRow.owner_id).all<{
-      user_list_id: number;
-      url: string;
-      is_system: number;
-      enabled: number;
-      last_synced_at: number | null;
-      sync_error: string | null;
-      etag: string | null;
-      last_modified: number | string | null;
-      stats_json: string | null;
-    }>();
+    `,
+      )
+      .bind(profileId, profileRow.owner_id)
+      .all<{
+        user_list_id: number;
+        url: string;
+        is_system: number;
+        enabled: number;
+        last_synced_at: number | null;
+        sync_error: string | null;
+        etag: string | null;
+        last_modified: number | string | null;
+        stats_json: string | null;
+      }>();
 
     const userLists: List[] = (userRaw || []).map((row) => ({
       // Use negative ID to prevent ID collision in UI while keeping unique React keys
@@ -114,9 +125,10 @@ export class ListProfileModel {
    */
   async addList(profileId: string, url: string, isSystem = false): Promise<AddListResult> {
     const canonicalUrl = normalizeListUrl(url);
-    const result = await this.db.prepare(
-      "INSERT INTO lists (profile_id, url, is_system) VALUES (?, ?, ?)"
-    ).bind(profileId, canonicalUrl, isSystem ? 1 : 0).run();
+    const result = await this.db
+      .prepare("INSERT INTO lists (profile_id, url, is_system) VALUES (?, ?, ?)")
+      .bind(profileId, canonicalUrl, isSystem ? 1 : 0)
+      .run();
     const lastRowId = result.meta?.last_row_id;
     if (lastRowId && typeof lastRowId === "number" && lastRowId > 0) {
       return { success: result.success, id: lastRowId };
@@ -134,7 +146,9 @@ export class ListProfileModel {
    */
   async getListByUrl(url: string, profileId: string): Promise<List | null> {
     const canonicalUrl = normalizeListUrl(url);
-    const item = await this.db.prepare(`
+    const item = await this.db
+      .prepare(
+        `
       SELECT 
         l.id, 
         l.profile_id, 
@@ -149,7 +163,8 @@ export class ListProfileModel {
       LEFT JOIN global_list_metadata gm ON l.url = gm.url
       WHERE l.url = ? AND l.profile_id = ?
       ORDER BY l.id DESC LIMIT 1
-    `)
+    `,
+      )
       .bind(canonicalUrl, profileId)
       .first<List | null>();
 
@@ -173,10 +188,10 @@ export class ListProfileModel {
     const statements = items.map((item) => {
       const rawUrl = typeof item === "string" ? item : item.url;
       const url = normalizeListUrl(rawUrl);
-      const enabled = typeof item === "object" && item.enabled !== undefined
-        ? (item.enabled ? 1 : 0)
-        : 1;
-      return this.db.prepare("INSERT INTO lists (profile_id, url, enabled) VALUES (?, ?, ?)").bind(profileId, url, enabled);
+      const enabled = typeof item === "object" && item.enabled !== undefined ? (item.enabled ? 1 : 0) : 1;
+      return this.db
+        .prepare("INSERT INTO lists (profile_id, url, enabled) VALUES (?, ?, ?)")
+        .bind(profileId, url, enabled);
     });
 
     let inserted = 0;
@@ -213,11 +228,7 @@ export class ListProfileModel {
    * @param enabled - Target enabled state.
    * @returns Object indicating success and affected canonical URL.
    */
-  async toggleProfileList(
-    profileId: string,
-    id: number,
-    enabled: boolean
-  ): Promise<ToggleProfileListResult> {
+  async toggleProfileList(profileId: string, id: number, enabled: boolean): Promise<ToggleProfileListResult> {
     const now = Math.floor(Date.now() / 1000);
     let targetUrl: string | null = null;
 
@@ -270,7 +281,7 @@ export class ListProfileModel {
              VALUES (?, ?, ?, ?)
              ON CONFLICT(profile_id, user_list_id) DO UPDATE SET
                enabled = excluded.enabled,
-               updated_at = excluded.updated_at`
+               updated_at = excluded.updated_at`,
           )
           .bind(profileId, mul.id, intEnabled, now)
           .run();
@@ -312,7 +323,7 @@ export class ListProfileModel {
             ON pulo.user_list_id = ul.id AND pulo.profile_id = ?
           LEFT JOIN global_list_metadata gm 
             ON ul.url = gm.url
-          WHERE ul.id = ? AND ul.user_id = ?`
+          WHERE ul.id = ? AND ul.user_id = ?`,
         )
         .bind(profileId, userListId, profileRow.owner_id)
         .first<{
@@ -356,7 +367,7 @@ export class ListProfileModel {
           COALESCE(gm.last_modified, l.last_modified) AS last_modified
         FROM lists l
         LEFT JOIN global_list_metadata gm ON l.url = gm.url
-        WHERE l.id = ? AND l.profile_id = ?`
+        WHERE l.id = ? AND l.profile_id = ?`,
       )
       .bind(id, profileId)
       .first<List | null>();
@@ -370,10 +381,7 @@ export class ListProfileModel {
    * @returns Boolean indicating deletion success.
    */
   async deleteList(id: number, profileId: string): Promise<boolean> {
-    const result = await this.db
-      .prepare("DELETE FROM lists WHERE id = ? AND profile_id = ?")
-      .bind(id, profileId)
-      .run();
+    const result = await this.db.prepare("DELETE FROM lists WHERE id = ? AND profile_id = ?").bind(id, profileId).run();
     return result.success;
   }
 
@@ -395,7 +403,7 @@ export class ListProfileModel {
     enabled?: number | null,
     syncError: string | null = null,
     etag?: string | null,
-    lastModified?: number | string | null
+    lastModified?: number | string | null,
   ): Promise<boolean> {
     const fields: string[] = ["last_synced_at = ?", "sync_error = ?"];
     const params: unknown[] = [now, syncError];
@@ -415,7 +423,10 @@ export class ListProfileModel {
 
     params.push(id);
     const sql = `UPDATE lists SET ${fields.join(", ")} WHERE id = ?`;
-    const result = await this.db.prepare(sql).bind(...params).run();
+    const result = await this.db
+      .prepare(sql)
+      .bind(...params)
+      .run();
     return result.success;
   }
 

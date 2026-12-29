@@ -1,11 +1,6 @@
 import { Context, DNSQuery, ProfileSettings, ResolutionResult } from "../../types";
 import { fetchGeoIP, resolveClientGeoCountry } from "../../utils/geoip";
-import {
-  buildDnsQueryVariantKey,
-  computeDnsCacheKey,
-  MAX_DNS_CACHE_TTL_SEC,
-  setCachedDnsEntry
-} from "../cache";
+import { buildDnsQueryVariantKey, computeDnsCacheKey, MAX_DNS_CACHE_TTL_SEC, setCachedDnsEntry } from "../cache";
 import { enqueueLog, hasProfileE2eeConfigured } from "../logBatcher";
 import { UpstreamHttpError, ParsedDNSAnswerRecord } from "./types";
 
@@ -37,7 +32,7 @@ export function recordSuccessAndCache(
   minTTL: number,
   rawUpstreamUrl: string,
   ecs?: string,
-  upstreamProtocol?: string
+  upstreamProtocol?: string,
 ): void {
   const clientIp = request.headers.get("CF-Connecting-IP") || "127.0.0.1";
 
@@ -45,13 +40,11 @@ export function recordSuccessAndCache(
     (async () => {
       try {
         const clientCountryPromise = resolveClientGeoCountry(request, clientIp);
-        let firstIp = parsedAnswers.find(
-          (a) => a.type === "A" || a.type === "AAAA"
-        )?.data;
+        let firstIp = parsedAnswers.find((a) => a.type === "A" || a.type === "AAAA")?.data;
         if (!firstIp) {
           // HTTPS (Type 65) / SVCB (Type 64) records often carry ipv4hint / ipv6hint in RDATA
           const svcbAnswer = parsedAnswers.find(
-            (a) => (a.type === "HTTPS" || a.type === "SVCB") && typeof a.data === "string"
+            (a) => (a.type === "HTTPS" || a.type === "SVCB") && typeof a.data === "string",
           );
           if (svcbAnswer) {
             const hintMatch = svcbAnswer.data.match(/\b(?:ipv4hint|ipv6hint)=([^\s,]+)/);
@@ -98,11 +91,11 @@ export function recordSuccessAndCache(
             upstream_protocol: upstreamProtocol ?? null,
             latency,
             ttl: minTTL,
-            ecs
+            ecs,
           },
           settings,
           context.env,
-          context.ctx
+          context.ctx,
         );
 
         const rcode = answer.length >= 12 ? answer[3] & 0x0f : -1;
@@ -129,14 +122,14 @@ export function recordSuccessAndCache(
               ttl: maxCacheTtlSec,
               action,
               reason: effectiveReason,
-              expiresAt: cacheExpiresAt
+              expiresAt: cacheExpiresAt,
             });
           }
         }
       } catch {
         // Ignore non-critical background caching errors
       }
-    })()
+    })(),
   );
 }
 
@@ -165,12 +158,11 @@ export function recordFailure(
   ecs?: string,
   diagTarget?: string,
   diagMethod?: string,
-  upstreamProtocol?: string
+  upstreamProtocol?: string,
 ): ResolutionResult {
   let status = 0;
   let statusText: string | undefined;
-  let errorDetail =
-    error instanceof Error ? error.message : String(error);
+  let errorDetail = error instanceof Error ? error.message : String(error);
   let responseBodySnippet: string | undefined;
   let cfRay: string | undefined;
 
@@ -179,12 +171,7 @@ export function recordFailure(
     statusText = error.statusText || undefined;
     responseBodySnippet = error.responseBodySnippet || undefined;
     cfRay = error.cfRay;
-  } else if (
-    error &&
-    typeof error === "object" &&
-    "cause" in error &&
-    error.cause
-  ) {
+  } else if (error && typeof error === "object" && "cause" in error && error.cause) {
     const cause = error.cause;
     const causeMsg =
       typeof cause === "object" && cause && "message" in cause
@@ -194,9 +181,7 @@ export function recordFailure(
   }
 
   const failReason =
-    status > 0
-      ? `Upstream HTTP ${status}${statusText ? ` ${statusText}` : ""}`
-      : `Upstream Error: ${errorDetail}`;
+    status > 0 ? `Upstream HTTP ${status}${statusText ? ` ${statusText}` : ""}` : `Upstream Error: ${errorDetail}`;
 
   const clientIp = request.headers.get("CF-Connecting-IP") || "127.0.0.1";
 
@@ -225,16 +210,16 @@ export function recordFailure(
             upstream: rawUpstreamUrl,
             upstream_protocol: upstreamProtocol ?? null,
             latency: Date.now() - context.startTime,
-            ecs
+            ecs,
           },
           settings,
           context.env,
-          context.ctx
+          context.ctx,
         );
       } catch {
         // Ignore background logging failures
       }
-    })()
+    })(),
   );
 
   const effectiveDiagTarget = diagTarget || rawUpstreamUrl;
@@ -255,7 +240,7 @@ export function recordFailure(
       status_text: statusText,
       error_detail: errorDetail,
       response_body: responseBodySnippet,
-      cf_ray: cfRay
-    }
+      cf_ray: cfRay,
+    },
   };
 }

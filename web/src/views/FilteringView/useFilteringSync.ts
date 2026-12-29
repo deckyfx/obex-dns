@@ -120,10 +120,7 @@ export function useFilteringSync({
     return false;
   };
 
-  const waitForSingleSyncCompletion = async (
-    listId: number,
-    oldSyncTime?: number | null
-  ): Promise<boolean> => {
+  const waitForSingleSyncCompletion = async (listId: number, oldSyncTime?: number | null): Promise<boolean> => {
     let attempts = 0;
     const maxAttempts = 60; // 60 seconds max
     let currentProgress = 12;
@@ -156,9 +153,7 @@ export function useFilteringSync({
         }
 
         const serverPercent =
-          status?.syncing && status.type === "single" && status.listId === listId
-            ? status.percent
-            : 0;
+          status?.syncing && status.type === "single" && status.listId === listId ? status.percent : 0;
         currentProgress = Math.min(94, Math.max(currentProgress + 6, serverPercent));
         setSyncSingleProgress(currentProgress);
       } catch {

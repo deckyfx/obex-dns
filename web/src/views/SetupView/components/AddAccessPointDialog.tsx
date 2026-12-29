@@ -1,14 +1,5 @@
 import React from "react";
-import {
-  Dialog,
-  Classes,
-  Tooltip,
-  InputGroup,
-  Button,
-  Intent,
-  Position,
-  FormGroup,
-} from "@blueprintjs/core";
+import { Dialog, Classes, Tooltip, InputGroup, Button, Intent, Position, FormGroup } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 import type { Profile } from "../../../types/auth";
 import { MinimalSelect } from "../../../components/MinimalSelect";
@@ -63,10 +54,7 @@ export const AddAccessPointDialog: React.FC<AddAccessPointDialogProps> = ({
         <div className={`${Classes.DIALOG_BODY} space-y-4`}>
           <FormGroup label={t("setup.accessPointName")} className="mb-0">
             <Tooltip
-              content={t(
-                "setup.accessPointNameFormatTip",
-                "Access Point Name tip: 1-30 Unicode characters"
-              )}
+              content={t("setup.accessPointNameFormatTip", "Access Point Name tip: 1-30 Unicode characters")}
               isOpen={newApNameFocused}
               position={Position.TOP}
               intent={Intent.PRIMARY}
@@ -88,11 +76,7 @@ export const AddAccessPointDialog: React.FC<AddAccessPointDialogProps> = ({
 
           {onSelectDeviceType && (
             <FormGroup label={t("setup.deviceType", "Device Type")} className="mb-0">
-              <DeviceTypeSelect
-                fill
-                value={deviceType}
-                onChange={onSelectDeviceType}
-              />
+              <DeviceTypeSelect fill value={deviceType} onChange={onSelectDeviceType} />
             </FormGroup>
           )}
 
@@ -115,12 +99,7 @@ export const AddAccessPointDialog: React.FC<AddAccessPointDialogProps> = ({
             <Button type="button" onClick={onClose}>
               {t("common.cancel", "Cancel")}
             </Button>
-            <Button
-              type="submit"
-              intent={Intent.PRIMARY}
-              loading={isAdding}
-              disabled={!isValidApName(newApName)}
-            >
+            <Button type="submit" intent={Intent.PRIMARY} loading={isAdding} disabled={!isValidApName(newApName)}>
               {t("common.create")}
             </Button>
           </div>

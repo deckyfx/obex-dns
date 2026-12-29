@@ -41,7 +41,7 @@ export class AdGuardProfileEngine {
         const stored: StoredException = {
           domain: d,
           includeSubdomains: Boolean(exc.includeSubdomains),
-          raw: exc.raw
+          raw: exc.raw,
         };
         if (exc.includeSubdomains) {
           this.subdomainExceptions.set(d, stored);
@@ -71,7 +71,7 @@ export class AdGuardProfileEngine {
           const compiled: CompiledPattern = {
             re,
             raw: pat.raw,
-            pattern: pat.pattern
+            pattern: pat.pattern,
           };
           if (pat.apexIndex) {
             const list = this.indexedPatterns.get(pat.apexIndex) || [];

@@ -4,8 +4,8 @@
  * with volatile in-memory decrypted rows (`mem_plain.decrypted_logs`) for `query.ts` and `analytics.ts`.
  */
 
-import { isCiphertextAtRestMode } from './database';
-import type { SqliteDatabase } from './types';
+import { isCiphertextAtRestMode } from "./database";
+import type { SqliteDatabase } from "./types";
 
 export interface EffectiveLogsSource {
   ctePrefix: string;
@@ -16,17 +16,17 @@ export interface EffectiveLogsSource {
 }
 
 const SENSITIVE_COLUMNS = new Set([
-  'domain',
-  'client_ip',
-  'geo_country',
-  'answer',
-  'dest_geoip',
-  'dest_country_code',
-  'dest_country',
-  'dest_isp',
-  'ecs',
-  'upstream',
-  'reason',
+  "domain",
+  "client_ip",
+  "geo_country",
+  "answer",
+  "dest_geoip",
+  "dest_country_code",
+  "dest_country",
+  "dest_isp",
+  "ecs",
+  "upstream",
+  "reason",
 ]);
 
 const EFFECTIVE_CTE_SQL = `
@@ -106,40 +106,37 @@ const EFFECTIVE_CTE_SQL = `
  * @param profileId - Profile identifier being queried.
  * @returns Structured SQL source clauses and column resolver.
  */
-export function resolveEffectiveLogsSource(
-  db: SqliteDatabase,
-  profileId: string
-): EffectiveLogsSource {
+export function resolveEffectiveLogsSource(db: SqliteDatabase, profileId: string): EffectiveLogsSource {
   if (!isCiphertextAtRestMode()) {
     return {
-      ctePrefix: '',
+      ctePrefix: "",
       cteBinds: [],
-      fromClause: 'local_logs',
-      selectAllColumns: '*',
+      fromClause: "local_logs",
+      selectAllColumns: "*",
       col: (column: string): string => column,
     };
   }
 
   const sessionPlainObj = db.selectObject(
-    'SELECT 1 AS hit FROM mem_plain.decrypted_logs WHERE profile_id = ? AND has_ciphertext = 0 LIMIT 1;',
-    [profileId]
+    "SELECT 1 AS hit FROM mem_plain.decrypted_logs WHERE profile_id = ? AND has_ciphertext = 0 LIMIT 1;",
+    [profileId],
   ) as { hit?: number } | undefined;
 
   if (sessionPlainObj?.hit) {
     return {
       ctePrefix: EFFECTIVE_CTE_SQL,
       cteBinds: [profileId, profileId],
-      fromClause: 'effective_logs',
-      selectAllColumns: '*',
+      fromClause: "effective_logs",
+      selectAllColumns: "*",
       col: (column: string): string => column,
     };
   }
 
   return {
-    ctePrefix: '',
+    ctePrefix: "",
     cteBinds: [],
     fromClause:
-      'main.local_logs m LEFT JOIN mem_plain.decrypted_logs d ON d.profile_id = m.profile_id AND d.timestamp = m.timestamp AND d.id = m.id',
+      "main.local_logs m LEFT JOIN mem_plain.decrypted_logs d ON d.profile_id = m.profile_id AND d.timestamp = m.timestamp AND d.id = m.id",
     selectAllColumns: `
       m.profile_id,
       m.timestamp,
@@ -169,8 +166,8 @@ export function resolveEffectiveLogsSource(
       m.encrypted_payload
     `,
     col: (column: string): string => {
-      if (column === 'encrypt_version') {
-        return 'CASE WHEN d.id IS NOT NULL THEN 0 ELSE m.encrypt_version END';
+      if (column === "encrypt_version") {
+        return "CASE WHEN d.id IS NOT NULL THEN 0 ELSE m.encrypt_version END";
       }
       if (SENSITIVE_COLUMNS.has(column)) {
         return `COALESCE(d.${column}, m.${column})`;

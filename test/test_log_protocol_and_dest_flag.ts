@@ -56,20 +56,18 @@ async function runTests(): Promise<void> {
   {
     assert.ok(
       "0082_add_log_protocol.sql" in EMBEDDED_MIGRATIONS,
-      "Migration 0082 must be present in EMBEDDED_MIGRATIONS"
+      "Migration 0082 must be present in EMBEDDED_MIGRATIONS",
     );
 
     const { sqlite, db } = createMigratedNodeDb();
     try {
       const now = Math.floor(Date.now() / 1000);
       sqlite
-        .prepare(
-          "INSERT INTO users (id, username, hashed_password, role, created_at) VALUES (?, ?, ?, 'user', ?)"
-        )
+        .prepare("INSERT INTO users (id, username, hashed_password, role, created_at) VALUES (?, ?, ?, 'user', ?)")
         .run("u1", "proto_tester", "hash", now);
       sqlite
         .prepare(
-          "INSERT INTO profiles (id, owner_id, name, settings, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)"
+          "INSERT INTO profiles (id, owner_id, name, settings, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
         )
         .run("p1", "u1", "Default", "{}", now, now);
 
@@ -123,34 +121,19 @@ async function runTests(): Promise<void> {
 
   // 3. Destination GeoIP flag & E2EE lock helpers
   {
-    assert.strictEqual(
-      resolveDestCountryCode({ dest_country_code: "sg", dest_geoip: undefined }),
-      "SG"
-    );
+    assert.strictEqual(resolveDestCountryCode({ dest_country_code: "sg", dest_geoip: undefined }), "SG");
     assert.strictEqual(
       resolveDestCountryCode({
         dest_country_code: null,
         dest_geoip: JSON.stringify({ country_code: "jp", country: "Japan" }),
       }),
-      "JP"
+      "JP",
     );
-    assert.strictEqual(
-      resolveDestCountryCode({ dest_country_code: "UNKNOWN", dest_geoip: "{bad-json" }),
-      null
-    );
-    assert.strictEqual(
-      resolveDestCountryCode({ dest_country_code: "XX", dest_geoip: undefined }),
-      null
-    );
+    assert.strictEqual(resolveDestCountryCode({ dest_country_code: "UNKNOWN", dest_geoip: "{bad-json" }), null);
+    assert.strictEqual(resolveDestCountryCode({ dest_country_code: "XX", dest_geoip: undefined }), null);
 
-    assert.strictEqual(
-      isEncryptedLogLocked({ encrypt_version: 2, domain: "[Encrypted]" }),
-      true
-    );
-    assert.strictEqual(
-      isEncryptedLogLocked({ encrypt_version: 0, domain: "example.com" }),
-      false
-    );
+    assert.strictEqual(isEncryptedLogLocked({ encrypt_version: 2, domain: "[Encrypted]" }), true);
+    assert.strictEqual(isEncryptedLogLocked({ encrypt_version: 0, domain: "example.com" }), false);
 
     const geo = extractDestGeoDetails(null, {
       id: 1,

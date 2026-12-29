@@ -17,7 +17,7 @@ function runSerializedProfileTask(
   type: SyncProgress["type"] & string,
   initialProgress: SyncProgress,
   listId: number | undefined,
-  executor: () => Promise<void>
+  executor: () => Promise<void>,
 ): Promise<void> {
   const syncPromise = (async () => {
     try {
@@ -31,7 +31,7 @@ function runSerializedProfileTask(
     type,
     ...(listId !== undefined ? { listId } : {}),
     progress: initialProgress,
-    promise: syncPromise
+    promise: syncPromise,
   });
   return syncPromise;
 }
@@ -39,15 +39,11 @@ function runSerializedProfileTask(
 /**
  * 【Cron 专用】每次触发时处理指定 Profile 下单个最旧的订阅列表。
  */
-export async function syncNextListForProfile(
-  profileId: string,
-  env: Env,
-  ctx: ExecutionContext
-): Promise<void> {
+export async function syncNextListForProfile(profileId: string, env: Env, ctx: ExecutionContext): Promise<void> {
   const activeSync = inFlightSyncs.get(profileId);
   if (activeSync) {
     console.log(
-      `[Sync] Profile ${profileId}: another sync (${activeSync.type}) is already in-flight. Skipping cron sync pass.`
+      `[Sync] Profile ${profileId}: another sync (${activeSync.type}) is already in-flight. Skipping cron sync pass.`,
     );
     return;
   }
@@ -57,15 +53,11 @@ export async function syncNextListForProfile(
     "next",
     { syncing: true, type: "next", stage: "fetching", current: 0, total: 1, percent: 25 },
     undefined,
-    () => _executeSyncNextListForProfile(profileId, env, ctx)
+    () => _executeSyncNextListForProfile(profileId, env, ctx),
   );
 }
 
-async function _executeSyncNextListForProfile(
-  profileId: string,
-  env: Env,
-  ctx: ExecutionContext
-): Promise<void> {
+async function _executeSyncNextListForProfile(profileId: string, env: Env, ctx: ExecutionContext): Promise<void> {
   const profileModel = new ProfileModel(env.DB);
   const listModel = new ListModel(env.DB);
   const profileBloomModel = new ProfileBloomModel(env.DB);
@@ -102,7 +94,18 @@ async function _executeSyncNextListForProfile(
 
     if (pendingLists.length === 0) {
       await profileModel.updateListUpdatedAt(profileId, now);
-      await combineAndPromote(profileId, listModel, listBloomModel, profileBloomModel, profileModel, ctx, now, maxDomains, falsePositiveRate, env);
+      await combineAndPromote(
+        profileId,
+        listModel,
+        listBloomModel,
+        profileBloomModel,
+        profileModel,
+        ctx,
+        now,
+        maxDomains,
+        falsePositiveRate,
+        env,
+      );
       return;
     }
 
@@ -113,9 +116,20 @@ async function _executeSyncNextListForProfile(
 
     if (allDone) {
       await profileModel.updateListUpdatedAt(profileId, now);
-      await combineAndPromote(profileId, listModel, listBloomModel, profileBloomModel, profileModel, ctx, now, maxDomains, falsePositiveRate, env);
+      await combineAndPromote(
+        profileId,
+        listModel,
+        listBloomModel,
+        profileBloomModel,
+        profileModel,
+        ctx,
+        now,
+        maxDomains,
+        falsePositiveRate,
+        env,
+      );
       console.log(
-        `[Sync] Profile ${profileId}: all ${activeUpdatedLists.length} list(s) processed — combined Bloom filter promoted to active.`
+        `[Sync] Profile ${profileId}: all ${activeUpdatedLists.length} list(s) processed — combined Bloom filter promoted to active.`,
       );
     }
   } catch (e) {
@@ -127,18 +141,16 @@ async function _executeSyncNextListForProfile(
 /**
  * 【用户侧 / Profile 手动触发全量合并专用】
  */
-export async function syncAllListsForProfile(
-  profileId: string,
-  env: Env,
-  ctx: ExecutionContext
-): Promise<void> {
+export async function syncAllListsForProfile(profileId: string, env: Env, ctx: ExecutionContext): Promise<void> {
   const activeSync = inFlightSyncs.get(profileId);
   if (activeSync) {
     if (activeSync.type === "all") {
       console.log(`[Sync] Profile ${profileId}: manual sync already in-flight. Joining active promise.`);
       return activeSync.promise;
     }
-    console.log(`[Sync] Profile ${profileId}: waiting for in-flight ${activeSync.type} sync to finish before running manual sync.`);
+    console.log(
+      `[Sync] Profile ${profileId}: waiting for in-flight ${activeSync.type} sync to finish before running manual sync.`,
+    );
     await activeSync.promise.catch(() => {});
   }
 
@@ -152,15 +164,11 @@ export async function syncAllListsForProfile(
     "all",
     { syncing: true, type: "all", stage: "preparing", current: 0, total: 0, percent: 5 },
     undefined,
-    () => _executeSyncAllListsForProfile(profileId, env, ctx)
+    () => _executeSyncAllListsForProfile(profileId, env, ctx),
   );
 }
 
-async function _executeSyncAllListsForProfile(
-  profileId: string,
-  env: Env,
-  ctx: ExecutionContext
-): Promise<void> {
+async function _executeSyncAllListsForProfile(profileId: string, env: Env, ctx: ExecutionContext): Promise<void> {
   const profileModel = new ProfileModel(env.DB);
   const listModel = new ListModel(env.DB);
   const profileBloomModel = new ProfileBloomModel(env.DB);
@@ -193,7 +201,7 @@ async function _executeSyncAllListsForProfile(
         listModel,
         listBloomModel,
         maxDomains,
-        falsePositiveRate
+        falsePositiveRate,
       );
       if (!healthy) {
         await syncGlobalList(list.url, env, listModel, listBloomModel, now, { allowPartial: false });
@@ -201,7 +209,7 @@ async function _executeSyncAllListsForProfile(
       updateInFlightProgress(profileId, {
         current: idx + 1,
         total: activeLists.length,
-        percent: Math.round(10 + ((idx + 1) / activeLists.length) * 70)
+        percent: Math.round(10 + ((idx + 1) / activeLists.length) * 70),
       });
     }
 
@@ -218,7 +226,7 @@ async function _executeSyncAllListsForProfile(
       now,
       maxDomains,
       falsePositiveRate,
-      env
+      env,
     );
     updateInFlightProgress(profileId, { stage: "done", percent: 100 });
     console.log(`[Sync] Profile ${profileId}: manual recombine cycle complete.`);
@@ -236,7 +244,7 @@ export async function syncSingleListForProfile(
   listId: number,
   env: Env,
   ctx: ExecutionContext,
-  force: boolean = false
+  force: boolean = false,
 ): Promise<void> {
   const activeSync = inFlightSyncs.get(profileId);
   if (activeSync) {
@@ -248,12 +256,17 @@ export async function syncSingleListForProfile(
       console.log(`[Sync] Profile ${profileId}: full sync in-flight (covers list #${listId}). Joining active promise.`);
       return activeSync.promise;
     }
-    console.log(`[Sync] Profile ${profileId}: waiting for in-flight ${activeSync.type} sync to finish before syncing list #${listId}.`);
+    console.log(
+      `[Sync] Profile ${profileId}: waiting for in-flight ${activeSync.type} sync to finish before syncing list #${listId}.`,
+    );
     await activeSync.promise.catch(() => {});
   }
 
   const postWaitSync = inFlightSyncs.get(profileId);
-  if (postWaitSync && ((postWaitSync.type === "single" && postWaitSync.listId === listId) || postWaitSync.type === "all")) {
+  if (
+    postWaitSync &&
+    ((postWaitSync.type === "single" && postWaitSync.listId === listId) || postWaitSync.type === "all")
+  ) {
     return postWaitSync.promise;
   }
 
@@ -262,7 +275,7 @@ export async function syncSingleListForProfile(
     "single",
     { syncing: true, type: "single", listId, stage: "preparing", current: 0, total: 1, percent: 10 },
     listId,
-    () => _executeSyncSingleListForProfile(profileId, listId, env, ctx, force)
+    () => _executeSyncSingleListForProfile(profileId, listId, env, ctx, force),
   );
 }
 
@@ -271,7 +284,7 @@ async function _executeSyncSingleListForProfile(
   listId: number,
   env: Env,
   ctx: ExecutionContext,
-  force: boolean = false
+  force: boolean = false,
 ): Promise<void> {
   const listModel = new ListModel(env.DB);
   const listBloomModel = new ListBloomModel(env.DB);
@@ -292,13 +305,7 @@ async function _executeSyncSingleListForProfile(
     updateInFlightProgress(profileId, { stage: "fetching", current: 0, total: 1, percent: 25 });
     const { healthy } = force
       ? { healthy: false }
-      : await isGlobalListCacheHealthy(
-          list.url,
-          listModel,
-          listBloomModel,
-          maxDomains,
-          falsePositiveRate
-        );
+      : await isGlobalListCacheHealthy(list.url, listModel, listBloomModel, maxDomains, falsePositiveRate);
     if (!healthy) {
       await syncGlobalList(list.url, env, listModel, listBloomModel, now, { allowPartial: false, force });
     }
@@ -316,7 +323,7 @@ async function _executeSyncSingleListForProfile(
         now,
         maxDomains,
         falsePositiveRate,
-        env
+        env,
       );
     }
     updateInFlightProgress(profileId, { stage: "done", percent: 100 });
@@ -329,11 +336,7 @@ async function _executeSyncSingleListForProfile(
 /**
  * 快速重构并合并 Profile 的布隆过滤器（纯内存合并，不触发外部网络下载）。
  */
-export async function rebuildProfileBloom(
-  profileId: string,
-  env: Env,
-  ctx: ExecutionContext
-): Promise<void> {
+export async function rebuildProfileBloom(profileId: string, env: Env, ctx: ExecutionContext): Promise<void> {
   const activeSync = inFlightSyncs.get(profileId);
   if (activeSync) {
     console.log(`[Sync] Profile ${profileId}: waiting for in-flight ${activeSync.type} sync before rebuilding bloom.`);
@@ -345,15 +348,11 @@ export async function rebuildProfileBloom(
     "rebuild",
     { syncing: true, type: "rebuild", stage: "combining", current: 0, total: 1, percent: 50 },
     undefined,
-    () => _executeRebuildProfileBloom(profileId, env, ctx)
+    () => _executeRebuildProfileBloom(profileId, env, ctx),
   );
 }
 
-async function _executeRebuildProfileBloom(
-  profileId: string,
-  env: Env,
-  ctx: ExecutionContext
-): Promise<void> {
+async function _executeRebuildProfileBloom(profileId: string, env: Env, ctx: ExecutionContext): Promise<void> {
   const listModel = new ListModel(env.DB);
   const listBloomModel = new ListBloomModel(env.DB);
   const profileBloomModel = new ProfileBloomModel(env.DB);
@@ -370,16 +369,14 @@ async function _executeRebuildProfileBloom(
     seenUrls.add(norm);
     return true;
   });
-  const presence = await Promise.all(
-    activeLists.map((l) => listBloomModel.hasListBloom(l.url).catch(() => true))
-  );
+  const presence = await Promise.all(activeLists.map((l) => listBloomModel.hasListBloom(l.url).catch(() => true)));
 
   const missingIndex = presence.findIndex((present) => !present);
   if (missingIndex !== -1) {
     const missing = activeLists[missingIndex];
     try {
       await syncGlobalList(missing.url, env, listModel, listBloomModel, Math.floor(Date.now() / 1000), {
-        allowPartial: false
+        allowPartial: false,
       });
     } catch (e) {
       console.error(`[Sync] fetch of list ${missing.url} during rebuild failed:`, e);
@@ -396,7 +393,7 @@ async function _executeRebuildProfileBloom(
     Math.floor(Date.now() / 1000),
     Number(env.MAX_SYNC_DOMAINS) || 5000000,
     Number(env.BLOOM_FALSE_POSITIVE_RATE) || 0.0001,
-    env
+    env,
   );
 
   await profileModel.updateListUpdatedAt(profileId, priorListUpdatedAt);

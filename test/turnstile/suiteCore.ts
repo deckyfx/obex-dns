@@ -26,8 +26,16 @@ export async function runCoreSuite(): Promise<void> {
     assert.strictEqual(await verifyTurnstile("", "secret_123", "127.0.0.1"), false, "Empty token must return false");
     assert.strictEqual(await verifyTurnstile("token_123", "", "127.0.0.1"), false, "Empty secret must return false");
     assert.strictEqual(await verifyTurnstile("", "", "127.0.0.1"), false, "Empty token and secret must return false");
-    assert.strictEqual(await verifyTurnstile(null as any, "secret", "127.0.0.1"), false, "Null token must return false");
-    assert.strictEqual(await verifyTurnstile("token", null as any, "127.0.0.1"), false, "Null secret must return false");
+    assert.strictEqual(
+      await verifyTurnstile(null as any, "secret", "127.0.0.1"),
+      false,
+      "Null token must return false",
+    );
+    assert.strictEqual(
+      await verifyTurnstile("token", null as any, "127.0.0.1"),
+      false,
+      "Null secret must return false",
+    );
     assert.strictEqual(fetchCalled, false, "Network fetch must never be invoked on invalid input bounds");
     console.log("  PASS: Input boundary guards correctly prevent network execution.");
 
@@ -42,9 +50,13 @@ export async function runCoreSuite(): Promise<void> {
       capturedMethod = init?.method || "GET";
       if (init?.headers) {
         if (init.headers instanceof Headers) {
-          init.headers.forEach((val, key) => { capturedHeaders[key] = val; });
+          init.headers.forEach((val, key) => {
+            capturedHeaders[key] = val;
+          });
         } else if (Array.isArray(init.headers)) {
-          init.headers.forEach(([k, v]) => { capturedHeaders[k] = v; });
+          init.headers.forEach(([k, v]) => {
+            capturedHeaders[k] = v;
+          });
         } else {
           capturedHeaders = { ...init.headers } as Record<string, string>;
         }
@@ -68,33 +80,51 @@ export async function runCoreSuite(): Promise<void> {
     // 3. Test responses for Cloudflare test secrets
     // Always Passes secret
     globalThis.fetch = (async () => {
-      return new Response(JSON.stringify({
-        success: true,
-        challenge_ts: new Date().toISOString(),
-        hostname: "example.com"
-      }));
+      return new Response(
+        JSON.stringify({
+          success: true,
+          challenge_ts: new Date().toISOString(),
+          hostname: "example.com",
+        }),
+      );
     }) as any;
-    const testSecretPass = await verifyTurnstile("any_token", CF_TURNSTILE_TEST_SECRETS.ALWAYS_PASSES.secretKey, "1.1.1.1");
+    const testSecretPass = await verifyTurnstile(
+      "any_token",
+      CF_TURNSTILE_TEST_SECRETS.ALWAYS_PASSES.secretKey,
+      "1.1.1.1",
+    );
     assert.strictEqual(testSecretPass, true, "CF Always Passes secret key should return true");
 
     // Always Fails secret
     globalThis.fetch = (async () => {
-      return new Response(JSON.stringify({
-        success: false,
-        "error-codes": [CF_TURNSTILE_TEST_SECRETS.ALWAYS_FAILS.expectedErrorCode]
-      }));
+      return new Response(
+        JSON.stringify({
+          success: false,
+          "error-codes": [CF_TURNSTILE_TEST_SECRETS.ALWAYS_FAILS.expectedErrorCode],
+        }),
+      );
     }) as any;
-    const testSecretFail = await verifyTurnstile("any_token", CF_TURNSTILE_TEST_SECRETS.ALWAYS_FAILS.secretKey, "1.1.1.1");
+    const testSecretFail = await verifyTurnstile(
+      "any_token",
+      CF_TURNSTILE_TEST_SECRETS.ALWAYS_FAILS.secretKey,
+      "1.1.1.1",
+    );
     assert.strictEqual(testSecretFail, false, "CF Always Fails secret key should return false");
 
     // Token Spent secret
     globalThis.fetch = (async () => {
-      return new Response(JSON.stringify({
-        success: false,
-        "error-codes": [CF_TURNSTILE_TEST_SECRETS.TOKEN_SPENT.expectedErrorCode]
-      }));
+      return new Response(
+        JSON.stringify({
+          success: false,
+          "error-codes": [CF_TURNSTILE_TEST_SECRETS.TOKEN_SPENT.expectedErrorCode],
+        }),
+      );
     }) as any;
-    const testSecretSpent = await verifyTurnstile("any_token", CF_TURNSTILE_TEST_SECRETS.TOKEN_SPENT.secretKey, "1.1.1.1");
+    const testSecretSpent = await verifyTurnstile(
+      "any_token",
+      CF_TURNSTILE_TEST_SECRETS.TOKEN_SPENT.secretKey,
+      "1.1.1.1",
+    );
     assert.strictEqual(testSecretSpent, false, "CF Token Spent secret key should return false");
     console.log("  PASS: Cloudflare dummy test secret behaviors validated.");
 
@@ -105,15 +135,29 @@ export async function runCoreSuite(): Promise<void> {
 
     // Malformed JSON
     globalThis.fetch = (async () => new Response("<html>Cloudflare Error</html>", { status: 200 })) as any;
-    assert.strictEqual(await verifyTurnstile("tok", "sec", "1.1.1.1"), false, "Non-JSON response must fail-closed to false");
+    assert.strictEqual(
+      await verifyTurnstile("tok", "sec", "1.1.1.1"),
+      false,
+      "Non-JSON response must fail-closed to false",
+    );
 
     // Empty object response
     globalThis.fetch = (async () => new Response("{}", { status: 200 })) as any;
-    assert.strictEqual(await verifyTurnstile("tok", "sec", "1.1.1.1"), false, "Missing success attribute must return false");
+    assert.strictEqual(
+      await verifyTurnstile("tok", "sec", "1.1.1.1"),
+      false,
+      "Missing success attribute must return false",
+    );
 
     // Network connection drop / exception
-    globalThis.fetch = (async () => { throw new TypeError("Failed to fetch: network down"); }) as any;
-    assert.strictEqual(await verifyTurnstile("tok", "sec", "1.1.1.1"), false, "Fetch exception must catch and return false");
+    globalThis.fetch = (async () => {
+      throw new TypeError("Failed to fetch: network down");
+    }) as any;
+    assert.strictEqual(
+      await verifyTurnstile("tok", "sec", "1.1.1.1"),
+      false,
+      "Fetch exception must catch and return false",
+    );
 
     // Timeout / abort signal simulation
     globalThis.fetch = (async () => {
@@ -121,9 +165,15 @@ export async function runCoreSuite(): Promise<void> {
       err.name = "TimeoutError";
       throw err;
     }) as any;
-    assert.strictEqual(await verifyTurnstile("tok", "sec", "1.1.1.1"), false, "Timeout error must catch and return false");
+    assert.strictEqual(
+      await verifyTurnstile("tok", "sec", "1.1.1.1"),
+      false,
+      "Timeout error must catch and return false",
+    );
 
-    console.log("  PASS: Fail-closed resilience on 500s, malformed responses, network failures, and timeouts verified.");
+    console.log(
+      "  PASS: Fail-closed resilience on 500s, malformed responses, network failures, and timeouts verified.",
+    );
   } finally {
     globalThis.fetch = originalFetch;
   }

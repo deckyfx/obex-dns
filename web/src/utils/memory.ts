@@ -10,9 +10,7 @@
  *
  * @param buffer - Typed array or ArrayBuffer containing sensitive material.
  */
-export function zeroizeBuffer(
-  buffer: Uint8Array | ArrayBuffer | null | undefined
-): void {
+export function zeroizeBuffer(buffer: Uint8Array | ArrayBuffer | null | undefined): void {
   if (!buffer) return;
   try {
     if (buffer instanceof Uint8Array) {
@@ -30,9 +28,7 @@ export function zeroizeBuffer(
  *
  * @param buffers - Sequence of Uint8Array or ArrayBuffer instances to scrub.
  */
-export function zeroizeBuffers(
-  ...buffers: Array<Uint8Array | ArrayBuffer | null | undefined>
-): void {
+export function zeroizeBuffers(...buffers: Array<Uint8Array | ArrayBuffer | null | undefined>): void {
   for (const buf of buffers) {
     zeroizeBuffer(buf);
   }

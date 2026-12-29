@@ -32,7 +32,7 @@ export class ListUserModel {
         FROM user_lists ul
         LEFT JOIN global_list_metadata gm ON ul.url = gm.url
         WHERE ul.user_id = ?
-        ORDER BY ul.created_at ASC, ul.id ASC`
+        ORDER BY ul.created_at ASC, ul.id ASC`,
       )
       .bind(userId)
       .all<{
@@ -70,17 +70,13 @@ export class ListUserModel {
    * @param isSystem - True if marked as system list.
    * @returns AddListResult with success status and optional row ID.
    */
-  async addUserList(
-    userId: string,
-    url: string,
-    isSystem = false
-  ): Promise<AddListResult> {
+  async addUserList(userId: string, url: string, isSystem = false): Promise<AddListResult> {
     const canonicalUrl = normalizeListUrl(url);
     const now = Math.floor(Date.now() / 1000);
     const result = await this.db
       .prepare(
         `INSERT INTO user_lists (user_id, url, is_system, enabled, created_at)
-         VALUES (?, ?, ?, 1, ?)`
+         VALUES (?, ?, ?, 1, ?)`,
       )
       .bind(userId, canonicalUrl, isSystem ? 1 : 0, now)
       .run();
@@ -104,9 +100,8 @@ export class ListUserModel {
   async getUserListByUrl(url: string, userId: string, isSystem?: boolean): Promise<UserList | null> {
     const canonicalUrl = normalizeListUrl(url);
     const scopeClause = isSystem !== undefined ? " AND ul.is_system = ?" : "";
-    const params: unknown[] = isSystem !== undefined
-      ? [userId, canonicalUrl, isSystem ? 1 : 0]
-      : [userId, canonicalUrl];
+    const params: unknown[] =
+      isSystem !== undefined ? [userId, canonicalUrl, isSystem ? 1 : 0] : [userId, canonicalUrl];
     const row = await this.db
       .prepare(
         `SELECT 
@@ -124,7 +119,7 @@ export class ListUserModel {
         LEFT JOIN global_list_metadata gm ON ul.url = gm.url
         WHERE ul.user_id = ? AND ul.url = ?${scopeClause}
         ORDER BY ul.is_system DESC, ul.id ASC
-        LIMIT 1`
+        LIMIT 1`,
       )
       .bind(...params)
       .first<{
@@ -179,7 +174,7 @@ export class ListUserModel {
         FROM user_lists ul
         LEFT JOIN global_list_metadata gm ON ul.url = gm.url
         WHERE ul.id = ? AND ul.user_id = ?
-        LIMIT 1`
+        LIMIT 1`,
       )
       .bind(id, userId)
       .first<{
@@ -253,9 +248,8 @@ export class ListUserModel {
   async hasListForUser(userId: string, url: string, isSystem?: boolean): Promise<boolean> {
     const canonicalUrl = normalizeListUrl(url);
     const scopeClause = isSystem !== undefined ? " AND is_system = ?" : "";
-    const params: unknown[] = isSystem !== undefined
-      ? [userId, canonicalUrl, isSystem ? 1 : 0]
-      : [userId, canonicalUrl];
+    const params: unknown[] =
+      isSystem !== undefined ? [userId, canonicalUrl, isSystem ? 1 : 0] : [userId, canonicalUrl];
     const row = await this.db
       .prepare(`SELECT 1 FROM user_lists WHERE user_id = ? AND url = ?${scopeClause} LIMIT 1`)
       .bind(...params)

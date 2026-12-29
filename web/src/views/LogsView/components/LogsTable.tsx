@@ -7,11 +7,7 @@ import type { LogEntry } from "../types";
 import { getFlagEmoji } from "../../../utils/getFlagEmoji";
 import { DomainIcon } from "../../../components/DomainIcon";
 import { RequestProtocolBadge } from "./RequestProtocolBadge";
-import {
-  formatCountryTitle,
-  isEncryptedLogLocked,
-  resolveDestCountryCode,
-} from "../utils/logDisplay";
+import { formatCountryTitle, isEncryptedLogLocked, resolveDestCountryCode } from "../utils/logDisplay";
 
 export interface LogsTableProps {
   logs: LogEntry[];
@@ -89,9 +85,7 @@ export const LogsTable: React.FC<LogsTableProps> = ({
       render: (log: LogEntry): React.ReactNode => {
         const isLocked = isEncryptedLogLocked(log);
         const destCode = isLocked ? null : resolveDestCountryCode(log);
-        const destTitle = destCode
-          ? formatCountryTitle(destCode, log.dest_country, i18n.language, t)
-          : undefined;
+        const destTitle = destCode ? formatCountryTitle(destCode, log.dest_country, i18n.language, t) : undefined;
 
         return (
           <div className="flex items-center gap-1.5 min-w-0">
@@ -174,7 +168,7 @@ export const LogsTable: React.FC<LogsTableProps> = ({
                   key={col.key}
                   className={clsx(
                     "px-4 py-3 text-xs font-bold uppercase text-gray-500 bg-white/80 dark:bg-gray-900/80 border-b border-gray-100 dark:border-gray-800",
-                    col.headerClassName
+                    col.headerClassName,
                   )}
                 >
                   {col.header}

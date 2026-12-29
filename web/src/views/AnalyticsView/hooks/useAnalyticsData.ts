@@ -7,23 +7,14 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { OverlayToaster } from "@blueprintjs/core";
 import type { AnalyticsData, TimeRange } from "../types";
-import {
-  getProfileAnalytics,
-  localDb,
-  e2ee,
-  type AccessPoint
-} from "../../../services";
+import { getProfileAnalytics, localDb, e2ee, type AccessPoint } from "../../../services";
 import { analyticsCache } from "../utils/analyticsCache";
-import {
-  calculateTimeInterval,
-  buildAnalyticsQueryParams,
-  type TimeInterval
-} from "../utils/timeInterval";
+import { calculateTimeInterval, buildAnalyticsQueryParams, type TimeInterval } from "../utils/timeInterval";
 import {
   inspectServerAnalytics,
   mergeServerAnalytics,
   mergeLocalDecryptedAnalytics,
-  type AnalyticsValidationFlags
+  type AnalyticsValidationFlags,
 } from "../utils/analyticsMerge";
 import { useProfileMetadata } from "./useProfileMetadata";
 import { useAnalyticsSync } from "./useAnalyticsSync";
@@ -46,13 +37,13 @@ export interface UseAnalyticsDataReturn {
     customStart?: string,
     customEnd?: string,
     apIdFilter?: string | null,
-    force?: boolean
+    force?: boolean,
   ) => Promise<void>;
   reloadLocalAnalytics: (
     selectedRange: TimeRange,
     customStart?: string,
     customEnd?: string,
-    apIdFilter?: string | null
+    apIdFilter?: string | null,
   ) => Promise<void>;
   syncTargetRange: () => Promise<void>;
   stopSync: () => void;
@@ -64,7 +55,7 @@ export interface UseAnalyticsDataReturn {
  */
 export function useAnalyticsData(
   profileId: string,
-  toasterRef?: React.RefObject<OverlayToaster | null>
+  toasterRef?: React.RefObject<OverlayToaster | null>,
 ): UseAnalyticsDataReturn {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
@@ -77,7 +68,7 @@ export function useAnalyticsData(
     serverHasValidClients: false,
     serverHasValidTopAllowed: false,
     serverHasValidTopBlocked: false,
-    serverHasDestinations: false
+    serverHasDestinations: false,
   });
 
   const { accessPoints, logRetentionDays } = useProfileMetadata(profileId);
@@ -99,7 +90,7 @@ export function useAnalyticsData(
           since: interval.since,
           until: interval.until,
           bucketSec: interval.bucketSec,
-          accessPointId: accessPointIdFilter || undefined
+          accessPointId: accessPointIdFilter || undefined,
         });
 
         setData((curr) => mergeLocalDecryptedAnalytics(curr, freshLocal, serverFlagsRef.current));
@@ -107,7 +98,7 @@ export function useAnalyticsData(
         // Non-critical local aggregation query error
       }
     },
-    [profileId, accessPointIdFilter]
+    [profileId, accessPointIdFilter],
   );
 
   const { syncing, syncProgress, syncTargetRange, stopSync } = useAnalyticsSync({
@@ -116,7 +107,7 @@ export function useAnalyticsData(
     customRange,
     accessPointIdFilter,
     toasterRef,
-    onRefreshLocal: refreshLocalData
+    onRefreshLocal: refreshLocalData,
   });
 
   const fetchData = useCallback(
@@ -125,20 +116,14 @@ export function useAnalyticsData(
       customStart?: string,
       customEnd?: string,
       apIdFilter?: string | null,
-      force = false
+      force = false,
     ): Promise<void> => {
       abortControllerRef.current?.abort();
       const controller = new AbortController();
       abortControllerRef.current = controller;
       const signal = controller.signal;
 
-      const cacheKey = analyticsCache.buildKey(
-        profileId,
-        selectedRange,
-        customStart,
-        customEnd,
-        apIdFilter
-      );
+      const cacheKey = analyticsCache.buildKey(profileId, selectedRange, customStart, customEnd, apIdFilter);
 
       if (force) {
         analyticsCache.invalidateProfile(profileId);
@@ -177,7 +162,7 @@ export function useAnalyticsData(
             since: interval.since,
             until: interval.until,
             bucketSec: interval.bucketSec,
-            accessPointId: apIdFilter || undefined
+            accessPointId: apIdFilter || undefined,
           });
 
           if (localAnalytics.summary.some((s) => s.count > 0) && !signal.aborted) {
@@ -205,30 +190,26 @@ export function useAnalyticsData(
             throw primaryErr;
           }
           // Fallback to separate endpoints if unified endpoint fails
-          const [summary, trend, topAllowed, topBlocked, clients, destinations] =
-            await Promise.all([
-              getProfileAnalytics(profileId, "summary", queryParams),
-              getProfileAnalytics(profileId, "trend", queryParams),
-              getProfileAnalytics(profileId, "top_allowed", queryParams),
-              getProfileAnalytics(profileId, "top_blocked", queryParams),
-              getProfileAnalytics(profileId, "clients", queryParams),
-              getProfileAnalytics(profileId, "destinations", queryParams)
-            ]);
+          const [summary, trend, topAllowed, topBlocked, clients, destinations] = await Promise.all([
+            getProfileAnalytics(profileId, "summary", queryParams),
+            getProfileAnalytics(profileId, "trend", queryParams),
+            getProfileAnalytics(profileId, "top_allowed", queryParams),
+            getProfileAnalytics(profileId, "top_blocked", queryParams),
+            getProfileAnalytics(profileId, "clients", queryParams),
+            getProfileAnalytics(profileId, "destinations", queryParams),
+          ]);
           serverAnalytics = {
             summary,
             trend,
             top_allowed: topAllowed,
             top_blocked: topBlocked,
             clients,
-            destinations
+            destinations,
           };
         }
 
         if (serverAnalytics && !signal.aborted) {
-          expectedServerTotal = (serverAnalytics.summary || []).reduce(
-            (acc, item) => acc + (item.count || 0),
-            0
-          );
+          expectedServerTotal = (serverAnalytics.summary || []).reduce((acc, item) => acc + (item.count || 0), 0);
           const flags = inspectServerAnalytics(serverAnalytics);
           serverFlagsRef.current = flags;
 
@@ -275,7 +256,7 @@ export function useAnalyticsData(
               since: interval.since,
               until: interval.until,
               bucketSec: interval.bucketSec,
-              accessPointId: apIdFilter || undefined
+              accessPointId: apIdFilter || undefined,
             });
 
             if (!signal.aborted) {
@@ -298,7 +279,7 @@ export function useAnalyticsData(
           () => {
             updateFromFreshLocal();
           },
-          expectedServerTotal
+          expectedServerTotal,
         );
 
         if (!signal.aborted && (inserted > 0 || isUnlocked)) {
@@ -310,7 +291,7 @@ export function useAnalyticsData(
         }
       }
     },
-    [profileId]
+    [profileId],
   );
 
   useEffect(() => {
@@ -324,7 +305,7 @@ export function useAnalyticsData(
       selectedRange: TimeRange,
       customStart?: string,
       customEnd?: string,
-      apIdFilter?: string | null
+      apIdFilter?: string | null,
     ): Promise<void> => {
       try {
         const isDbReady = await localDb.init();
@@ -336,7 +317,7 @@ export function useAnalyticsData(
           since: interval.since,
           until: interval.until,
           bucketSec: interval.bucketSec,
-          accessPointId: apIdFilter || undefined
+          accessPointId: apIdFilter || undefined,
         });
         setData((curr) => {
           const updated = mergeLocalDecryptedAnalytics(curr, freshLocal, serverFlagsRef.current);
@@ -347,7 +328,7 @@ export function useAnalyticsData(
         // Ignore post-unlock local aggregation refresh errors
       }
     },
-    [profileId]
+    [profileId],
   );
 
   return {
@@ -366,6 +347,6 @@ export function useAnalyticsData(
     fetchData,
     reloadLocalAnalytics,
     syncTargetRange,
-    stopSync
+    stopSync,
   };
 }

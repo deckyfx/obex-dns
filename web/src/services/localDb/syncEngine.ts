@@ -86,7 +86,7 @@ export class LocalDbSyncEngine {
     onProgress?: (syncedCount: number, total: number) => void,
     targetSince?: number,
     signal?: AbortSignal,
-    force: boolean = false
+    force: boolean = false,
   ): Promise<number> {
     if (this.inFlightSyncs.has(profileId)) {
       return this.inFlightSyncs.get(profileId)!;
@@ -128,11 +128,7 @@ export class LocalDbSyncEngine {
           url += `&before=${currentBefore}`;
         }
 
-        const { logs, inserted, oldestTimestamp } = await this.fetcher.fetchAndIngestBatch(
-          profileId,
-          url,
-          signal
-        );
+        const { logs, inserted, oldestTimestamp } = await this.fetcher.fetchAndIngestBatch(profileId, url, signal);
 
         if (logs.length === 0) {
           break;
@@ -182,7 +178,7 @@ export class LocalDbSyncEngine {
     start: number,
     end: number,
     signal?: AbortSignal,
-    onProgress?: (inserted: number) => void
+    onProgress?: (inserted: number) => void,
   ): Promise<number> {
     await this.bridge.init();
     if (signal?.aborted || start >= end) return 0;
@@ -203,11 +199,7 @@ export class LocalDbSyncEngine {
       }
 
       try {
-        const { logs, inserted, oldestTimestamp } = await this.fetcher.fetchAndIngestBatch(
-          profileId,
-          url,
-          signal
-        );
+        const { logs, inserted, oldestTimestamp } = await this.fetcher.fetchAndIngestBatch(profileId, url, signal);
 
         if (logs.length === 0) {
           break;
@@ -231,7 +223,7 @@ export class LocalDbSyncEngine {
       } catch (err: unknown) {
         console.warn(
           `[LocalDbSyncEngine] Failed to fetch logs for interval [${start}, ${end}]:`,
-          (err as Error)?.message || err
+          (err as Error)?.message || err,
         );
         break;
       }
@@ -261,7 +253,7 @@ export class LocalDbSyncEngine {
     since: number,
     until: number,
     signal?: AbortSignal,
-    onProgress?: (progress: number, insertedSoFar: number, totalExpected: number) => void
+    onProgress?: (progress: number, insertedSoFar: number, totalExpected: number) => void,
   ): Promise<number> {
     await this.bridge.init();
     if (signal?.aborted || since >= until) return 0;
@@ -278,19 +270,16 @@ export class LocalDbSyncEngine {
     // 2. Query how many logs we already have locally in this interval
     let localCount = 0;
     try {
-      const localAnalytics = await this.bridge.sendRequest<{ summary?: { count: number }[] }>(
-        "QUERY_ANALYTICS",
-        {
-          profileId,
-          since,
-          until,
-          bucketSec: 3600
-        }
-      );
+      const localAnalytics = await this.bridge.sendRequest<{ summary?: { count: number }[] }>("QUERY_ANALYTICS", {
+        profileId,
+        since,
+        until,
+        bucketSec: 3600,
+      });
       if (localAnalytics?.summary && Array.isArray(localAnalytics.summary)) {
         localCount = localAnalytics.summary.reduce(
           (acc: number, curr: { count: number }) => acc + (curr.count || 0),
-          0
+          0,
         );
       }
     } catch {
@@ -324,11 +313,7 @@ export class LocalDbSyncEngine {
       }
 
       try {
-        const { logs, inserted, oldestTimestamp } = await this.fetcher.fetchAndIngestBatch(
-          profileId,
-          url,
-          signal
-        );
+        const { logs, inserted, oldestTimestamp } = await this.fetcher.fetchAndIngestBatch(profileId, url, signal);
 
         if (logs.length === 0) {
           hasMore = false;
@@ -356,7 +341,7 @@ export class LocalDbSyncEngine {
             checkpointBefore: oldestTimestamp,
             syncedCount: totalInserted,
             totalExpected,
-            updatedAt: Date.now()
+            updatedAt: Date.now(),
           });
         }
 
@@ -374,7 +359,7 @@ export class LocalDbSyncEngine {
         }
         console.warn(
           `[LocalDbSyncEngine] Failed to fetch segment for interval [${since}, ${until}]:`,
-          (fetchErr as Error)?.message || fetchErr
+          (fetchErr as Error)?.message || fetchErr,
         );
         break;
       }
@@ -410,7 +395,7 @@ export class LocalDbSyncEngine {
     until: number,
     signal?: AbortSignal,
     onProgress?: (inserted: number) => void,
-    expectedCount?: number
+    expectedCount?: number,
   ): Promise<number> {
     await this.bridge.init();
     if (signal?.aborted || since >= until) return 0;
@@ -435,13 +420,7 @@ export class LocalDbSyncEngine {
       let insertedInPass = 0;
       for (const interval of intervals) {
         if (signal?.aborted) break;
-        const count = await this.syncInterval(
-          profileId,
-          interval.start,
-          interval.end,
-          signal,
-          onProgress
-        );
+        const count = await this.syncInterval(profileId, interval.start, interval.end, signal, onProgress);
         insertedInPass += count;
       }
 
@@ -462,30 +441,27 @@ export class LocalDbSyncEngine {
     const gapKey = `${profileId}:${Math.floor(since / 60)}:${Math.floor(until / 60)}`;
     const nowMs = Date.now();
     const lastRepairedAt = this.gapRepairCooldowns.get(gapKey) || 0;
-    if (!signal?.aborted && !coveredFullRange && expectedCount !== undefined && expectedCount > 0 && nowMs - lastRepairedAt >= 60_000) {
+    if (
+      !signal?.aborted &&
+      !coveredFullRange &&
+      expectedCount !== undefined &&
+      expectedCount > 0 &&
+      nowMs - lastRepairedAt >= 60_000
+    ) {
       try {
-        const localAnalytics = await this.bridge.sendRequest<{ summary?: { count: number }[] }>(
-          "QUERY_ANALYTICS",
-          {
-            profileId,
-            since,
-            until,
-            bucketSec: 3600
-          }
-        );
+        const localAnalytics = await this.bridge.sendRequest<{ summary?: { count: number }[] }>("QUERY_ANALYTICS", {
+          profileId,
+          since,
+          until,
+          bucketSec: 3600,
+        });
         const localCount = Array.isArray(localAnalytics?.summary)
           ? localAnalytics.summary.reduce((acc, curr) => acc + (curr.count || 0), 0)
           : 0;
 
         if (localCount < expectedCount) {
           this.gapRepairCooldowns.set(gapKey, nowMs);
-          const repaired = await this.syncInterval(
-            profileId,
-            since,
-            until,
-            signal,
-            onProgress
-          );
+          const repaired = await this.syncInterval(profileId, since, until, signal, onProgress);
           totalInserted += repaired;
         }
       } catch {
@@ -512,7 +488,7 @@ export class LocalDbSyncEngine {
     before: number,
     since: number,
     limit: number = 50,
-    signal?: AbortSignal
+    signal?: AbortSignal,
   ): Promise<LogEntry[]> {
     return this.fetcher.backfillLogs(profileId, before, since, limit, signal);
   }
@@ -524,11 +500,7 @@ export class LocalDbSyncEngine {
    * @param logs - Array of LogEntry records to insert.
    * @returns Number of inserted rows.
    */
-  async batchInsertLogs(
-    profileId: string,
-    logs: LogEntry[],
-    decryptedLogs?: LogEntry[]
-  ): Promise<number> {
+  async batchInsertLogs(profileId: string, logs: LogEntry[], decryptedLogs?: LogEntry[]): Promise<number> {
     return this.fetcher.batchInsertLogs(profileId, logs, decryptedLogs);
   }
 }

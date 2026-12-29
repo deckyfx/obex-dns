@@ -42,12 +42,7 @@ interface LoginFormProps {
  * 2. Password input (if required, with "Other options" switch to MFA)
  * 3. MFA verification (Passkey prioritized, with "Other options" switch to TOTP / Recovery)
  */
-export const LoginForm: React.FC<LoginFormProps> = ({
-  authConfig,
-  turnstileReady,
-  onSuccess,
-  onToggleMode
-}) => {
+export const LoginForm: React.FC<LoginFormProps> = ({ authConfig, turnstileReady, onSuccess, onToggleMode }) => {
   const { t } = useTranslation();
 
   const {
@@ -81,7 +76,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
     handlePasskeyLogin,
     handleBack,
     rotatedRecoveryKey,
-    handleAcknowledgeRotatedKey
+    handleAcknowledgeRotatedKey,
   } = useLoginForm({ authConfig, turnstileReady, onSuccess });
 
   const [copiedRotatedKey, setCopiedRotatedKey] = useState(false);
@@ -117,25 +112,15 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             <ArrowLeft size={24} />
           </button>
         )}
-        <img
-          src={LogoIcon}
-          alt="DNS Worker Logo"
-          className="w-20 h-20 object-contain"
-        />
-        <H3 className="font-bold tracking-tight text-2xl mt-4">
-          {getStepTitle()}
-        </H3>
+        <img src={LogoIcon} alt="DNS Worker Logo" className="w-20 h-20 object-contain" />
+        <H3 className="font-bold tracking-tight text-2xl mt-4">{getStepTitle()}</H3>
         <p className="text-gray-500 mt-2 text-center text-sm leading-relaxed">
-          {loginStep === 1 ? t("auth.protectInternet") : (resolvedUsername || username)}
+          {loginStep === 1 ? t("auth.protectInternet") : resolvedUsername || username}
         </p>
       </div>
 
       {authConfig?.has_users === false && (
-        <Callout
-          intent={Intent.PRIMARY}
-          icon="info-sign"
-          className="mb-6 rounded-xl"
-        >
+        <Callout intent={Intent.PRIMARY} icon="info-sign" className="mb-6 rounded-xl">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
             <span className="text-sm font-medium">
               {t("auth.noUsersRegistered", "系统尚无账号，请注册成为管理员。")}
@@ -152,11 +137,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       )}
 
       {error && (
-        <Callout
-          intent={Intent.DANGER}
-          className="mb-6 rounded-xl"
-          title={t("auth.error")}
-        >
+        <Callout intent={Intent.DANGER} className="mb-6 rounded-xl" title={t("auth.error")}>
           {error}
         </Callout>
       )}
@@ -189,9 +170,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           onSubmit={handleStep2Submit}
           keepLoggedIn={keepLoggedIn}
           setKeepLoggedIn={setKeepLoggedIn}
-          optionalSessionExpirationDays={
-            authConfig?.optional_session_expiration_days ?? 7
-          }
+          optionalSessionExpirationDays={authConfig?.optional_session_expiration_days ?? 7}
         />
       )}
 
@@ -213,9 +192,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           onSubmit={handleStep3Submit}
           keepLoggedIn={keepLoggedIn}
           setKeepLoggedIn={setKeepLoggedIn}
-          optionalSessionExpirationDays={
-            authConfig?.optional_session_expiration_days ?? 7
-          }
+          optionalSessionExpirationDays={authConfig?.optional_session_expiration_days ?? 7}
         />
       )}
 
@@ -247,7 +224,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
               <span>
                 {t(
                   "account.recoveryKey.autoRotatedNotice",
-                  "根据恢复密钥单次使用规则，您的原恢复密钥已失效，系统已为您生成全新 12 词 BIP-39 紧急恢复助记词。请务必立即复制并妥善离线保存，关闭后将无法再次查看！"
+                  "根据恢复密钥单次使用规则，您的原恢复密钥已失效，系统已为您生成全新 12 词 BIP-39 紧急恢复助记词。请务必立即复制并妥善离线保存，关闭后将无法再次查看！",
                 )}
               </span>
             </div>
@@ -285,7 +262,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           authConfig
             ? {
                 turnstile_site_key: authConfig.turnstile_site_key,
-                turnstile_enabled_login: authConfig.turnstile_enabled_login
+                turnstile_enabled_login: authConfig.turnstile_enabled_login,
               }
             : null
         }

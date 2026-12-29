@@ -13,11 +13,7 @@ import { EcsApplicationResult } from "./types";
  * @param settings - Current profile settings.
  * @returns Object containing the resulting wire query and the applied subnet string (if any).
  */
-export function applyEcs(
-  request: Request,
-  query: DNSQuery,
-  settings: ProfileSettings
-): EcsApplicationResult {
+export function applyEcs(request: Request, query: DNSQuery, settings: ProfileSettings): EcsApplicationResult {
   let ecs: string | undefined;
   let queryRaw = query.raw;
 
@@ -26,8 +22,8 @@ export function applyEcs(
     ecs = settings.ecs.use_client_ip
       ? `${clientIp}/${clientIp.includes(":") ? 48 : 24}`
       : query.type === "AAAA"
-      ? settings.ecs.ipv6_cidr || settings.ecs.ipv4_cidr
-      : settings.ecs.ipv4_cidr || settings.ecs.ipv6_cidr;
+        ? settings.ecs.ipv6_cidr || settings.ecs.ipv4_cidr
+        : settings.ecs.ipv4_cidr || settings.ecs.ipv6_cidr;
 
     if (ecs) {
       queryRaw = injectEcsIntoQuery(query.raw, ecs);

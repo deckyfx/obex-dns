@@ -6,14 +6,9 @@
  * multiplexed session reuse, and origin cooldown when peers do not accept HTTP/3.
  */
 
-import { getAppUserAgent } from '../constants/version';
-import {
-  isForcePqcEnabled,
-  isNodeRuntime,
-  PQC_PREFERRED_TLS_GROUPS,
-  PQC_STRICT_TLS_GROUP,
-} from './tlsConfig';
-import { safeNodeDnsLookup } from './validator';
+import { getAppUserAgent } from "../constants/version";
+import { isForcePqcEnabled, isNodeRuntime, PQC_PREFERRED_TLS_GROUPS, PQC_STRICT_TLS_GROUP } from "./tlsConfig";
+import { safeNodeDnsLookup } from "./validator";
 
 export interface Http3Response {
   status: number;
@@ -51,10 +46,12 @@ interface QuicEndpointLike {
 }
 
 interface NodeQuicModule {
-  QuicEndpoint: new (options?: { address?: { address: string; port: number; family?: 'ipv4' | 'ipv6' } }) => QuicEndpointLike;
+  QuicEndpoint: new (options?: {
+    address?: { address: string; port: number; family?: "ipv4" | "ipv6" };
+  }) => QuicEndpointLike;
   connect(
-    address: { address: string; port: number; family: 'ipv4' | 'ipv6' },
-    options: Record<string, unknown>
+    address: { address: string; port: number; family: "ipv4" | "ipv6" },
+    options: Record<string, unknown>,
   ): Promise<QuicSessionLike>;
 }
 
@@ -71,18 +68,16 @@ const MAX_H3_RESPONSE_BYTES = 65_536;
 /**
  * Resolves a remote hostname to a verified public IP address via `safeNodeDnsLookup` (SSRF guard).
  */
-async function resolvePublicRemoteAddress(
-  rawHost: string
-): Promise<{ address: string; family: 'ipv4' | 'ipv6' }> {
-  const cleanHost = rawHost.replace(/^\[|\]$/g, '');
+async function resolvePublicRemoteAddress(rawHost: string): Promise<{ address: string; family: "ipv4" | "ipv6" }> {
+  const cleanHost = rawHost.replace(/^\[|\]$/g, "");
   return new Promise((resolve, reject) => {
     safeNodeDnsLookup(cleanHost, { all: false }, (err, address, family) => {
-      if (err || typeof address !== 'string' || !address) {
+      if (err || typeof address !== "string" || !address) {
         reject(err || new Error(`DNS lookup failed for ${cleanHost}`));
         return;
       }
-      const isV6 = family === 6 || address.includes(':');
-      resolve({ address, family: isV6 ? 'ipv6' : 'ipv4' });
+      const isV6 = family === 6 || address.includes(":");
+      resolve({ address, family: isV6 ? "ipv6" : "ipv4" });
     });
   });
 }
@@ -97,15 +92,15 @@ export class Http3SessionPool {
   private caBuffer: Uint8Array | null = null;
 
   private getPoolKey(origin: string, strictPqc: boolean): string {
-    return `${origin}|${strictPqc ? 'strict' : 'pref'}`;
+    return `${origin}|${strictPqc ? "strict" : "pref"}`;
   }
 
   private getQuicModule(): NodeQuicModule | null {
     if (!isNodeRuntime()) return null;
     const getBuiltin = (process as unknown as { getBuiltinModule?: (id: string) => unknown }).getBuiltinModule;
-    if (typeof getBuiltin !== 'function') return null;
-    const mod = getBuiltin('node:quic') as NodeQuicModule | undefined;
-    if (!mod || typeof mod.connect !== 'function' || typeof mod.QuicEndpoint !== 'function') {
+    if (typeof getBuiltin !== "function") return null;
+    const mod = getBuiltin("node:quic") as NodeQuicModule | undefined;
+    if (!mod || typeof mod.connect !== "function" || typeof mod.QuicEndpoint !== "function") {
       return null;
     }
     return mod;
@@ -113,9 +108,9 @@ export class Http3SessionPool {
 
   private async getRootCaBuffer(): Promise<Uint8Array> {
     if (this.caBuffer) return this.caBuffer;
-    const tls = await import('node:tls');
-    const pem = (tls.rootCertificates || []).join('\n');
-    const caBuf = Buffer.from(pem, 'utf8');
+    const tls = await import("node:tls");
+    const pem = (tls.rootCertificates || []).join("\n");
+    const caBuf = Buffer.from(pem, "utf8");
     this.caBuffer = caBuf;
     return caBuf;
   }
@@ -156,10 +151,10 @@ export class Http3SessionPool {
   private async openSession(url: URL, strictPqc: boolean, timeoutMs: number): Promise<PooledQuicSession> {
     const quic = this.getQuicModule();
     if (!quic) {
-      throw new Error('Native node:quic module is unavailable in this runtime');
+      throw new Error("Native node:quic module is unavailable in this runtime");
     }
 
-    const hostname = url.hostname.replace(/^\[|\]$/g, '');
+    const hostname = url.hostname.replace(/^\[|\]$/g, "");
     const port = Number(url.port) || 443;
     const [{ address, family }, caBuf] = await Promise.all([
       resolvePublicRemoteAddress(hostname),
@@ -168,7 +163,7 @@ export class Http3SessionPool {
 
     const endpoint = new quic.QuicEndpoint({
       address: {
-        address: family === 'ipv6' ? '::' : '0.0.0.0',
+        address: family === "ipv6" ? "::" : "0.0.0.0",
         port: 0,
         family,
       },
@@ -183,12 +178,12 @@ export class Http3SessionPool {
         { address, port, family },
         {
           endpoint,
-          alpn: 'h3',
+          alpn: "h3",
           sni: hostname,
           servername: hostname,
           ca: caBuf,
           groups: strictPqc ? PQC_STRICT_TLS_GROUP : PQC_PREFERRED_TLS_GROUPS,
-        }
+        },
       );
 
       entry = { endpoint, session, closed: false };
@@ -198,7 +193,7 @@ export class Http3SessionPool {
       session.onerror = () => {
         this.evict(poolKey, currentEntry);
       };
-      if (session.closed && typeof session.closed.then === 'function') {
+      if (session.closed && typeof session.closed.then === "function") {
         session.closed
           .catch(() => {})
           .finally(() => {
@@ -212,7 +207,10 @@ export class Http3SessionPool {
         await Promise.race([
           session.opened,
           new Promise<never>((_, reject) => {
-            timer = setTimeout(() => reject(new Error(`HTTP/3 handshake timeout (${handshakeTimeout}ms)`)), handshakeTimeout);
+            timer = setTimeout(
+              () => reject(new Error(`HTTP/3 handshake timeout (${handshakeTimeout}ms)`)),
+              handshakeTimeout,
+            );
           }),
         ]);
       } finally {
@@ -222,9 +220,7 @@ export class Http3SessionPool {
       if (strictPqc) {
         const negotiatedGroup = session.ephemeralKeyInfo?.name;
         if (negotiatedGroup && negotiatedGroup !== PQC_STRICT_TLS_GROUP) {
-          throw new Error(
-            `FORCE_PQC=true rejected HTTP/3 session with non-PQC group: ${negotiatedGroup}`
-          );
+          throw new Error(`FORCE_PQC=true rejected HTTP/3 session with non-PQC group: ${negotiatedGroup}`);
         }
       }
 
@@ -248,8 +244,8 @@ export class Http3SessionPool {
    */
   public async getSession(url: URL, forcePqc?: boolean, timeoutMs = 5000): Promise<PooledQuicSession> {
     const strictPqc = forcePqc ?? isForcePqcEnabled();
-    if (strictPqc && url.protocol !== 'https:') {
-      throw new Error('FORCE_PQC=true forbids non-HTTPS HTTP/3 DoH upstream connections');
+    if (strictPqc && url.protocol !== "https:") {
+      throw new Error("FORCE_PQC=true forbids non-HTTPS HTTP/3 DoH upstream connections");
     }
 
     const poolKey = this.getPoolKey(url.origin, strictPqc);
@@ -278,7 +274,7 @@ export class Http3SessionPool {
     entry: PooledQuicSession,
     url: URL,
     queryRaw: Uint8Array,
-    timeoutMs: number
+    timeoutMs: number,
   ): Promise<Http3Response> {
     const stream = await entry.session.createBidirectionalStream();
     let status = 0;
@@ -306,19 +302,19 @@ export class Http3SessionPool {
       };
 
       stream.onheaders = (headers: Record<string, string | string[] | undefined>) => {
-        status = Number(headers[':status']) || 0;
+        status = Number(headers[":status"]) || 0;
         responseHeaders = headers;
       };
 
       stream.sendHeaders({
-        ':method': 'POST',
-        ':scheme': 'https',
-        ':authority': url.host,
-        ':path': `${url.pathname}${url.search}`,
-        accept: 'application/dns-message',
-        'content-type': 'application/dns-message',
-        'content-length': String(queryRaw.length),
-        'user-agent': getAppUserAgent(),
+        ":method": "POST",
+        ":scheme": "https",
+        ":authority": url.host,
+        ":path": `${url.pathname}${url.search}`,
+        accept: "application/dns-message",
+        "content-type": "application/dns-message",
+        "content-length": String(queryRaw.length),
+        "user-agent": getAppUserAgent(),
       });
       stream.setBody(Buffer.from(queryRaw));
 
@@ -368,8 +364,8 @@ export class Http3SessionPool {
    */
   public async request(url: URL, queryRaw: Uint8Array, timeoutMs = 5000, forcePqc?: boolean): Promise<Http3Response> {
     const strictPqc = forcePqc ?? isForcePqcEnabled();
-    if (strictPqc && url.protocol !== 'https:') {
-      throw new Error('FORCE_PQC=true forbids non-HTTPS HTTP/3 DoH upstream connections');
+    if (strictPqc && url.protocol !== "https:") {
+      throw new Error("FORCE_PQC=true forbids non-HTTPS HTTP/3 DoH upstream connections");
     }
 
     const poolKey = this.getPoolKey(url.origin, strictPqc);

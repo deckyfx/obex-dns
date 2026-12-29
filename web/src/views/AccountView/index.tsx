@@ -4,10 +4,7 @@ import { useTranslation } from "react-i18next";
 import { clsx } from "clsx";
 
 import type { UserInfo } from "./types";
-import {
-  getMe,
-  updateMe,
-} from "../../services";
+import { getMe, updateMe } from "../../services";
 import { executeWithTimeout } from "../../utils/async";
 import { MfaCard } from "./components/MfaCard";
 import { ActivityLogCard } from "./components/ActivityLogCard";
@@ -159,7 +156,9 @@ export const AccountView: React.FC<AccountViewProps> = ({ onSavingChange, toaste
     <div className={clsx(PAGE_CONTAINER_STANDARD, "mx-auto space-y-8", isMobile ? "p-0" : "px-8")}>
       <div className="flex justify-between items-start sm:items-end gap-3 flex-wrap sm:flex-nowrap">
         <div>
-          <h2 ref={headerTitleRef} className="bp6-heading">{t("account.title")}</h2>
+          <h2 ref={headerTitleRef} className="bp6-heading">
+            {t("account.title")}
+          </h2>
           <p className="bp6-text-muted">{t("account.subtitle")}</p>
         </div>
         {me && (
@@ -195,49 +194,24 @@ export const AccountView: React.FC<AccountViewProps> = ({ onSavingChange, toaste
       {me && <E2eeCard user={me} onRefresh={fetchMe} />}
 
       {/* Session Lock */}
-      {me && (
-        <SessionLockCard
-          user={me}
-          onRefresh={fetchMe}
-          onSavingChange={onSavingChange}
-          toasterRef={toasterRef}
-        />
-      )}
+      {me && <SessionLockCard user={me} onRefresh={fetchMe} onSavingChange={onSavingChange} toasterRef={toasterRef} />}
 
       {/* User-level Filter Lists */}
-      {me && (
-        <UserFilterListsCard
-          onSavingChange={onSavingChange}
-          toasterRef={toasterRef}
-        />
-      )}
+      {me && <UserFilterListsCard onSavingChange={onSavingChange} toasterRef={toasterRef} />}
 
       {/* Browser WebMCP Agent Integration Preferences */}
       {me && <WebMcpSettingsCard />}
 
       {/* Active Sessions */}
-      {me && (
-        <ActiveSessionsCard
-          hoveredSessionId={hoveredSessionId}
-          setHoveredSessionId={setHoveredSessionId}
-        />
-      )}
+      {me && <ActiveSessionsCard hoveredSessionId={hoveredSessionId} setHoveredSessionId={setHoveredSessionId} />}
 
       {/* Activity Log */}
-      {me && (
-        <ActivityLogCard
-          hoveredSessionId={hoveredSessionId}
-          setHoveredSessionId={setHoveredSessionId}
-        />
-      )}
+      {me && <ActivityLogCard hoveredSessionId={hoveredSessionId} setHoveredSessionId={setHoveredSessionId} />}
 
       {/* Danger Zone */}
       <Divider />
       <div className="space-y-4">
-        <DangerZoneCard
-          isAdmin={me?.role === "admin"}
-          user={me}
-        />
+        <DangerZoneCard isAdmin={me?.role === "admin"} user={me} />
       </div>
     </div>
   );

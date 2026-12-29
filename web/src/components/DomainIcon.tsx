@@ -35,12 +35,6 @@ export const DomainIcon: React.FC<DomainIconProps> = ({
   }
 
   return (
-    <img
-      src={iconUrl}
-      className={className}
-      alt=""
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-    />
+    <img src={iconUrl} className={className} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
   );
 };

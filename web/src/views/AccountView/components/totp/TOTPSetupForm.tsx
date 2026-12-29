@@ -1,13 +1,5 @@
 import React from "react";
-import {
-  H4,
-  Tag,
-  Intent,
-  Button,
-  Callout,
-  Divider,
-  FormGroup
-} from "@blueprintjs/core";
+import { H4, Tag, Intent, Button, Callout, Divider, FormGroup } from "@blueprintjs/core";
 import { Smartphone, Shield } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { QRCodeCanvas } from "../QRCodeCanvas";
@@ -49,7 +41,7 @@ export const TOTPSetupForm: React.FC<TOTPSetupFormProps> = ({
   setupLoading,
   onStartSetup,
   onConfirmSetup,
-  onCancel
+  onCancel,
 }) => {
   const { t } = useTranslation();
 
@@ -58,9 +50,7 @@ export const TOTPSetupForm: React.FC<TOTPSetupFormProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2 flex-wrap">
           <Smartphone size={20} className="text-blue-500" />
-          <H4 style={{ margin: 0 }}>
-            {t("account.totp.title", "Authenticator App (TOTP)")}
-          </H4>
+          <H4 style={{ margin: 0 }}>{t("account.totp.title", "Authenticator App (TOTP)")}</H4>
           <Tag minimal round intent={Intent.NONE} className="whitespace-nowrap">
             {t("account.totp.disabled", "Disabled")}
           </Tag>
@@ -70,10 +60,7 @@ export const TOTPSetupForm: React.FC<TOTPSetupFormProps> = ({
           <Button
             intent={Intent.PRIMARY}
             icon={<Shield size={14} />}
-            text={t(
-              "account.totp.setupBtn",
-              "Set Up Authenticator App (TOTP)"
-            )}
+            text={t("account.totp.setupBtn", "Set Up Authenticator App (TOTP)")}
             loading={setupLoading}
             onClick={onStartSetup}
             className="whitespace-nowrap self-start sm:self-auto"
@@ -86,20 +73,15 @@ export const TOTPSetupForm: React.FC<TOTPSetupFormProps> = ({
           <p className="text-sm text-gray-600 dark:text-gray-400">
             {t(
               "account.totp.setupDesc",
-              "Add an extra layer of security. Use Google Authenticator, Authy, or any TOTP app."
+              "Add an extra layer of security. Use Google Authenticator, Authy, or any TOTP app.",
             )}
           </p>
-          {setupError && (
-            <Callout intent={Intent.DANGER}>{setupError}</Callout>
-          )}
+          {setupError && <Callout intent={Intent.DANGER}>{setupError}</Callout>}
         </div>
       ) : (
         <div className="space-y-4">
           <p className="text-sm font-medium">
-            {t(
-              "account.totp.scanQR",
-              "Scan this QR code with your authenticator app:"
-            )}
+            {t("account.totp.scanQR", "Scan this QR code with your authenticator app:")}
           </p>
           <div className="flex flex-col items-center gap-3">
             <QRCodeCanvas uri={setupData.uri} />
@@ -113,27 +95,13 @@ export const TOTPSetupForm: React.FC<TOTPSetupFormProps> = ({
             </div>
           </div>
           <Divider />
-          {setupError && (
-            <Callout intent={Intent.DANGER}>{setupError}</Callout>
-          )}
+          {setupError && <Callout intent={Intent.DANGER}>{setupError}</Callout>}
           <form onSubmit={onConfirmSetup} className="space-y-3">
             <FormGroup
-              label={t(
-                "account.totp.enterCode",
-                "Enter the 6-digit code to confirm:"
-              )}
-              helperText={t(
-                "account.totp.enterCodeHint",
-                "This verifies the key was scanned correctly."
-              )}
+              label={t("account.totp.enterCode", "Enter the 6-digit code to confirm:")}
+              helperText={t("account.totp.enterCodeHint", "This verifies the key was scanned correctly.")}
             >
-              <DigitInput
-                length={6}
-                value={setupToken}
-                onChange={setSetupToken}
-                disabled={setupLoading}
-                autoFocus
-              />
+              <DigitInput length={6} value={setupToken} onChange={setSetupToken} disabled={setupLoading} autoFocus />
             </FormGroup>
             <div className="flex gap-2">
               <Button text={t("account.cancel")} onClick={onCancel} />

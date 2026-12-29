@@ -10,7 +10,7 @@ export {
   ZBASE32_ALPHABET,
   extractSaltHex,
   hmacSha256,
-  generateSessionHash
+  generateSessionHash,
 } from "../utils/crypto";
 
 // Re-export Cookie Management
@@ -24,7 +24,7 @@ export {
   readCsrfCookie,
   createPreauthCookie,
   clearPreauthCookie,
-  readPreauthCookie
+  readPreauthCookie,
 } from "./cookies";
 
 // Re-export Session Management (Values)
@@ -34,21 +34,18 @@ export {
   parseRefreshTokenString,
   createSession,
   rotateSession,
-  invalidateSession
+  invalidateSession,
 } from "./session";
 
 // Re-export Session Management (Types)
-export type {
-  Session,
-  SessionValidationResult
-} from "./session";
+export type { Session, SessionValidationResult } from "./session";
 
 // Re-export Pre-auth Management
 export {
   createPreauthSession,
   validatePreauthSession,
   invalidatePreauthSession,
-  recordFailedPreauthAttempt
+  recordFailedPreauthAttempt,
 } from "./preauth";
 import {
   isUsableJwtSecret,
@@ -56,7 +53,7 @@ import {
   isPresetJwtSecret,
   isMissingJwtSecret,
   getJwtSecretStatus,
-  MIN_JWT_SECRET_LENGTH
+  MIN_JWT_SECRET_LENGTH,
 } from "./jwt";
 export {
   isUsableJwtSecret,
@@ -64,7 +61,7 @@ export {
   isPresetJwtSecret,
   isMissingJwtSecret,
   getJwtSecretStatus,
-  MIN_JWT_SECRET_LENGTH
+  MIN_JWT_SECRET_LENGTH,
 };
 
 /**

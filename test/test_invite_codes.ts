@@ -81,10 +81,7 @@ async function runInviteCodeTestSuite(): Promise<void> {
   const inviteModel = new InviteCodeModel(db);
 
   // 1. Bootstrap first admin (exempt from invite code even if setting toggled)
-  const settingsResPre = await handleAuthConfigRequest(
-    new Request("http://localhost/api/auth/config"),
-    env
-  );
+  const settingsResPre = await handleAuthConfigRequest(new Request("http://localhost/api/auth/config"), env);
   const configPre = (await settingsResPre.json()) as { has_users: boolean; invite_code_enabled: boolean };
   assert.strictEqual(configPre.has_users, false);
   assert.strictEqual(configPre.invite_code_enabled, false);
@@ -109,7 +106,7 @@ async function runInviteCodeTestSuite(): Promise<void> {
     env,
     adminUser,
     ["api", "admin", "settings"],
-    mockCtx
+    mockCtx,
   );
   assert.strictEqual(toggleRes.status, 200);
 
@@ -129,7 +126,7 @@ async function runInviteCodeTestSuite(): Promise<void> {
     env,
     adminUser,
     ["api", "admin", "invite-codes"],
-    mockCtx
+    mockCtx,
   );
   assert.strictEqual(createAutoRes.status, 201);
   const autoCodeRecord = (await createAutoRes.json()) as {
@@ -139,7 +136,10 @@ async function runInviteCodeTestSuite(): Promise<void> {
     expires_at: number | null;
     last_used_at: number | null;
   };
-  assert.ok(INVITE_CODE_REGEX.test(autoCodeRecord.code), `Generated code must match 6-char [A-Z0-9]: ${autoCodeRecord.code}`);
+  assert.ok(
+    INVITE_CODE_REGEX.test(autoCodeRecord.code),
+    `Generated code must match 6-char [A-Z0-9]: ${autoCodeRecord.code}`,
+  );
   assert.strictEqual(autoCodeRecord.max_uses, 2);
   assert.strictEqual(autoCodeRecord.remaining_uses, 2);
   assert.strictEqual(autoCodeRecord.last_used_at, null);
@@ -154,19 +154,22 @@ async function runInviteCodeTestSuite(): Promise<void> {
     env,
     adminUser,
     ["api", "admin", "invite-codes"],
-    mockCtx
+    mockCtx,
   );
   assert.strictEqual(badCreateRes.status, 400);
 
   // 4. Signup without invite code or with bad code rejected
-  const missingCodeRes = await handleAuthRegisterRequest(buildSignupRequest("bob_user", undefined, "198.51.100.2"), env);
+  const missingCodeRes = await handleAuthRegisterRequest(
+    buildSignupRequest("bob_user", undefined, "198.51.100.2"),
+    env,
+  );
   assert.strictEqual(missingCodeRes.status, 400);
   assert.strictEqual(await missingCodeRes.text(), "invite_code_required");
 
   // 5. Signup with valid invite code succeeds, tracks user.invite_code, decrements remaining_uses, stamps last_used_at
   const validSignupRes = await handleAuthRegisterRequest(
     buildSignupRequest("alice_user", autoCodeRecord.code, "198.51.100.3"),
-    env
+    env,
   );
   assert.strictEqual(validSignupRes.status, 200);
 
@@ -184,13 +187,13 @@ async function runInviteCodeTestSuite(): Promise<void> {
   // 6. Exhaust remaining use then ensure exhausted error on next signup
   const validSignup2Res = await handleAuthRegisterRequest(
     buildSignupRequest("carol_user", autoCodeRecord.code, "198.51.100.4"),
-    env
+    env,
   );
   assert.strictEqual(validSignup2Res.status, 200);
 
   const exhaustedRes = await handleAuthRegisterRequest(
     buildSignupRequest("dave_user", autoCodeRecord.code, "198.51.100.5"),
-    env
+    env,
   );
   assert.strictEqual(exhaustedRes.status, 400);
   assert.strictEqual(await exhaustedRes.text(), "invite_code_exhausted");
@@ -199,7 +202,7 @@ async function runInviteCodeTestSuite(): Promise<void> {
   const expiredInsertTime = Math.floor(Date.now() / 1000) - 10;
   await db
     .prepare(
-      "INSERT INTO invite_codes (code, max_uses, remaining_uses, expires_at, last_used_at, created_at, created_by) VALUES ('EXP999', 5, 5, ?, NULL, ?, 'admin')"
+      "INSERT INTO invite_codes (code, max_uses, remaining_uses, expires_at, last_used_at, created_at, created_by) VALUES ('EXP999', 5, 5, ?, NULL, ?, 'admin')",
     )
     .bind(expiredInsertTime, expiredInsertTime - 100)
     .run();
@@ -210,7 +213,7 @@ async function runInviteCodeTestSuite(): Promise<void> {
       headers: { "Content-Type": "application/json", "CF-Connecting-IP": "198.51.100.20" },
       body: JSON.stringify({ inviteCode: "EXP999" }),
     }),
-    env
+    env,
   );
   assert.strictEqual(expiredCheckRes.status, 400);
   assert.strictEqual(await expiredCheckRes.text(), "invite_code_expired");
@@ -224,7 +227,7 @@ async function runInviteCodeTestSuite(): Promise<void> {
         headers: { "Content-Type": "application/json", "CF-Connecting-IP": rateLimitIp },
         body: JSON.stringify({ inviteCode: "NOPE01" }),
       }),
-      env
+      env,
     );
     assert.strictEqual(res.status, 400, `Attempt ${i} should be checked normally`);
   }
@@ -234,7 +237,7 @@ async function runInviteCodeTestSuite(): Promise<void> {
       headers: { "Content-Type": "application/json", "CF-Connecting-IP": rateLimitIp },
       body: JSON.stringify({ inviteCode: "NOPE01" }),
     }),
-    env
+    env,
   );
   assert.strictEqual(sixthAttemptRes.status, 429, "6th invite verification within 60s must return 429");
 
@@ -244,7 +247,7 @@ async function runInviteCodeTestSuite(): Promise<void> {
     env,
     adminUser,
     ["api", "admin", "invite-codes"],
-    mockCtx
+    mockCtx,
   );
   assert.strictEqual(listRes.status, 200);
   const listed = (await listRes.json()) as Array<{ code: string }>;
@@ -255,7 +258,7 @@ async function runInviteCodeTestSuite(): Promise<void> {
     env,
     adminUser,
     ["api", "admin", "invite-codes", autoCodeRecord.code],
-    mockCtx
+    mockCtx,
   );
   assert.strictEqual(delRes.status, 204);
 

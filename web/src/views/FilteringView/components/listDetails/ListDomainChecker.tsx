@@ -49,7 +49,11 @@ export const ListDomainChecker: React.FC<ListDomainCheckerProps> = ({
     if (!domain || !selectedList) return;
 
     // Clean user input: strip protocol (http:// or https://), path, port, and trailing dots
-    domain = domain.replace(/^https?:\/\//, "").split("/")[0].split(":")[0].replace(/\.+$/, "");
+    domain = domain
+      .replace(/^https?:\/\//, "")
+      .split("/")[0]
+      .split(":")[0]
+      .replace(/\.+$/, "");
     if (!domain) return;
     setQuery(domain);
 
@@ -91,7 +95,7 @@ export const ListDomainChecker: React.FC<ListDomainCheckerProps> = ({
         <div className="text-xs opacity-60">
           {t(
             "filtering.checkDomainHint",
-            "Lists are stored as compact filters, so their entries cannot be browsed. You can test any domain against this list instantly."
+            "Lists are stored as compact filters, so their entries cannot be browsed. You can test any domain against this list instantly.",
           )}
         </div>
       </div>
@@ -133,7 +137,7 @@ export const ListDomainChecker: React.FC<ListDomainCheckerProps> = ({
         <Callout intent={Intent.WARNING} className="text-xs">
           {t(
             "filtering.checkNotSynced",
-            "This list has not finished syncing yet, so there is nothing to check against."
+            "This list has not finished syncing yet, so there is nothing to check against.",
           )}
         </Callout>
       )}
@@ -142,7 +146,7 @@ export const ListDomainChecker: React.FC<ListDomainCheckerProps> = ({
         <Callout intent={Intent.NONE} className="text-xs">
           {t(
             "filtering.checkListDisabled",
-            "This list is currently disabled, so it is not filtering anything right now."
+            "This list is currently disabled, so it is not filtering anything right now.",
           )}
         </Callout>
       )}
@@ -200,7 +204,7 @@ export const ListDomainChecker: React.FC<ListDomainCheckerProps> = ({
               <div className="opacity-75">
                 {t(
                   "filtering.checkWhitelistedDesc",
-                  "命中该订阅列表中的白名单/例外规则 (@@)，即使被其他黑名单规则命中也会优先放行。"
+                  "命中该订阅列表中的白名单/例外规则 (@@)，即使被其他黑名单规则命中也会优先放行。",
                 )}
               </div>
             </div>

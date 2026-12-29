@@ -3,13 +3,13 @@
  * @description Classic UDP DNS server (RFC 1035 / RFC 6891) for Serverfull mode.
  */
 
-import dgram from 'node:dgram';
-import { Buffer } from 'node:buffer';
-import { Env } from '../types';
-import { formatPortError } from './format';
-import { zeroizeBuffer } from '../utils/memory';
-import { DEFAULT_EDNS_UDP_PAYLOAD, parseEdns0, truncateUdpResponse } from '../utils/dns';
-import { createIpRateLimiter, executeClassicDnsQuery } from './dnsCommon';
+import dgram from "node:dgram";
+import { Buffer } from "node:buffer";
+import { Env } from "../types";
+import { formatPortError } from "./format";
+import { zeroizeBuffer } from "../utils/memory";
+import { DEFAULT_EDNS_UDP_PAYLOAD, parseEdns0, truncateUdpResponse } from "../utils/dns";
+import { createIpRateLimiter, executeClassicDnsQuery } from "./dnsCommon";
 
 export interface UdpServerOptions {
   port: number;
@@ -30,39 +30,43 @@ export class UdpDnsServer {
       try {
         const isBun = Boolean((process.versions as Record<string, string | undefined>).bun);
         // SO_REUSEPORT is unsupported on Windows (throws ENOTSUP 10045 under Bun) and unnecessary under single-process Bun
-        const useReusePort = process.platform !== 'win32' && !isBun;
+        const useReusePort = process.platform !== "win32" && !isBun;
         this.socket = dgram.createSocket({
-          type: 'udp4',
+          type: "udp4",
           reuseAddr: true,
-          ...(useReusePort ? { reusePort: true } : {})
+          ...(useReusePort ? { reusePort: true } : {}),
         });
 
         const startupErrorHandler = (err: any) => {
-          try { this.socket?.close(); } catch {}
+          try {
+            this.socket?.close();
+          } catch {}
           this.socket = null;
 
-          console.error(formatPortError({
-            serviceName: 'UDP DNS',
-            protocol: 'UDP',
-            port: this.options.port,
-            err,
-            alternateOption: '--dns-port <port> (e.g. --dns-port 5353)',
-            disableOption: '--disable-udp'
-          }));
+          console.error(
+            formatPortError({
+              serviceName: "UDP DNS",
+              protocol: "UDP",
+              port: this.options.port,
+              err,
+              alternateOption: "--dns-port <port> (e.g. --dns-port 5353)",
+              disableOption: "--disable-udp",
+            }),
+          );
 
           reject(err);
         };
 
-        this.socket.once('error', startupErrorHandler);
+        this.socket.once("error", startupErrorHandler);
 
-        this.socket.on('message', async (msg: Buffer, rinfo: dgram.RemoteInfo) => {
+        this.socket.on("message", async (msg: Buffer, rinfo: dgram.RemoteInfo) => {
           await this.handleMessage(msg, rinfo);
         });
 
         this.socket.bind(this.options.port, this.options.host, () => {
-          this.socket?.removeListener('error', startupErrorHandler);
-          this.socket?.on('error', (err: Error) => {
-            console.error('[UDP DNS] Socket runtime error:', err);
+          this.socket?.removeListener("error", startupErrorHandler);
+          this.socket?.on("error", (err: Error) => {
+            console.error("[UDP DNS] Socket runtime error:", err);
           });
           // Boost OS UDP socket buffers to reduce packet drops under high DNS load (progressive scaling: 16MB -> 8MB -> 4MB)
           const candidateBufferSizes = [16 * 1024 * 1024, 8 * 1024 * 1024, 4 * 1024 * 1024];
@@ -105,10 +109,10 @@ export class UdpDnsServer {
       remoteIp: rinfo.address,
       defaultProfileKey: this.options.defaultProfileKey,
       env: this.options.env,
-      protocolTag: 'UDP',
+      protocolTag: "UDP",
       onAnswer: (answer) => {
         this.sendUdpAnswer(answer, rinfo, maxUdpPayload);
-      }
+      },
     });
   }
 
@@ -131,7 +135,7 @@ export class UdpDnsServer {
       if (this.socket && this.isRunning) {
         this.socket.close(() => {
           this.isRunning = false;
-          console.log('[UDP DNS] Service stopped.');
+          console.log("[UDP DNS] Service stopped.");
           resolve();
         });
       } else {

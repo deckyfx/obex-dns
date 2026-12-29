@@ -18,7 +18,7 @@ import {
   getPqcTlsOptionsSync,
   isForcePqcEnabled,
   supportsOutboundQuic,
-  supportsOutboundHttp3
+  supportsOutboundHttp3,
 } from "../src/utils/tlsConfig";
 import { connectUniversal } from "../src/utils/sockets";
 import { getAppUserAgent, getListFetcherUserAgent, getSystemVersion } from "../src/constants/version";
@@ -29,9 +29,8 @@ async function runTests(): Promise<void> {
   console.log("================================================================\n");
 
   const sampleQueryRaw = new Uint8Array([
-    0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
-    0x07, 0x65, 0x78, 0x61, 0x6d, 0x70, 0x6c, 0x65, 0x03, 0x63, 0x6f, 0x6d, 0x00,
-    0x00, 0x01, 0x00, 0x01
+    0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x07, 0x65, 0x78, 0x61, 0x6d, 0x70, 0x6c,
+    0x65, 0x03, 0x63, 0x6f, 0x6d, 0x00, 0x00, 0x01, 0x00, 0x01,
   ]);
 
   // 1. Verify URL Safety
@@ -101,36 +100,48 @@ async function runTests(): Promise<void> {
     }
   };
 
-  console.log(`\n[4] Testing live DoH query against Quad9 (https://dns.quad9.net/dns-query) via ${h3Capable ? 'H3/H2' : 'H2'}...`);
+  console.log(
+    `\n[4] Testing live DoH query against Quad9 (https://dns.quad9.net/dns-query) via ${h3Capable ? "H3/H2" : "H2"}...`,
+  );
   try {
     const resQuad9 = await fetchFromUpstream(epDnsStandard, sampleQueryRaw);
     assert.ok(resQuad9.answer.length > 0, "Quad9 DoH must return wire answer");
     assertExpectedDiagMethod(resQuad9.diagMethod, "Quad9");
-    console.log(`    ✓ Quad9 ${resQuad9.diagMethod} query succeeded! Latency: ${resQuad9.latency}ms, Answer size: ${resQuad9.answer.length} bytes`);
+    console.log(
+      `    ✓ Quad9 ${resQuad9.diagMethod} query succeeded! Latency: ${resQuad9.latency}ms, Answer size: ${resQuad9.answer.length} bytes`,
+    );
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     console.warn(`    ⚠ Live network test failed or skipped (network dependency):`, errorMsg);
   }
 
   // 5. Live query against Quad9 ECS DoH (https://dns11.quad9.net/dns-query)
-  console.log(`\n[5] Testing live DoH query against Quad9 ECS (https://dns11.quad9.net/dns-query) via ${h3Capable ? 'H3/H2' : 'H2'}...`);
+  console.log(
+    `\n[5] Testing live DoH query against Quad9 ECS (https://dns11.quad9.net/dns-query) via ${h3Capable ? "H3/H2" : "H2"}...`,
+  );
   try {
     const resDns11 = await fetchFromUpstream(epDns11, sampleQueryRaw);
     assert.ok(resDns11.answer.length > 0, "Quad9 ECS DoH must return wire answer");
     assertExpectedDiagMethod(resDns11.diagMethod, "Quad9 ECS");
-    console.log(`    ✓ Quad9 ECS ${resDns11.diagMethod} query succeeded! Latency: ${resDns11.latency}ms, Answer size: ${resDns11.answer.length} bytes`);
+    console.log(
+      `    ✓ Quad9 ECS ${resDns11.diagMethod} query succeeded! Latency: ${resDns11.latency}ms, Answer size: ${resDns11.answer.length} bytes`,
+    );
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     console.warn(`    ⚠ Live network test failed or skipped (network dependency):`, errorMsg);
   }
 
   // 6. Live query against Cloudflare DoH
-  console.log(`\n[6] Testing live DoH query against Cloudflare (https://cloudflare-dns.com/dns-query) via ${h3Capable ? 'H3/H2' : 'H2'}...`);
+  console.log(
+    `\n[6] Testing live DoH query against Cloudflare (https://cloudflare-dns.com/dns-query) via ${h3Capable ? "H3/H2" : "H2"}...`,
+  );
   try {
     const resCf = await fetchFromUpstream(epCf, sampleQueryRaw);
     assert.ok(resCf.answer.length > 0, "Cloudflare DoH must return wire answer");
     assertExpectedDiagMethod(resCf.diagMethod, "Cloudflare");
-    console.log(`    ✓ Cloudflare ${resCf.diagMethod} query succeeded! Latency: ${resCf.latency}ms, Answer size: ${resCf.answer.length} bytes`);
+    console.log(
+      `    ✓ Cloudflare ${resCf.diagMethod} query succeeded! Latency: ${resCf.latency}ms, Answer size: ${resCf.answer.length} bytes`,
+    );
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     console.warn(`    ⚠ Live network test failed or skipped (network dependency):`, errorMsg);
@@ -152,14 +163,14 @@ async function runTests(): Promise<void> {
   const mockEndpoint = {
     effectiveUrl: `http://127.0.0.1:${serverPort}/dns-query`,
     diagMethod: "POST",
-    diagTarget: `http://127.0.0.1:${serverPort}/dns-query`
+    diagTarget: `http://127.0.0.1:${serverPort}/dns-query`,
   };
 
   try {
     await assert.rejects(
       fetchFromUpstream(mockEndpoint, sampleQueryRaw),
       /Blocked unsafe upstream URL/,
-      "Loopback DoH upstream must be blocked by the SSRF guard"
+      "Loopback DoH upstream must be blocked by the SSRF guard",
     );
     assert.strictEqual(mockRequests, 0, "Blocked upstream must not receive any request");
     console.log("    ✓ Loopback DoH upstream blocked before connecting");
@@ -182,7 +193,7 @@ async function runTests(): Promise<void> {
   try {
     await assert.rejects(
       http2SessionPool.request(new URL(`http://127.0.0.1:${http1Port}/dns-query`), sampleQueryRaw, 2000),
-      "HTTP/2 request to an HTTP/1.1-only upstream must fail"
+      "HTTP/2 request to an HTTP/1.1-only upstream must fail",
     );
     console.log("    ✓ HTTP/2 request to HTTP/1.1-only upstream failed as expected");
   } finally {
@@ -201,20 +212,27 @@ async function runTests(): Promise<void> {
     const classicServer = tls.createServer({ cert, key, ecdhCurve: "X25519" }, () => {});
     await Promise.all([
       new Promise<void>((resolve) => pqcServer.listen(0, "127.0.0.1", resolve)),
-      new Promise<void>((resolve) => classicServer.listen(0, "127.0.0.1", resolve))
+      new Promise<void>((resolve) => classicServer.listen(0, "127.0.0.1", resolve)),
     ]);
     const pqcPort = (pqcServer.address() as any).port;
     const classicPort = (classicServer.address() as any).port;
     const connectAndInspect = (port: number) =>
       new Promise<{ protocol: string | null; groupName?: string }>((resolve, reject) => {
         const sock = tls.connect(
-          { host: "127.0.0.1", port, ca: cert, servername: "test.dns.local", rejectUnauthorized: true, ecdhCurve: preferredCurve },
+          {
+            host: "127.0.0.1",
+            port,
+            ca: cert,
+            servername: "test.dns.local",
+            rejectUnauthorized: true,
+            ecdhCurve: preferredCurve,
+          },
           () => {
             const info = sock.getEphemeralKeyInfo() as { name?: string } | null;
             const res = { protocol: sock.getProtocol(), groupName: info?.name };
             sock.end();
             resolve(res);
-          }
+          },
         );
         sock.on("error", reject);
       });
@@ -223,14 +241,20 @@ async function runTests(): Promise<void> {
       const negotiatedPqc = await connectAndInspect(pqcPort);
       assert.strictEqual(negotiatedPqc.protocol, "TLSv1.3");
       if (!isBun || negotiatedPqc.groupName !== undefined) {
-        assert.strictEqual(negotiatedPqc.groupName, "X25519MLKEM768", "PQC hybrid group X25519MLKEM768 must be negotiated first");
+        assert.strictEqual(
+          negotiatedPqc.groupName,
+          "X25519MLKEM768",
+          "PQC hybrid group X25519MLKEM768 must be negotiated first",
+        );
       }
       const negotiatedFallback = await connectAndInspect(classicPort);
       assert.strictEqual(negotiatedFallback.protocol, "TLSv1.3");
       if (!isBun || negotiatedFallback.groupName !== undefined) {
         assert.strictEqual(negotiatedFallback.groupName, "X25519", "Non-PQC peer must gracefully downgrade to X25519");
       }
-      console.log(`    ✓ PQC TLS handshake negotiated ${negotiatedPqc.groupName ?? 'TLSv1.3/PQC'} and downgraded cleanly for classic peer (${negotiatedFallback.groupName ?? 'TLSv1.3/X25519'})`);
+      console.log(
+        `    ✓ PQC TLS handshake negotiated ${negotiatedPqc.groupName ?? "TLSv1.3/PQC"} and downgraded cleanly for classic peer (${negotiatedFallback.groupName ?? "TLSv1.3/X25519"})`,
+      );
     } finally {
       pqcServer.close();
       classicServer.close();
@@ -246,11 +270,11 @@ async function runTests(): Promise<void> {
   assert.strictEqual(isForcePqcEnabled({ FORCE_PQC: "false" }), false);
   await assert.rejects(
     fetchFromUpstream(resolveUpstreamEndpoint("tcp://1.1.1.1:53"), sampleQueryRaw, undefined, true),
-    /FORCE_PQC=true/
+    /FORCE_PQC=true/,
   );
   await assert.rejects(
     connectUniversal({ hostname: "1.1.1.1", port: 53, secureTransport: "off", forcePqc: true }),
-    /FORCE_PQC=true/
+    /FORCE_PQC=true/,
   );
 
   if (preferredCurve === PQC_PREFERRED_TLS_GROUPS) {
@@ -263,7 +287,7 @@ async function runTests(): Promise<void> {
     const classicOnlyServer = tls.createServer({ cert, key, ecdhCurve: "X25519" }, () => {});
     await Promise.all([
       new Promise<void>((resolve) => strictServer.listen(0, "127.0.0.1", resolve)),
-      new Promise<void>((resolve) => classicOnlyServer.listen(0, "127.0.0.1", resolve))
+      new Promise<void>((resolve) => classicOnlyServer.listen(0, "127.0.0.1", resolve)),
     ]);
     const strictPort = (strictServer.address() as any).port;
     const classicOnlyPort = (classicOnlyServer.address() as any).port;
@@ -282,9 +306,14 @@ async function runTests(): Promise<void> {
       if (!isBun || okGroup !== undefined) {
         assert.strictEqual(okGroup, "X25519MLKEM768");
       }
-      await assert.rejects(dialTls(strictPort, { ecdhCurve: "X25519" }), "Strict PQC server must reject classic client");
+      await assert.rejects(
+        dialTls(strictPort, { ecdhCurve: "X25519" }),
+        "Strict PQC server must reject classic client",
+      );
       await assert.rejects(dialTls(classicOnlyPort, strictOpts), "Strict PQC client must reject classic server");
-      console.log("    ✓ FORCE_PQC strictly enforced X25519MLKEM768 on inbound & outbound TLS and blocked plaintext upstreams");
+      console.log(
+        "    ✓ FORCE_PQC strictly enforced X25519MLKEM768 on inbound & outbound TLS and blocked plaintext upstreams",
+      );
     } finally {
       strictServer.close();
       classicOnlyServer.close();
@@ -312,7 +341,7 @@ async function runTests(): Promise<void> {
     await assert.rejects(
       http2SessionPool.request(flakyUrl, sampleQueryRaw, 150, false),
       /HTTP\/2 Request Timeout \(150ms\)/,
-      "Stalled HTTP/2 request must reject on timeout"
+      "Stalled HTTP/2 request must reject on timeout",
     );
     assert.strictEqual(firstSession.destroyed, true, "Timed-out HTTP/2 session must be destroyed and evicted");
 
@@ -348,16 +377,16 @@ async function runTests(): Promise<void> {
         end() {
           queueMicrotask(() => req.emit("end"));
         },
-        destroy() {}
+        destroy() {},
       });
       return req;
-    }
+    },
   });
   (http2SessionPool as any).sessions.set(fakePoolKey, fakeSession);
   await assert.rejects(
     http2SessionPool.request(new URL(`${fakeOrigin}/dns-query`), sampleQueryRaw, 1000, false),
     /without valid response status/,
-    "HTTP/2 stream ending without :status must reject instead of resolving status 0"
+    "HTTP/2 stream ending without :status must reject instead of resolving status 0",
   );
   assert.strictEqual(fakeSession.destroyed, true, "Poisoned HTTP/2 session returning status 0 must be destroyed");
   console.log("    ✓ HTTP/2 missing :status rejected and destroyed the poisoned session");

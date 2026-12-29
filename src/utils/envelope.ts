@@ -43,7 +43,12 @@ export function getKekSecret(version: string, env: any): string | null {
     return val;
   }
   // Backward compatibility: fallback to JWT_SECRET for legacy v0/default data
-  if ((version === "v0" || version === "default") && env.JWT_SECRET && typeof env.JWT_SECRET === "string" && env.JWT_SECRET.trim() !== "") {
+  if (
+    (version === "v0" || version === "default") &&
+    env.JWT_SECRET &&
+    typeof env.JWT_SECRET === "string" &&
+    env.JWT_SECRET.trim() !== ""
+  ) {
     return env.JWT_SECRET;
   }
   return null;
@@ -74,13 +79,7 @@ async function importKekLegacySha256(secret: string): Promise<CryptoKey> {
   let hashBuffer: ArrayBuffer | null = null;
   try {
     hashBuffer = await crypto.subtle.digest("SHA-256", secretData);
-    return await crypto.subtle.importKey(
-      "raw",
-      hashBuffer,
-      { name: "AES-GCM" },
-      false,
-      ["encrypt", "decrypt"]
-    );
+    return await crypto.subtle.importKey("raw", hashBuffer, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
   } finally {
     zeroizeBuffers(secretData, hashBuffer);
   }
@@ -90,13 +89,7 @@ async function importKekHkdf(secret: string, version: string): Promise<CryptoKey
   const encoder = new TextEncoder();
   const ikmBytes = encoder.encode(secret.trim());
   try {
-    const ikm = await crypto.subtle.importKey(
-      "raw",
-      ikmBytes,
-      { name: "HKDF" },
-      false,
-      ["deriveKey"]
-    );
+    const ikm = await crypto.subtle.importKey("raw", ikmBytes, { name: "HKDF" }, false, ["deriveKey"]);
     return await crypto.subtle.deriveKey(
       {
         name: "HKDF",
@@ -107,7 +100,7 @@ async function importKekHkdf(secret: string, version: string): Promise<CryptoKey
       ikm,
       { name: "AES-GCM", length: 256 },
       false,
-      ["encrypt", "decrypt"]
+      ["encrypt", "decrypt"],
     );
   } finally {
     zeroizeBuffer(ikmBytes);
@@ -122,13 +115,7 @@ async function importKekForRecord(secret: string, version: string, kdf?: string)
 }
 
 async function importDek(dekBytes: Uint8Array): Promise<CryptoKey> {
-  return await crypto.subtle.importKey(
-    "raw",
-    dekBytes,
-    { name: "AES-GCM" },
-    false,
-    ["encrypt", "decrypt"]
-  );
+  return await crypto.subtle.importKey("raw", dekBytes, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
 }
 
 export interface EnvelopeEncryptedData {
@@ -151,7 +138,7 @@ export interface EnvelopeEncryptedDek {
 export async function encryptEnvelope(
   plainText: string,
   env: any,
-  aad?: string
+  aad?: string,
 ): Promise<{ dataEncrypted: string; dekEncrypted: string } | null> {
   const activeVersion = getActiveKekVersion(env);
   if (!activeVersion) {
@@ -184,19 +171,19 @@ export async function encryptEnvelope(
     const encryptedDataBuffer = await crypto.subtle.encrypt(
       additionalData ? { name: "AES-GCM", iv: dataIv, additionalData } : { name: "AES-GCM", iv: dataIv },
       dekKey,
-      dataBuffer
+      dataBuffer,
     );
 
     const dataEncrypted: EnvelopeEncryptedData = {
       ciphertext: toBase64(new Uint8Array(encryptedDataBuffer)),
-      iv: toBase64(dataIv)
+      iv: toBase64(dataIv),
     };
 
     // 3. Encrypt the DEK using the KEK via AES-256-GCM
     const encryptedDekBuffer = await crypto.subtle.encrypt(
       additionalData ? { name: "AES-GCM", iv: dekIv, additionalData } : { name: "AES-GCM", iv: dekIv },
       kekKey,
-      dekBytes
+      dekBytes,
     );
 
     const dekEncrypted: EnvelopeEncryptedDek = {
@@ -204,12 +191,12 @@ export async function encryptEnvelope(
       iv: toBase64(dekIv),
       kek_version: activeVersion,
       kdf: "hkdf-v1",
-      ...(aad ? { aad_bound: true } : {})
+      ...(aad ? { aad_bound: true } : {}),
     };
 
     return {
       dataEncrypted: JSON.stringify(dataEncrypted),
-      dekEncrypted: JSON.stringify(dekEncrypted)
+      dekEncrypted: JSON.stringify(dekEncrypted),
     };
   } finally {
     zeroizeBuffers(dekBytes, dataBuffer);
@@ -223,7 +210,7 @@ export async function decryptEnvelope(
   dataEncryptedStr: string,
   dekEncryptedStr: string,
   env: any,
-  aad?: string
+  aad?: string,
 ): Promise<string> {
   let dataEncrypted: EnvelopeEncryptedData;
   let dekEncrypted: EnvelopeEncryptedDek;
@@ -231,7 +218,9 @@ export async function decryptEnvelope(
     dataEncrypted = JSON.parse(dataEncryptedStr);
     dekEncrypted = JSON.parse(dekEncryptedStr);
   } catch (parseErr) {
-    throw new Error(`Failed to parse envelope payload: ${parseErr instanceof Error ? parseErr.message : String(parseErr)}`);
+    throw new Error(
+      `Failed to parse envelope payload: ${parseErr instanceof Error ? parseErr.message : String(parseErr)}`,
+    );
   }
 
   if (dekEncrypted.aad_bound && !aad) {
@@ -252,7 +241,7 @@ export async function decryptEnvelope(
   const decryptedDekBuffer = await crypto.subtle.decrypt(
     additionalData ? { name: "AES-GCM", iv: dekIv, additionalData } : { name: "AES-GCM", iv: dekIv },
     kekKey,
-    encryptedDekBytes
+    encryptedDekBytes,
   );
 
   const dekBytes = new Uint8Array(decryptedDekBuffer);
@@ -266,7 +255,7 @@ export async function decryptEnvelope(
     decryptedDataBuffer = await crypto.subtle.decrypt(
       additionalData ? { name: "AES-GCM", iv: dataIv, additionalData } : { name: "AES-GCM", iv: dataIv },
       dekKey,
-      encryptedDataBytes
+      encryptedDataBytes,
     );
 
     const decoder = new TextDecoder();
@@ -281,11 +270,7 @@ export async function decryptEnvelope(
  * (or upgrades legacy SHA-256 KEK wrapping to HKDF-v1).
  * @returns The new encrypted DEK string (JSON serialized), or null if no rotation occurred.
  */
-export async function rotateEnvelopeDek(
-  dekEncryptedStr: string,
-  env: any,
-  aad?: string
-): Promise<string | null> {
+export async function rotateEnvelopeDek(dekEncryptedStr: string, env: any, aad?: string): Promise<string | null> {
   if (!env) return null;
 
   let dekEncrypted: EnvelopeEncryptedDek;
@@ -318,7 +303,9 @@ export async function rotateEnvelopeDek(
   // 1. Decrypt the DEK with current KEK
   const currentKekSecret = getKekSecret(currentKekVersion, env);
   if (!currentKekSecret || typeof currentKekSecret !== "string" || currentKekSecret.trim() === "") {
-    throw new Error(`Current KEK version ${currentKekVersion} required for rotation is missing or invalid in environment`);
+    throw new Error(
+      `Current KEK version ${currentKekVersion} required for rotation is missing or invalid in environment`,
+    );
   }
 
   const currentKekKey = await importKekForRecord(currentKekSecret, currentKekVersion, dekEncrypted.kdf);
@@ -327,7 +314,7 @@ export async function rotateEnvelopeDek(
   const decryptedDekBuffer = await crypto.subtle.decrypt(
     additionalData ? { name: "AES-GCM", iv: dekIv, additionalData } : { name: "AES-GCM", iv: dekIv },
     currentKekKey,
-    encryptedDekBytes
+    encryptedDekBytes,
   );
 
   const dekBytes = new Uint8Array(decryptedDekBuffer);
@@ -339,7 +326,7 @@ export async function rotateEnvelopeDek(
     const newEncryptedDekBuffer = await crypto.subtle.encrypt(
       additionalData ? { name: "AES-GCM", iv: newDekIv, additionalData } : { name: "AES-GCM", iv: newDekIv },
       nextKekKey,
-      dekBytes
+      dekBytes,
     );
 
     const updatedDekEncrypted: EnvelopeEncryptedDek = {
@@ -347,7 +334,7 @@ export async function rotateEnvelopeDek(
       iv: toBase64(newDekIv),
       kek_version: activeKekVersion,
       kdf: "hkdf-v1",
-      ...(dekEncrypted.aad_bound ? { aad_bound: true } : {})
+      ...(dekEncrypted.aad_bound ? { aad_bound: true } : {}),
     };
 
     return JSON.stringify(updatedDekEncrypted);

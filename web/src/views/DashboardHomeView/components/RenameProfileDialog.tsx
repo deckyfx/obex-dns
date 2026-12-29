@@ -49,11 +49,7 @@ export const RenameProfileDialog: React.FC<RenameProfileDialogProps> = ({
   };
 
   return (
-    <Dialog
-      isOpen={isOpen}
-      onClose={onClose}
-      title={t("common.renameProfile", "Rename Profile")}
-    >
+    <Dialog isOpen={isOpen} onClose={onClose} title={t("common.renameProfile", "Rename Profile")}>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -64,10 +60,7 @@ export const RenameProfileDialog: React.FC<RenameProfileDialogProps> = ({
       >
         <div className={Classes.DIALOG_BODY}>
           <Tooltip
-            content={t(
-              "common.profileNameFormatTip",
-              "Profile Name tip: 1-30 characters, duplicates not allowed"
-            )}
+            content={t("common.profileNameFormatTip", "Profile Name tip: 1-30 characters, duplicates not allowed")}
             isOpen={nameFocused}
             position={Position.TOP}
             intent={Intent.PRIMARY}
@@ -92,12 +85,7 @@ export const RenameProfileDialog: React.FC<RenameProfileDialogProps> = ({
             <Button type="button" onClick={onClose}>
               {t("common.cancel", "Cancel")}
             </Button>
-            <Button
-              type="submit"
-              intent={Intent.PRIMARY}
-              loading={isRenaming}
-              disabled={!isValid}
-            >
+            <Button type="submit" intent={Intent.PRIMARY} loading={isRenaming} disabled={!isValid}>
               {t("common.save")}
             </Button>
           </div>

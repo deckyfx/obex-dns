@@ -1,8 +1,4 @@
-import {
-  decodeName,
-  encodeWireDomainName,
-  type ParsedWireRR,
-} from "../../../utils/dns";
+import { decodeName, encodeWireDomainName, type ParsedWireRR } from "../../../utils/dns";
 import { buildRrsigSignedData, normalizeZoneName } from "./canonical";
 import {
   DNSKEY_FLAG_REVOKE,
@@ -65,32 +61,14 @@ export function parseDsRdata(rdata: Uint8Array, ttl: number = 0): DsRecord | nul
 }
 
 /** Parses an RRSIG RR into structured fields and canonical signing prefix. */
-export function parseRrsigRdata(
-  packet: Uint8Array,
-  rr: ParsedWireRR
-): RrsigRecord | null {
+export function parseRrsigRdata(packet: Uint8Array, rr: ParsedWireRR): RrsigRecord | null {
   if (rr.rdata.length < 19) return null;
   const typeCovered = (rr.rdata[0] << 8) | rr.rdata[1];
   const algorithm = rr.rdata[2];
   const labels = rr.rdata[3];
-  const originalTtl =
-    ((rr.rdata[4] << 24) |
-      (rr.rdata[5] << 16) |
-      (rr.rdata[6] << 8) |
-      rr.rdata[7]) >>>
-    0;
-  const expiration =
-    ((rr.rdata[8] << 24) |
-      (rr.rdata[9] << 16) |
-      (rr.rdata[10] << 8) |
-      rr.rdata[11]) >>>
-    0;
-  const inception =
-    ((rr.rdata[12] << 24) |
-      (rr.rdata[13] << 16) |
-      (rr.rdata[14] << 8) |
-      rr.rdata[15]) >>>
-    0;
+  const originalTtl = ((rr.rdata[4] << 24) | (rr.rdata[5] << 16) | (rr.rdata[6] << 8) | rr.rdata[7]) >>> 0;
+  const expiration = ((rr.rdata[8] << 24) | (rr.rdata[9] << 16) | (rr.rdata[10] << 8) | rr.rdata[11]) >>> 0;
+  const inception = ((rr.rdata[12] << 24) | (rr.rdata[13] << 16) | (rr.rdata[14] << 8) | rr.rdata[15]) >>> 0;
   const keyTag = (rr.rdata[16] << 8) | rr.rdata[17];
 
   const signer = decodeName(packet, rr.rdataOffset + 18);
@@ -148,7 +126,7 @@ function toArrayBuffer(view: Uint8Array): ArrayBuffer {
 export async function verifyDsMatchesDnskey(
   zoneName: string,
   ds: { keyTag: number; algorithm: number; digestType: number; digestHex: string },
-  dnskey: DnskeyRecord
+  dnskey: DnskeyRecord,
 ): Promise<boolean> {
   if ((dnskey.flags & DNSKEY_FLAG_ZONE_KEY) === 0) return false;
   if ((dnskey.flags & DNSKEY_FLAG_REVOKE) !== 0) return false;
@@ -184,7 +162,7 @@ export async function verifyRrsigSignature(
   dnskey: DnskeyRecord,
   rrsig: RrsigRecord,
   signedData: Uint8Array,
-  nowSec: number = Math.floor(Date.now() / 1000)
+  nowSec: number = Math.floor(Date.now() / 1000),
 ): Promise<"VALID" | "INVALID" | "UNSUPPORTED"> {
   if ((dnskey.flags & DNSKEY_FLAG_ZONE_KEY) === 0 || (dnskey.flags & DNSKEY_FLAG_REVOKE) !== 0) {
     return "INVALID";
@@ -228,13 +206,13 @@ export async function verifyRrsigSignature(
         },
         { name: "RSASSA-PKCS1-v1_5", hash },
         false,
-        ["verify"]
+        ["verify"],
       );
       const ok = await crypto.subtle.verify(
         { name: "RSASSA-PKCS1-v1_5" },
         key,
         toArrayBuffer(sig),
-        toArrayBuffer(signedData)
+        toArrayBuffer(signedData),
       );
       return ok ? "VALID" : "INVALID";
     }
@@ -255,13 +233,13 @@ export async function verifyRrsigSignature(
         toArrayBuffer(uncompressed),
         { name: "ECDSA", namedCurve: curve },
         false,
-        ["verify"]
+        ["verify"],
       );
       const ok = await crypto.subtle.verify(
         { name: "ECDSA", hash },
         key,
         toArrayBuffer(sig),
-        toArrayBuffer(signedData)
+        toArrayBuffer(signedData),
       );
       return ok ? "VALID" : "INVALID";
     }
@@ -271,23 +249,12 @@ export async function verifyRrsigSignature(
       if (pub.length !== 32 || sig.length !== 64) return "INVALID";
       let key: CryptoKey;
       try {
-        key = await crypto.subtle.importKey(
-          "raw",
-          toArrayBuffer(pub),
-          { name: "Ed25519" },
-          false,
-          ["verify"]
-        );
+        key = await crypto.subtle.importKey("raw", toArrayBuffer(pub), { name: "Ed25519" }, false, ["verify"]);
       } catch {
         // Runtime lacks WebCrypto Ed25519 support -> treat as unsupported per RFC 4035 §5.2
         return "UNSUPPORTED";
       }
-      const ok = await crypto.subtle.verify(
-        { name: "Ed25519" },
-        key,
-        toArrayBuffer(sig),
-        toArrayBuffer(signedData)
-      );
+      const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, toArrayBuffer(sig), toArrayBuffer(signedData));
       return ok ? "VALID" : "INVALID";
     }
 
@@ -305,13 +272,13 @@ export async function verifyRrsetWithDnskeys(
   rrset: ParsedWireRR[],
   rrsigs: Array<{ rrsig: RrsigRecord }>,
   dnskeys: DnskeyRecord[],
-  nowSec: number
+  nowSec: number,
 ): Promise<"VALID" | "INVALID" | "UNSUPPORTED"> {
   const zoneHasSupportedAlg = dnskeys.some(
     (k) =>
       (k.flags & DNSKEY_FLAG_ZONE_KEY) !== 0 &&
       (k.flags & DNSKEY_FLAG_REVOKE) === 0 &&
-      isSupportedDnssecAlgorithm(k.algorithm)
+      isSupportedDnssecAlgorithm(k.algorithm),
   );
   let sawUnsupported = false;
   let matchedCandidate = false;

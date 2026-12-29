@@ -159,7 +159,8 @@ export function parseAdGuardLine(line: string): ParsedAdGuardRule | null {
 
   // Fast Path: High-frequency standard AdGuard domain rule (e.g. ||ad.example.com^)
   // Bypasses cosmetic, comment, regex, and modifier checks for >80% of blocklist rules.
-  if (trimmed.charCodeAt(0) === 124 && trimmed.charCodeAt(1) === 124) { // '||'
+  if (trimmed.charCodeAt(0) === 124 && trimmed.charCodeAt(1) === 124) {
+    // '||'
     if (!trimmed.includes("$") && !trimmed.includes("*") && !trimmed.includes("#")) {
       let target = trimmed.substring(2);
       const caretIdx = target.indexOf("^");
@@ -170,7 +171,7 @@ export function parseAdGuardLine(line: string): ParsedAdGuardRule | null {
           kind: AdGuardRuleKind.BLOOM_DOMAIN,
           raw: trimmed,
           domain: target,
-          includeSubdomains: true
+          includeSubdomains: true,
         };
       }
     }
@@ -183,7 +184,8 @@ export function parseAdGuardLine(line: string): ParsedAdGuardRule | null {
 
   // 2. Comments and metadata (lines starting with '!' or standalone '#')
   const firstChar = trimmed.charCodeAt(0);
-  if (firstChar === 33 || firstChar === 35) { // '!' or '#'
+  if (firstChar === 33 || firstChar === 35) {
+    // '!' or '#'
     return { kind: AdGuardRuleKind.COMMENT, raw: trimmed };
   }
 
@@ -203,7 +205,7 @@ export function parseAdGuardLine(line: string): ParsedAdGuardRule | null {
           kind: AdGuardRuleKind.COMPLEX_PATTERN,
           raw: trimmed,
           patternRegex: regexBody,
-          apexIndex: apex
+          apexIndex: apex,
         };
       } catch {
         return { kind: AdGuardRuleKind.UNSUPPORTED, raw: trimmed };
@@ -238,7 +240,7 @@ export function parseAdGuardLine(line: string): ParsedAdGuardRule | null {
         kind: AdGuardRuleKind.COMPLEX_PATTERN,
         raw: trimmed,
         patternRegex: wildcardToRegex(target, includeSubdomains),
-        apexIndex: extractApexDomain(target)
+        apexIndex: extractApexDomain(target),
       };
     }
 
@@ -246,7 +248,7 @@ export function parseAdGuardLine(line: string): ParsedAdGuardRule | null {
       kind: AdGuardRuleKind.EXCEPTION,
       raw: trimmed,
       domain: target,
-      includeSubdomains
+      includeSubdomains,
     };
   }
 
@@ -278,12 +280,12 @@ export function parseAdGuardLine(line: string): ParsedAdGuardRule | null {
     } else if (isIpAddress(rewriteValue)) {
       rewrite = {
         type: rewriteValue.includes(":") ? "AAAA" : "A",
-        value: rewriteValue
+        value: rewriteValue,
       };
     } else {
       rewrite = {
         type: "CNAME",
-        value: rewriteValue.toLowerCase()
+        value: rewriteValue.toLowerCase(),
       };
     }
 
@@ -292,7 +294,7 @@ export function parseAdGuardLine(line: string): ParsedAdGuardRule | null {
       raw: trimmed,
       domain: targetDomain,
       includeSubdomains,
-      rewrite
+      rewrite,
     };
   }
 
@@ -305,7 +307,7 @@ export function parseAdGuardLine(line: string): ParsedAdGuardRule | null {
         kind: AdGuardRuleKind.BLOOM_DOMAIN,
         raw: trimmed,
         domain,
-        includeSubdomains: false // Hosts format is strictly exact match
+        includeSubdomains: false, // Hosts format is strictly exact match
       };
     }
     return null;
@@ -337,7 +339,7 @@ export function parseAdGuardLine(line: string): ParsedAdGuardRule | null {
       kind: AdGuardRuleKind.COMPLEX_PATTERN,
       raw: trimmed,
       patternRegex: wildcardToRegex(domainTarget, includeSubdomains),
-      apexIndex: extractApexDomain(domainTarget)
+      apexIndex: extractApexDomain(domainTarget),
     };
   }
 
@@ -346,6 +348,6 @@ export function parseAdGuardLine(line: string): ParsedAdGuardRule | null {
     kind: AdGuardRuleKind.BLOOM_DOMAIN,
     raw: trimmed,
     domain: domainTarget,
-    includeSubdomains
+    includeSubdomains,
   };
 }

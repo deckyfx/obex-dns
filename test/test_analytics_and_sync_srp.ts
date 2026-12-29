@@ -8,16 +8,13 @@
  */
 
 import assert from "node:assert";
-import {
-  calculateTimeInterval,
-  buildAnalyticsQueryParams
-} from "../web/src/views/AnalyticsView/utils/timeInterval";
+import { calculateTimeInterval, buildAnalyticsQueryParams } from "../web/src/views/AnalyticsView/utils/timeInterval";
 import {
   hasValidClients,
   hasValidDomains,
   inspectServerAnalytics,
   mergeServerAnalytics,
-  mergeLocalDecryptedAnalytics
+  mergeLocalDecryptedAnalytics,
 } from "../web/src/views/AnalyticsView/utils/analyticsMerge";
 import { planMissingIntervals } from "../web/src/services/localDb/syncIntervalPlanner";
 import { SyncCheckpointManager } from "../web/src/services/localDb/syncCheckpoint";
@@ -28,9 +25,15 @@ import type { SyncWatermark } from "../web/src/services/localDb/types";
 const mockStorage = new Map<string, string>();
 (globalThis as any).localStorage = {
   getItem: (key: string) => mockStorage.get(key) ?? null,
-  setItem: (key: string, value: string) => { mockStorage.set(key, value); },
-  removeItem: (key: string) => { mockStorage.delete(key); },
-  clear: () => { mockStorage.clear(); }
+  setItem: (key: string, value: string) => {
+    mockStorage.set(key, value);
+  },
+  removeItem: (key: string) => {
+    mockStorage.delete(key);
+  },
+  clear: () => {
+    mockStorage.clear();
+  },
 };
 
 function runTests() {
@@ -54,54 +57,26 @@ function runTests() {
   assert.strictEqual(t7d.bucketSec, 86400);
 
   // Custom short range (1 hour => bucket 60s)
-  const customShort = calculateTimeInterval(
-    "custom",
-    "2026-01-01T00:00:00Z",
-    "2026-01-01T01:00:00Z",
-    refTime
-  );
+  const customShort = calculateTimeInterval("custom", "2026-01-01T00:00:00Z", "2026-01-01T01:00:00Z", refTime);
   assert.strictEqual(customShort.bucketSec, 60);
 
   // Custom medium range (24 hours => bucket 3600s)
-  const customMedium = calculateTimeInterval(
-    "custom",
-    "2026-01-01T00:00:00Z",
-    "2026-01-02T00:00:00Z",
-    refTime
-  );
+  const customMedium = calculateTimeInterval("custom", "2026-01-01T00:00:00Z", "2026-01-02T00:00:00Z", refTime);
   assert.strictEqual(customMedium.bucketSec, 3600);
 
   // Custom long range (7 days => bucket 86400s)
-  const customLong = calculateTimeInterval(
-    "custom",
-    "2026-01-01T00:00:00Z",
-    "2026-01-08T00:00:00Z",
-    refTime
-  );
+  const customLong = calculateTimeInterval("custom", "2026-01-01T00:00:00Z", "2026-01-08T00:00:00Z", refTime);
   assert.strictEqual(customLong.bucketSec, 86400);
 
-  const queryParams = buildAnalyticsQueryParams(
-    "custom",
-    { since: 1000, until: 2000 },
-    "ap_123"
-  );
+  const queryParams = buildAnalyticsQueryParams("custom", { since: 1000, until: 2000 }, "ap_123");
   assert.strictEqual(queryParams, "?range=custom&start=1000&end=2000&access_point_id=ap_123");
   console.log("  PASS: timeInterval utilities verified.");
 
   // --- Suite 2: analyticsMerge tests ---
   console.log("2. Testing analyticsMerge functions...");
-  assert.strictEqual(
-    hasValidClients([{ client_ip: "1.2.3.4", geo_country: "US", count: 1 }]),
-    true
-  );
-  assert.strictEqual(
-    hasValidClients([{ client_ip: "[Encrypted]", geo_country: "US", count: 1 }]),
-    false
-  );
-  assert.strictEqual(
-    hasValidClients([{ client_ip: "[Decryption Failed]", geo_country: "US", count: 1 }]),
-    false
-  );
+  assert.strictEqual(hasValidClients([{ client_ip: "1.2.3.4", geo_country: "US", count: 1 }]), true);
+  assert.strictEqual(hasValidClients([{ client_ip: "[Encrypted]", geo_country: "US", count: 1 }]), false);
+  assert.strictEqual(hasValidClients([{ client_ip: "[Decryption Failed]", geo_country: "US", count: 1 }]), false);
 
   assert.strictEqual(hasValidDomains([{ domain: "example.com", count: 5 }]), true);
   assert.strictEqual(hasValidDomains([{ domain: "[Encrypted]", count: 5 }]), false);
@@ -112,7 +87,7 @@ function runTests() {
     top_allowed: [{ domain: "[Encrypted]", count: 5 }],
     top_blocked: [],
     clients: [{ client_ip: "[Encrypted]", geo_country: "US", count: 10 }],
-    destinations: []
+    destinations: [],
   };
 
   const flags = inspectServerAnalytics(serverData);
@@ -126,7 +101,7 @@ function runTests() {
     top_allowed: [{ domain: "cached-allowed.com", count: 3 }],
     top_blocked: [{ domain: "cached-blocked.com", count: 2 }],
     clients: [{ client_ip: "192.168.1.1", geo_country: "US", count: 8 }],
-    destinations: [{ country_code: "US", country: "United States", count: 8 }]
+    destinations: [{ country_code: "US", country: "United States", count: 8 }],
   };
 
   const merged = mergeServerAnalytics(serverData, prevData, flags);
@@ -140,7 +115,7 @@ function runTests() {
     top_allowed: [{ domain: "decrypted-local.com", count: 7 }],
     top_blocked: [],
     clients: [{ client_ip: "10.0.0.1", geo_country: "DE", count: 12 }],
-    destinations: [{ country_code: "DE", country: "Germany", count: 12 }]
+    destinations: [{ country_code: "DE", country: "Germany", count: 12 }],
   };
 
   const localMerged = mergeLocalDecryptedAnalytics(merged, freshLocal, flags);
@@ -160,7 +135,7 @@ function runTests() {
     earliest_timestamp: 1200,
     latest_timestamp: 1800,
     last_synced_at: 1800,
-    total_synced_count: 50
+    total_synced_count: 50,
   };
 
   // Strictly earlier
@@ -183,7 +158,7 @@ function runTests() {
   const pBoth = planMissingIntervals(watermark, 1000, 2000);
   assert.deepStrictEqual(pBoth, [
     { start: 1740, end: 2000 },
-    { start: 1000, end: 1260 }
+    { start: 1000, end: 1260 },
   ]);
 
   // Completely covered by existing local data
@@ -200,7 +175,7 @@ function runTests() {
     checkpointBefore: 3000,
     syncedCount: 200,
     totalExpected: 500,
-    updatedAt: Date.now()
+    updatedAt: Date.now(),
   };
 
   checkpointMgr.saveCheckpoint("prof1", cp);

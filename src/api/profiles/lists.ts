@@ -2,7 +2,13 @@ import { Env, User, ExecutionContext } from "../../types";
 import { ListModel } from "../../models/list";
 import { SystemSettingsModel } from "../../models/systemSettings";
 import { ProfileModel } from "../../models/profile";
-import { syncNextListForProfile, syncAllListsForProfile, syncSingleListForProfile, rebuildProfileBloom, getProfileSyncProgress } from "../../utils/sync";
+import {
+  syncNextListForProfile,
+  syncAllListsForProfile,
+  syncSingleListForProfile,
+  rebuildProfileBloom,
+  getProfileSyncProgress,
+} from "../../utils/sync";
 import { isSafeUrl } from "../../utils/validator";
 import { pipeline } from "../../pipeline";
 import { ListBloomModel } from "../../models/listBloom";
@@ -19,15 +25,15 @@ export async function handleProfileListsRequest(
   user: User,
   profileId: string,
   pathParts: string[],
-  ctx: ExecutionContext
+  ctx: ExecutionContext,
 ): Promise<Response> {
   const listModel = new ListModel(env.DB);
   const profileModel = new ProfileModel(env.DB);
 
-  if (request.method === 'GET') {
-    if (pathParts[4] === 'sync-status') {
+  if (request.method === "GET") {
+    if (pathParts[4] === "sync-status") {
       return new Response(JSON.stringify(getProfileSyncProgress(profileId)), {
-        headers: { 'Content-Type': 'application/json' }
+        headers: { "Content-Type": "application/json" },
       });
     }
 
@@ -38,15 +44,15 @@ export async function handleProfileListsRequest(
     // External lists are stored only as bloom filters, so their entries cannot
     // be enumerated or substring-searched - but membership is answerable in
     // microseconds, which is the question the UI actually asks.
-    if (pathParts[5] === 'check') {
+    if (pathParts[5] === "check") {
       const listId = Number(pathParts[4]);
       if (!Number.isInteger(listId) || listId === 0) {
         return new Response("Invalid list id", { status: 400 });
       }
 
-      const rawDomain = (new URL(request.url).searchParams.get('domain') || '').trim().toLowerCase();
+      const rawDomain = (new URL(request.url).searchParams.get("domain") || "").trim().toLowerCase();
       // Strip trailing dots (e.g. FQDN "example.com.") to match DNS labels correctly
-      const domain = rawDomain.replace(/\.+$/, '');
+      const domain = rawDomain.replace(/\.+$/, "");
       if (!domain || domain.length > 253 || !/^[a-z0-9._-]+$/.test(domain)) {
         return new Response("Invalid or missing domain parameter", { status: 400 });
       }
@@ -60,7 +66,7 @@ export async function handleProfileListsRequest(
 
       if (!buffer && !adguardPayload) {
         return new Response(JSON.stringify({ domain, blocked: false, synced: false }), {
-          headers: { 'Content-Type': 'application/json' }
+          headers: { "Content-Type": "application/json" },
         });
       }
 
@@ -69,15 +75,18 @@ export async function handleProfileListsRequest(
       // ── 阶段 1：AdGuard 白名单例外 (@@) ──────────────────────────────────────
       const exceptionMatch = adguardEngine?.findException(domain);
       if (exceptionMatch) {
-        return new Response(JSON.stringify({
-          domain,
-          blocked: false,
-          whitelisted: true,
-          matchedEntry: exceptionMatch,
-          falsePositiveRate: 0,
-          enabled: !!list.enabled,
-          synced: true
-        }), { headers: { 'Content-Type': 'application/json' } });
+        return new Response(
+          JSON.stringify({
+            domain,
+            blocked: false,
+            whitelisted: true,
+            matchedEntry: exceptionMatch,
+            falsePositiveRate: 0,
+            enabled: !!list.enabled,
+            synced: true,
+          }),
+          { headers: { "Content-Type": "application/json" } },
+        );
       }
 
       // ── 阶段 2：Bloom 过滤器双态前缀检查 ────────────────────────────────────
@@ -115,7 +124,7 @@ export async function handleProfileListsRequest(
                 break;
               }
             }
-            const firstDot = currentDomain.indexOf('.');
+            const firstDot = currentDomain.indexOf(".");
             if (firstDot === -1) break;
             currentDomain = currentDomain.substring(firstDot + 1);
           }
@@ -138,31 +147,30 @@ export async function handleProfileListsRequest(
         }
       }
 
-      return new Response(JSON.stringify({
-        domain,
-        blocked: matched !== null,
-        whitelisted: false,
-        matchedEntry: matched,
-        falsePositiveRate: matched && bloom ? (Number(env.BLOOM_FALSE_POSITIVE_RATE) || 0.0001) : 0,
-        enabled: !!list.enabled,
-        synced: true
-      }), { headers: { 'Content-Type': 'application/json' } });
+      return new Response(
+        JSON.stringify({
+          domain,
+          blocked: matched !== null,
+          whitelisted: false,
+          matchedEntry: matched,
+          falsePositiveRate: matched && bloom ? Number(env.BLOOM_FALSE_POSITIVE_RATE) || 0.0001 : 0,
+          enabled: !!list.enabled,
+          synced: true,
+        }),
+        { headers: { "Content-Type": "application/json" } },
+      );
     }
 
     const results = await listModel.getLists(profileId);
     const syncIntervalSec = Number(env.SYNC_PROFILE_INTERVAL_SEC) || 86400;
     const enrichedResults = results.map((item) => ({
       ...item,
-      next_sync_at: !item.enabled
-        ? null
-        : item.last_synced_at
-          ? item.last_synced_at + syncIntervalSec
-          : null,
+      next_sync_at: !item.enabled ? null : item.last_synced_at ? item.last_synced_at + syncIntervalSec : null,
     }));
-    return new Response(JSON.stringify(enrichedResults), { headers: { 'Content-Type': 'application/json' } });
+    return new Response(JSON.stringify(enrichedResults), { headers: { "Content-Type": "application/json" } });
   }
 
-  if (request.method === 'PATCH') {
+  if (request.method === "PATCH") {
     const listId = Number(pathParts[4]);
     if (!Number.isInteger(listId) || listId === 0) {
       return new Response("Invalid list id", { status: 400 });
@@ -170,7 +178,7 @@ export async function handleProfileListsRequest(
 
     let body: { enabled?: unknown; action?: unknown; keep?: unknown };
     try {
-      body = await request.json() as { enabled?: unknown; action?: unknown; keep?: unknown };
+      body = (await request.json()) as { enabled?: unknown; action?: unknown; keep?: unknown };
     } catch {
       return new Response("Invalid JSON payload", { status: 400 });
     }
@@ -178,7 +186,7 @@ export async function handleProfileListsRequest(
     const list = await listModel.getListById(listId, profileId);
     if (!list) return new Response("List Not Found", { status: 404 });
 
-    if (typeof body.enabled !== 'boolean') {
+    if (typeof body.enabled !== "boolean") {
       return new Response("Body must specify { enabled: boolean }", { status: 400 });
     }
 
@@ -191,22 +199,22 @@ export async function handleProfileListsRequest(
     ctx.waitUntil(
       rebuildProfileBloom(profileId, env, ctx)
         .then(() => pipeline.clearCache(profileId, true, env))
-        .catch((e) => console.error(`[Lists] bloom rebuild failed for ${profileId}:`, e))
+        .catch((e) => console.error(`[Lists] bloom rebuild failed for ${profileId}:`, e)),
     );
 
     return new Response(JSON.stringify({ id: listId, enabled: body.enabled }), {
-      headers: { 'Content-Type': 'application/json' }
+      headers: { "Content-Type": "application/json" },
     });
   }
 
-  if (request.method === 'POST') {
-    if (pathParts[4] === 'sync') {
+  if (request.method === "POST") {
+    if (pathParts[4] === "sync") {
       // 触发所有列表的同步
       ctx.waitUntil(syncAllListsForProfile(profileId, env, ctx));
       return new Response(JSON.stringify({ message: "Sync started" }), { status: 202 });
     }
 
-    if (pathParts.length >= 6 && pathParts[5] === 'sync') {
+    if (pathParts.length >= 6 && pathParts[5] === "sync") {
       const listId = Number(pathParts[4]);
       if (!Number.isInteger(listId) || listId === 0) {
         return new Response("Invalid list id", { status: 400 });
@@ -218,25 +226,32 @@ export async function handleProfileListsRequest(
       ctx.waitUntil(syncSingleListForProfile(profileId, listId, env, ctx, true));
       return new Response(JSON.stringify({ message: "List sync started", id: listId }), {
         status: 202,
-        headers: { 'Content-Type': 'application/json' }
+        headers: { "Content-Type": "application/json" },
       });
     }
 
-    const systemListsOnly = await new SystemSettingsModel(env.DB).get('system_lists_only');
-    if (systemListsOnly === 'true') {
+    const systemListsOnly = await new SystemSettingsModel(env.DB).get("system_lists_only");
+    if (systemListsOnly === "true") {
       return new Response(
         JSON.stringify({ error: "User-added filter lists are disabled. Only system-level lists are supported." }),
-        { status: 403, headers: { 'Content-Type': 'application/json' } }
+        { status: 403, headers: { "Content-Type": "application/json" } },
       );
     }
 
     const MAX_PROFILE_LISTS = 50;
-    const body = await request.json() as any;
+    const body = (await request.json()) as any;
 
     // Support bulk list addition when body is an array or contains lists/urls/filters/blocklists array
     const candidateList = Array.isArray(body)
       ? body
-      : (body?.lists || body?.list || body?.urls || body?.url || body?.filters || body?.filter || body?.blocklists || body?.blocklist);
+      : body?.lists ||
+        body?.list ||
+        body?.urls ||
+        body?.url ||
+        body?.filters ||
+        body?.filter ||
+        body?.blocklists ||
+        body?.blocklist;
 
     const isBulk = Array.isArray(candidateList);
     if (isBulk) {
@@ -248,15 +263,23 @@ export async function handleProfileListsRequest(
       const validItems: { url: string; enabled: number }[] = [];
 
       for (const item of rawList) {
-        let urlStr = typeof item === 'string'
-          ? item.trim()
-          : (item?.url ?? item?.link ?? item?.uri ?? item?.address ?? item?.source ?? item?.target ?? item?.download_url ?? '');
-        if (typeof urlStr !== 'string') continue;
-        urlStr = urlStr.replace(/^["']|["']$/g, '').trim();
-        if (urlStr.startsWith('//')) {
+        let urlStr =
+          typeof item === "string"
+            ? item.trim()
+            : (item?.url ??
+              item?.link ??
+              item?.uri ??
+              item?.address ??
+              item?.source ??
+              item?.target ??
+              item?.download_url ??
+              "");
+        if (typeof urlStr !== "string") continue;
+        urlStr = urlStr.replace(/^["']|["']$/g, "").trim();
+        if (urlStr.startsWith("//")) {
           urlStr = `https:${urlStr}`;
-        } else if (!urlStr.startsWith('http://') && !urlStr.startsWith('https://')) {
-          if (urlStr.includes('.') && !urlStr.includes(' ') && urlStr.length > 3) {
+        } else if (!urlStr.startsWith("http://") && !urlStr.startsWith("https://")) {
+          if (urlStr.includes(".") && !urlStr.includes(" ") && urlStr.length > 3) {
             urlStr = `https://${urlStr}`;
           } else {
             continue;
@@ -267,22 +290,20 @@ export async function handleProfileListsRequest(
         if (seen.has(norm)) continue;
         seen.add(norm);
 
-        const enabled = (item && typeof item === 'object' && item.enabled !== undefined)
-          ? (item.enabled ? 1 : 0)
-          : 1;
+        const enabled = item && typeof item === "object" && item.enabled !== undefined ? (item.enabled ? 1 : 0) : 1;
         validItems.push({ url: urlStr, enabled });
       }
 
       if (validItems.length === 0) {
         return new Response(JSON.stringify({ count: 0, message: "No valid URLs provided" }), {
           status: 200,
-          headers: { 'Content-Type': 'application/json' }
+          headers: { "Content-Type": "application/json" },
         });
       }
 
-      const existingLists = (await listModel.getLists(profileId)).filter((l) => l.scope === 'profile');
-      const existingUrls = new Set(existingLists.map(l => l.url.trim().toLowerCase()));
-      const itemsToInsert = validItems.filter(item => !existingUrls.has(item.url.toLowerCase()));
+      const existingLists = (await listModel.getLists(profileId)).filter((l) => l.scope === "profile");
+      const existingUrls = new Set(existingLists.map((l) => l.url.trim().toLowerCase()));
+      const itemsToInsert = validItems.filter((item) => !existingUrls.has(item.url.toLowerCase()));
 
       if (existingLists.length + itemsToInsert.length > MAX_PROFILE_LISTS) {
         return new Response(`Profile filter list limit (${MAX_PROFILE_LISTS}) exceeded`, { status: 400 });
@@ -297,22 +318,22 @@ export async function handleProfileListsRequest(
 
       return new Response(JSON.stringify({ success: true, count: insertedCount }), {
         status: 201,
-        headers: { 'Content-Type': 'application/json' }
+        headers: { "Content-Type": "application/json" },
       });
     }
 
     const { url: listUrl } = body as { url: string };
-    if (!listUrl || (!listUrl.startsWith('http://') && !listUrl.startsWith('https://'))) {
+    if (!listUrl || (!listUrl.startsWith("http://") && !listUrl.startsWith("https://"))) {
       return new Response("Invalid list URL format", { status: 400 });
     }
     if (!isSafeUrl(listUrl)) {
       return new Response("Invalid list URL. Private networks and localhosts are not allowed.", { status: 400 });
     }
-    const existingLists = (await listModel.getLists(profileId)).filter((l) => l.scope === 'profile');
+    const existingLists = (await listModel.getLists(profileId)).filter((l) => l.scope === "profile");
     if (existingLists.length >= MAX_PROFILE_LISTS) {
       return new Response(`Profile filter list limit (${MAX_PROFILE_LISTS}) exceeded`, { status: 400 });
     }
-    
+
     const insertResult = await listModel.addList(profileId, listUrl);
     const listId = insertResult.id;
     // 仅针对新添加的单条列表执行同步与规则重构合并，避免拉取和重刷所有列表
@@ -321,16 +342,16 @@ export async function handleProfileListsRequest(
     }
     return new Response(JSON.stringify({ success: true, id: listId }), {
       status: 201,
-      headers: { 'Content-Type': 'application/json' }
+      headers: { "Content-Type": "application/json" },
     });
   }
 
-  if (request.method === 'DELETE') {
+  if (request.method === "DELETE") {
     let listId = Number(pathParts[4]);
     if (!Number.isInteger(listId) || listId === 0) {
       try {
-        const body = await request.json() as { id?: number };
-        if (typeof body?.id === 'number') {
+        const body = (await request.json()) as { id?: number };
+        if (typeof body?.id === "number") {
           listId = body.id;
         }
       } catch {
@@ -344,7 +365,7 @@ export async function handleProfileListsRequest(
     if (listId < 0) {
       return new Response(
         JSON.stringify({ error: "User-level and system-level lists cannot be deleted from a profile" }),
-        { status: 400, headers: { 'Content-Type': 'application/json' } }
+        { status: 400, headers: { "Content-Type": "application/json" } },
       );
     }
 
@@ -353,7 +374,7 @@ export async function handleProfileListsRequest(
     ctx.waitUntil(
       rebuildProfileBloom(profileId, env, ctx)
         .then(() => pipeline.clearCache(profileId, true, env))
-        .catch((e) => console.error(`[Lists] Bloom rebuild after delete failed for ${profileId}:`, e))
+        .catch((e) => console.error(`[Lists] Bloom rebuild after delete failed for ${profileId}:`, e)),
     );
     return new Response(null, { status: 204 });
   }

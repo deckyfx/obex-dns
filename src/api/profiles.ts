@@ -8,9 +8,14 @@ import { handleProfileListsRequest } from "./profiles/lists";
 import { handleProfileLogsAndAnalyticsRequest } from "./profiles/logs";
 import { handleProfileE2eeRequest } from "./profiles/e2ee";
 
-export async function handleProfilesRequest(request: Request, env: Env, user: User | null, ctx: ExecutionContext): Promise<Response> {
+export async function handleProfilesRequest(
+  request: Request,
+  env: Env,
+  user: User | null,
+  ctx: ExecutionContext,
+): Promise<Response> {
   const url = new URL(request.url);
-  const pathParts = url.pathname.split('/').filter(Boolean); // ['api', 'profiles', ':id', ...]
+  const pathParts = url.pathname.split("/").filter(Boolean); // ['api', 'profiles', ':id', ...]
   const profileModel = new ProfileModel(env.DB);
 
   // 处理列表和创建 (/api/profiles)
@@ -23,7 +28,7 @@ export async function handleProfilesRequest(request: Request, env: Env, user: Us
   if (pathParts.length >= 3) {
     const profileId = pathParts[2];
     const profile = await profileModel.getById(profileId);
-    
+
     if (!profile) return new Response("Profile Not Found", { status: 404 });
 
     if (!user) return new Response("Unauthorized", { status: 401 });
@@ -32,21 +37,21 @@ export async function handleProfilesRequest(request: Request, env: Env, user: Us
     const subResource = pathParts[3];
 
     // Delegate to sub-router based on the path
-    if (!subResource || ['rotate_key', 'settings', 'test'].includes(subResource)) {
+    if (!subResource || ["rotate_key", "settings", "test"].includes(subResource)) {
       return handleProfilesCoreRequest(request, env, user, profile, pathParts, ctx);
     }
 
     switch (subResource) {
-      case 'access_points':
+      case "access_points":
         return handleProfileAccessPointsRequest(request, env, user, profileId, pathParts, ctx);
-      case 'rules':
+      case "rules":
         return handleProfileRulesRequest(request, env, user, profileId, pathParts, ctx);
-      case 'lists':
+      case "lists":
         return handleProfileListsRequest(request, env, user, profileId, pathParts, ctx);
-      case 'logs':
-      case 'analytics':
+      case "logs":
+      case "analytics":
         return handleProfileLogsAndAnalyticsRequest(request, env, user, profile, pathParts, ctx);
-      case 'e2ee':
+      case "e2ee":
         return handleProfileE2eeRequest(request, env, user, profile, pathParts, ctx);
       default:
         return new Response("Not Found", { status: 404 });

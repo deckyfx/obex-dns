@@ -15,9 +15,7 @@ import { updateMe } from "../services";
  *   - `loaded`:    true if the locale bundle was available (cached or just downloaded).
  *   - `persisted`: true if the server PATCH succeeded.
  */
-export async function updateLocale(
-  newLocale: string,
-): Promise<{ loaded: boolean; persisted: boolean }> {
+export async function updateLocale(newLocale: string): Promise<{ loaded: boolean; persisted: boolean }> {
   const locale = newLocale || "en-US";
 
   // Fetch and cache the locale bundle BEFORE switching the language.

@@ -1,11 +1,5 @@
 import { Context, DNSQuery, ProfileSettings, ResolutionResult } from "../../types";
-import {
-  buildResponse,
-  buildResponseMulti,
-  buildDNSQuery,
-  parseDNSAnswer,
-  DNSRecord
-} from "../../utils/dns";
+import { buildResponse, buildResponseMulti, buildDNSQuery, parseDNSAnswer, DNSRecord } from "../../utils/dns";
 import { resolveClientGeoCountry } from "../../utils/geoip";
 import { enqueueLog } from "../logBatcher";
 import { resolveTtlOverride } from "./types";
@@ -18,7 +12,7 @@ export type RecursiveResolverFn = (
   query: DNSQuery,
   context: Context,
   settings: ProfileSettings,
-  action: "PASS"
+  action: "PASS",
 ) => Promise<ResolutionResult>;
 
 /**
@@ -54,7 +48,7 @@ export async function handleBlockOrRedirect(
   reason: string,
   customAnswer?: string,
   responseType?: string,
-  recursiveResolver?: RecursiveResolverFn
+  recursiveResolver?: RecursiveResolverFn,
 ): Promise<ResolutionResult> {
   const clientIp = request.headers.get("CF-Connecting-IP") || "127.0.0.1";
   const overrideTtl = resolveTtlOverride(settings, action);
@@ -63,32 +57,20 @@ export async function handleBlockOrRedirect(
 
   if (action === "REDIRECT" && customAnswer) {
     const redirectTtl = overrideTtl ?? 60;
-    if (
-      responseType === "CNAME" &&
-      (query.type === "A" || query.type === "AAAA") &&
-      recursiveResolver
-    ) {
+    if (responseType === "CNAME" && (query.type === "A" || query.type === "AAAA") && recursiveResolver) {
       try {
         // If client requested A/AAAA but rule returns CNAME, resolve the target domain's A/AAAA
         const targetQueryRaw = buildDNSQuery(customAnswer, query.type);
         const targetQuery: DNSQuery = {
           name: customAnswer,
           type: query.type,
-          raw: targetQueryRaw
+          raw: targetQueryRaw,
         };
-        const upstreamRes = await recursiveResolver(
-          request,
-          targetQuery,
-          context,
-          settings,
-          "PASS"
-        );
+        const upstreamRes = await recursiveResolver(request, targetQuery, context, settings, "PASS");
 
         if (upstreamRes.answer && upstreamRes.answer.length > 0) {
           const parsedTargetAnswers = parseDNSAnswer(upstreamRes.answer);
-          const records: DNSRecord[] = [
-            { type: "CNAME", value: customAnswer, ttl: redirectTtl }
-          ];
+          const records: DNSRecord[] = [{ type: "CNAME", value: customAnswer, ttl: redirectTtl }];
 
           for (const a of parsedTargetAnswers) {
             if (a.type === query.type || a.type === "CNAME") {
@@ -96,7 +78,7 @@ export async function handleBlockOrRedirect(
                 name: a.name,
                 type: a.type,
                 value: a.data,
-                ttl: overrideTtl ?? a.ttl
+                ttl: overrideTtl ?? a.ttl,
               });
             }
           }
@@ -109,12 +91,7 @@ export async function handleBlockOrRedirect(
         answer = buildResponse(query.raw, responseType, customAnswer, redirectTtl);
       }
     } else {
-      answer = buildResponse(
-        query.raw,
-        responseType || query.type,
-        customAnswer,
-        redirectTtl
-      );
+      answer = buildResponse(query.raw, responseType || query.type, customAnswer, redirectTtl);
     }
   } else {
     // Handling BLOCK modes
@@ -128,9 +105,7 @@ export async function handleBlockOrRedirect(
       displayAnswer = "NODATA";
     } else if (mode === "CUSTOM_IP") {
       const customIp =
-        query.type === "AAAA"
-          ? settings.custom_block_ipv6 || "::"
-          : settings.custom_block_ipv4 || "0.0.0.0";
+        query.type === "AAAA" ? settings.custom_block_ipv6 || "::" : settings.custom_block_ipv4 || "0.0.0.0";
       answer = buildResponse(query.raw, query.type, customIp, overrideTtl ?? 60);
       displayAnswer = customIp;
     } else {
@@ -143,10 +118,7 @@ export async function handleBlockOrRedirect(
   const latency = Date.now() - context.startTime;
   const blockMode = settings.block_mode || "NULL_IP";
   const effectiveTtl =
-    overrideTtl ??
-    (action === "REDIRECT" || blockMode === "NULL_IP" || blockMode === "CUSTOM_IP"
-      ? 60
-      : 3600);
+    overrideTtl ?? (action === "REDIRECT" || blockMode === "NULL_IP" || blockMode === "CUSTOM_IP" ? 60 : 3600);
 
   context.ctx.waitUntil(
     (async () => {
@@ -166,16 +138,16 @@ export async function handleBlockOrRedirect(
             reason,
             answer: displayAnswer,
             ttl: effectiveTtl,
-            latency
+            latency,
           },
           settings,
           context.env,
-          context.ctx
+          context.ctx,
         );
       } catch {
         // Ignore non-critical background logging errors
       }
-    })()
+    })(),
   );
 
   return { answer, ttl: effectiveTtl, action, reason, latency };

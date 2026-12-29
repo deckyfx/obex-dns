@@ -27,7 +27,7 @@ export const AccessPointFilter: React.FC<AccessPointFilterProps> = ({
         onClick={() => setAccessPointIdFilter(null)}
       />
       <MenuDivider />
-      {accessPoints.map(ap => (
+      {accessPoints.map((ap) => (
         <MenuItem
           key={ap.id}
           icon={accessPointIdFilter === ap.id ? "tick" : undefined}
@@ -38,8 +38,8 @@ export const AccessPointFilter: React.FC<AccessPointFilterProps> = ({
     </Menu>
   );
 
-  const selectedApName = accessPointIdFilter 
-    ? (accessPoints.find(ap => ap.id === accessPointIdFilter)?.name || t("logs.allAccessPoint"))
+  const selectedApName = accessPointIdFilter
+    ? accessPoints.find((ap) => ap.id === accessPointIdFilter)?.name || t("logs.allAccessPoint")
     : t("logs.allAccessPoint");
 
   return (

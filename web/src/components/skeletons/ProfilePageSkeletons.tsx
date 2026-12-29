@@ -1,17 +1,8 @@
 import React from "react";
 import { Card, Elevation } from "@blueprintjs/core";
 import { clsx } from "clsx";
-import {
-  PAGE_CONTAINER_STANDARD,
-  PAGE_CONTAINER_WIDE,
-} from "../../constants/layout";
-import {
-  Skeleton,
-  SkeletonCard,
-  SkeletonPageHeader,
-  SkeletonStatCard,
-  SkeletonTable,
-} from "./Skeleton";
+import { PAGE_CONTAINER_STANDARD, PAGE_CONTAINER_WIDE } from "../../constants/layout";
+import { Skeleton, SkeletonCard, SkeletonPageHeader, SkeletonStatCard, SkeletonTable } from "./Skeleton";
 
 /**
  * Grid skeleton matching `AccessPointsManageView` cards (replaces only the grid area).
@@ -110,11 +101,7 @@ export const AnalyticsChartSkeleton: React.FC = () => (
     </div>
     <div className="flex items-end gap-2 h-40 pt-4">
       {[42, 68, 55, 84, 62, 90, 48, 74, 80, 58, 70, 64].map((pct, idx) => (
-        <Skeleton
-          key={idx}
-          className="flex-1 rounded-t"
-          style={{ height: `${pct}%` }}
-        />
+        <Skeleton key={idx} className="flex-1 rounded-t" style={{ height: `${pct}%` }} />
       ))}
     </div>
     <div className="flex justify-between">
@@ -133,17 +120,8 @@ export interface AnalyticsSkeletonProps {
 /**
  * Page skeleton matching `AnalyticsView` layout.
  */
-export const AnalyticsSkeleton: React.FC<AnalyticsSkeletonProps> = ({
-  isMobile = false,
-}) => (
-  <div
-    className={clsx(
-      PAGE_CONTAINER_WIDE,
-      "mx-auto space-y-6",
-      isMobile ? "p-0" : "p-6"
-    )}
-    aria-busy="true"
-  >
+export const AnalyticsSkeleton: React.FC<AnalyticsSkeletonProps> = ({ isMobile = false }) => (
+  <div className={clsx(PAGE_CONTAINER_WIDE, "mx-auto space-y-6", isMobile ? "p-0" : "p-6")} aria-busy="true">
     {/* Range selector bar */}
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex items-center gap-2">
@@ -163,10 +141,7 @@ export const AnalyticsSkeleton: React.FC<AnalyticsSkeletonProps> = ({
     </div>
 
     {/* Trend Chart */}
-    <Card
-      elevation={Elevation.ONE}
-      className="dark:bg-gray-900 dark:border-gray-800 space-y-4"
-    >
+    <Card elevation={Elevation.ONE} className="dark:bg-gray-900 dark:border-gray-800 space-y-4">
       <Skeleton className="h-5 w-40" />
       <AnalyticsChartSkeleton />
     </Card>
@@ -193,10 +168,7 @@ export interface LogsTableSkeletonProps {
 /**
  * Partial skeleton for `LogsContent` table / list area (preserves header & filter controls).
  */
-export const LogsTableSkeleton: React.FC<LogsTableSkeletonProps> = ({
-  isMobile = false,
-  rows = 10,
-}) => {
+export const LogsTableSkeleton: React.FC<LogsTableSkeletonProps> = ({ isMobile = false, rows = 10 }) => {
   if (isMobile) {
     return (
       <div className="divide-y divide-gray-100 dark:divide-gray-800" aria-busy="true">
@@ -243,11 +215,7 @@ export const LogsLoadMoreSkeleton: React.FC = () => (
  */
 export const RulesTableSkeleton: React.FC = () => (
   <div className="space-y-3" aria-busy="true">
-    <SkeletonTable
-      columns={5}
-      rows={6}
-      columnWidths={["w-6", "w-48", "w-20", "w-32", "w-20"]}
-    />
+    <SkeletonTable columns={5} rows={6} columnWidths={["w-6", "w-48", "w-20", "w-32", "w-20"]} />
   </div>
 );
 
@@ -255,13 +223,7 @@ export const RulesTableSkeleton: React.FC = () => (
  * Page skeleton matching `SettingsView` header and 6-card grid.
  */
 export const SettingsSkeleton: React.FC = () => (
-  <div
-    className={clsx(
-      "p-0 sm:px-4 lg:px-8 mx-auto space-y-8 pb-20",
-      PAGE_CONTAINER_STANDARD
-    )}
-    aria-busy="true"
-  >
+  <div className={clsx("p-0 sm:px-4 lg:px-8 mx-auto space-y-8 pb-20", PAGE_CONTAINER_STANDARD)} aria-busy="true">
     <SkeletonPageHeader hasAction />
     <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-6">
       {Array.from({ length: 6 }).map((_, idx) => (
@@ -275,10 +237,7 @@ export const SettingsSkeleton: React.FC = () => (
  * Content-area skeleton used as `Suspense` fallback inside `ProfileRoutes`.
  */
 export const ProfileRouteSkeleton: React.FC = () => (
-  <div
-    className={clsx("mx-auto space-y-6 p-4 sm:p-6", PAGE_CONTAINER_STANDARD)}
-    aria-busy="true"
-  >
+  <div className={clsx("mx-auto space-y-6 p-4 sm:p-6", PAGE_CONTAINER_STANDARD)} aria-busy="true">
     <SkeletonPageHeader hasAction />
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       <SkeletonCard hasHeader lines={3} />

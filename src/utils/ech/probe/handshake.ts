@@ -32,7 +32,7 @@ export async function probeEchHandshakeOnce(
   innerHostname: string,
   echConfigBase64: string,
   timeoutMs: number,
-  forcePqc: boolean = isForcePqcEnabled()
+  forcePqc: boolean = isForcePqcEnabled(),
 ): Promise<SingleProbeOutcome | null> {
   if (forcePqc) {
     // Under FORCE_PQC=true, never initiate a raw classical/ECH-HPKE TLS probe over node:net
@@ -52,9 +52,12 @@ export async function probeEchHandshakeOnce(
       new Uint8Array([fullLabel.length]),
       fullLabel,
       new Uint8Array([ctx.length]),
-      ctx
+      ctx,
     );
-    const out = crypto.createHmac("sha256", secret).update(concatBytes(info, new Uint8Array([1]))).digest();
+    const out = crypto
+      .createHmac("sha256", secret)
+      .update(concatBytes(info, new Uint8Array([1])))
+      .digest();
     return new Uint8Array(out.subarray(0, len));
   };
   const labeledExtract = (salt: Uint8Array, suiteId: Uint8Array, label: string, ikm: Uint8Array): Uint8Array => {
@@ -62,9 +65,18 @@ export async function probeEchHandshakeOnce(
     const key = salt.length > 0 ? salt : new Uint8Array(32);
     return new Uint8Array(crypto.createHmac("sha256", key).update(labeledIkm).digest());
   };
-  const labeledExpand = (prk: Uint8Array, suiteId: Uint8Array, label: string, info: Uint8Array, len: number): Uint8Array => {
+  const labeledExpand = (
+    prk: Uint8Array,
+    suiteId: Uint8Array,
+    label: string,
+    info: Uint8Array,
+    len: number,
+  ): Uint8Array => {
     const labeledInfo = concatBytes(intToBytes(len, 2), asciiBytes("HPKE-v1"), suiteId, asciiBytes(label), info);
-    const out = crypto.createHmac("sha256", prk).update(concatBytes(labeledInfo, new Uint8Array([1]))).digest();
+    const out = crypto
+      .createHmac("sha256", prk)
+      .update(concatBytes(labeledInfo, new Uint8Array([1])))
+      .digest();
     return new Uint8Array(out.subarray(0, len));
   };
 
@@ -88,10 +100,29 @@ export async function probeEchHandshakeOnce(
   const sid = new Uint8Array(crypto.randomBytes(32));
   const tlsHdrSuffix = concatBytes(Buffer.from("00021301", "hex"), Buffer.from("0100", "hex"));
 
-  const innerExts = concatBytes(buildSniExtension(innerHostname), ...baseExts, buildTlsExtension(0xfe0d, new Uint8Array([0x01])));
-  const encodedInner = concatBytes(Buffer.from("0303", "hex"), innerRand, new Uint8Array([0x00]), tlsHdrSuffix, intToBytes(innerExts.length, 2), innerExts);
+  const innerExts = concatBytes(
+    buildSniExtension(innerHostname),
+    ...baseExts,
+    buildTlsExtension(0xfe0d, new Uint8Array([0x01])),
+  );
+  const encodedInner = concatBytes(
+    Buffer.from("0303", "hex"),
+    innerRand,
+    new Uint8Array([0x00]),
+    tlsHdrSuffix,
+    intToBytes(innerExts.length, 2),
+    innerExts,
+  );
 
-  const chInnerBody = concatBytes(Buffer.from("0303", "hex"), innerRand, new Uint8Array([sid.length]), sid, tlsHdrSuffix, intToBytes(innerExts.length, 2), innerExts);
+  const chInnerBody = concatBytes(
+    Buffer.from("0303", "hex"),
+    innerRand,
+    new Uint8Array([sid.length]),
+    sid,
+    tlsHdrSuffix,
+    intToBytes(innerExts.length, 2),
+    innerExts,
+  );
   const chInnerMsg = concatBytes(new Uint8Array([0x01]), intToBytes(chInnerBody.length, 3), chInnerBody);
 
   // HPKE SetupBaseS: DHKEM(X25519, HKDF-SHA256), KDF=HKDF-SHA256 (0x0001), AEAD=AES-128-GCM (0x0001)
@@ -99,17 +130,24 @@ export async function probeEchHandshakeOnce(
   const pkESpki = hpkeKp.publicKey.export({ format: "der", type: "spki" });
   const pkE = new Uint8Array(pkESpki.subarray(pkESpki.length - 32));
   const pkRSpki = concatBytes(Buffer.from("302a300506032b656e032100", "hex"), cfg.pk);
-  const dh = new Uint8Array(crypto.diffieHellman({
-    privateKey: hpkeKp.privateKey,
-    publicKey: crypto.createPublicKey({ key: Buffer.from(pkRSpki), format: "der", type: "spki" }),
-  }));
+  const dh = new Uint8Array(
+    crypto.diffieHellman({
+      privateKey: hpkeKp.privateKey,
+      publicKey: crypto.createPublicKey({ key: Buffer.from(pkRSpki), format: "der", type: "spki" }),
+    }),
+  );
 
   const kemSuite = concatBytes(asciiBytes("KEM"), intToBytes(0x0020, 2));
   const eaePrk = labeledExtract(new Uint8Array(0), kemSuite, "eae_prk", dh);
   const sharedSecret = labeledExpand(eaePrk, kemSuite, "shared_secret", concatBytes(pkE, cfg.pk), 32);
 
   const hpkeInfo = concatBytes(asciiBytes("tls ech\0"), cfg.echConfig);
-  const hpkeSuite = concatBytes(asciiBytes("HPKE"), intToBytes(0x0020, 2), intToBytes(0x0001, 2), intToBytes(0x0001, 2));
+  const hpkeSuite = concatBytes(
+    asciiBytes("HPKE"),
+    intToBytes(0x0020, 2),
+    intToBytes(0x0001, 2),
+    intToBytes(0x0001, 2),
+  );
   const pskIdHash = labeledExtract(new Uint8Array(0), hpkeSuite, "psk_id_hash", new Uint8Array(0));
   const infoHash = labeledExtract(new Uint8Array(0), hpkeSuite, "info_hash", hpkeInfo);
   const ksContext = concatBytes(new Uint8Array([0x00]), pskIdHash, infoHash);
@@ -118,8 +156,20 @@ export async function probeEchHandshakeOnce(
   const hpkeNonce = labeledExpand(secret, hpkeSuite, "base_nonce", ksContext, 12);
 
   const makeOuterBody = (echPayload: Uint8Array): Uint8Array => {
-    const outerExts = concatBytes(buildSniExtension(cfg.publicName), ...baseExts, buildTlsExtension(0xfe0d, echPayload));
-    return concatBytes(Buffer.from("0303", "hex"), outerRand, new Uint8Array([sid.length]), sid, tlsHdrSuffix, intToBytes(outerExts.length, 2), outerExts);
+    const outerExts = concatBytes(
+      buildSniExtension(cfg.publicName),
+      ...baseExts,
+      buildTlsExtension(0xfe0d, echPayload),
+    );
+    return concatBytes(
+      Buffer.from("0303", "hex"),
+      outerRand,
+      new Uint8Array([sid.length]),
+      sid,
+      tlsHdrSuffix,
+      intToBytes(outerExts.length, 2),
+      outerExts,
+    );
   };
 
   const ctLen = encodedInner.length + 16;
@@ -131,12 +181,16 @@ export async function probeEchHandshakeOnce(
     intToBytes(pkE.length, 2),
     pkE,
     intToBytes(ctLen, 2),
-    new Uint8Array(ctLen)
+    new Uint8Array(ctLen),
   );
   const aad = makeOuterBody(zeroPayload);
   const seal = crypto.createCipheriv("aes-128-gcm", hpkeKey, hpkeNonce);
   seal.setAAD(aad);
-  const ct = concatBytes(new Uint8Array(seal.update(encodedInner)), new Uint8Array(seal.final()), new Uint8Array(seal.getAuthTag()));
+  const ct = concatBytes(
+    new Uint8Array(seal.update(encodedInner)),
+    new Uint8Array(seal.final()),
+    new Uint8Array(seal.getAuthTag()),
+  );
 
   const realPayload = concatBytes(
     new Uint8Array([0x00]),
@@ -146,7 +200,7 @@ export async function probeEchHandshakeOnce(
     intToBytes(pkE.length, 2),
     pkE,
     intToBytes(ct.length, 2),
-    ct
+    ct,
   );
   const outerBody = makeOuterBody(realPayload);
   const chOuterMsg = concatBytes(new Uint8Array([0x01]), intToBytes(outerBody.length, 3), outerBody);
@@ -234,11 +288,15 @@ export async function probeEchHandshakeOnce(
           }
 
           const srvSpki = concatBytes(Buffer.from("302a300506032b656e032100", "hex"), srvPub);
-          const shared = new Uint8Array(crypto.diffieHellman({
-            privateKey: tlsKp.privateKey,
-            publicKey: crypto.createPublicKey({ key: Buffer.from(srvSpki), format: "der", type: "spki" }),
-          }));
-          const earlySecret = new Uint8Array(crypto.createHmac("sha256", new Uint8Array(32)).update(new Uint8Array(32)).digest());
+          const shared = new Uint8Array(
+            crypto.diffieHellman({
+              privateKey: tlsKp.privateKey,
+              publicKey: crypto.createPublicKey({ key: Buffer.from(srvSpki), format: "der", type: "spki" }),
+            }),
+          );
+          const earlySecret = new Uint8Array(
+            crypto.createHmac("sha256", new Uint8Array(32)).update(new Uint8Array(32)).digest(),
+          );
           const emptyHash = new Uint8Array(crypto.createHash("sha256").update("").digest());
           const derived = hkdfExpandLabel(earlySecret, "derived", emptyHash, 32);
           const hsSecret = new Uint8Array(crypto.createHmac("sha256", derived).update(shared).digest());
@@ -259,7 +317,10 @@ export async function probeEchHandshakeOnce(
               const dec = crypto.createDecipheriv("aes-128-gcm", hsKey, hsIv);
               dec.setAAD(aadRec);
               dec.setAuthTag(ctRec.subarray(ctRec.length - 16));
-              const pt = concatBytes(new Uint8Array(dec.update(ctRec.subarray(0, ctRec.length - 16))), new Uint8Array(dec.final()));
+              const pt = concatBytes(
+                new Uint8Array(dec.update(ctRec.subarray(0, ctRec.length - 16))),
+                new Uint8Array(dec.final()),
+              );
               retryConfigBase64 = extractRetryConfigsFromPlaintext(pt);
               break;
             }

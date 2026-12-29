@@ -1,15 +1,5 @@
 import React from "react";
-import {
-  Dialog,
-  Classes,
-  Callout,
-  Intent,
-  FormGroup,
-  Tooltip,
-  Position,
-  InputGroup,
-  Button
-} from "@blueprintjs/core";
+import { Dialog, Classes, Callout, Intent, FormGroup, Tooltip, Position, InputGroup, Button } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 import { validatePasskeyName } from "../../../../utils/auth";
 
@@ -55,7 +45,7 @@ export const AddPasskeyDialog: React.FC<AddPasskeyDialogProps> = ({
   registering,
   addError,
   setAddError,
-  onSubmit
+  onSubmit,
 }) => {
   const { t } = useTranslation();
 
@@ -76,16 +66,10 @@ export const AddPasskeyDialog: React.FC<AddPasskeyDialogProps> = ({
           <FormGroup
             label={t("account.passkey.nameLabel", "Passkey Name")}
             labelFor="passkey-name-input"
-            helperText={t(
-              "account.passkey.formatTip",
-              "Passkey name tip: 1-30 Unicode characters"
-            )}
+            helperText={t("account.passkey.formatTip", "Passkey name tip: 1-30 Unicode characters")}
           >
             <Tooltip
-              content={t(
-                "account.passkey.formatTip",
-                "Passkey name tip: 1-30 Unicode characters"
-              )}
+              content={t("account.passkey.formatTip", "Passkey name tip: 1-30 Unicode characters")}
               isOpen={nameFocused}
               position={Position.TOP}
               intent={Intent.PRIMARY}
@@ -95,10 +79,7 @@ export const AddPasskeyDialog: React.FC<AddPasskeyDialogProps> = ({
                 <InputGroup
                   id="passkey-name-input"
                   autoFocus
-                  placeholder={t(
-                    "account.passkey.namePlaceholder",
-                    "e.g. my_passkey"
-                  )}
+                  placeholder={t("account.passkey.namePlaceholder", "e.g. my_passkey")}
                   value={passkeyName}
                   onChange={(e) => {
                     setPasskeyName(e.target.value);
@@ -114,17 +95,13 @@ export const AddPasskeyDialog: React.FC<AddPasskeyDialogProps> = ({
           <p className="text-xs text-gray-500 dark:text-gray-400">
             {t(
               "account.passkey.promptNotice",
-              "After clicking continue, your browser will prompt you to authenticate via Key, face scan, PIN, or hardware key."
+              "After clicking continue, your browser will prompt you to authenticate via Key, face scan, PIN, or hardware key.",
             )}
           </p>
         </div>
         <div className={Classes.DIALOG_FOOTER}>
           <div className={Classes.DIALOG_FOOTER_ACTIONS}>
-            <Button
-              text={t("common.cancel", "Cancel")}
-              onClick={onClose}
-              disabled={registering}
-            />
+            <Button text={t("common.cancel", "Cancel")} onClick={onClose} disabled={registering} />
             <Button
               intent={Intent.PRIMARY}
               type="submit"

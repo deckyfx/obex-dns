@@ -4,11 +4,7 @@
  */
 
 import { useState, useEffect } from "react";
-import {
-  getProfileAccessPoints,
-  getProfileDetails,
-  type AccessPoint
-} from "../../../services";
+import { getProfileAccessPoints, getProfileDetails, type AccessPoint } from "../../../services";
 
 export interface UseProfileMetadataReturn {
   accessPoints: AccessPoint[];
@@ -45,11 +41,7 @@ export function useProfileMetadata(profileId: string): UseProfileMetadataReturn 
         if (!active) return;
         try {
           const settings = JSON.parse(res.settings || "{}");
-          setLogRetentionDays(
-            settings.log_retention_days !== undefined
-              ? Number(settings.log_retention_days)
-              : 30
-          );
+          setLogRetentionDays(settings.log_retention_days !== undefined ? Number(settings.log_retention_days) : 30);
         } catch (e) {
           console.error("[useProfileMetadata] Failed to parse settings:", e);
         }

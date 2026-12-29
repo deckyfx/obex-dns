@@ -1,8 +1,5 @@
 import React from "react";
-import {
-  Icon, 
-  type IconName,
-} from "@blueprintjs/core";
+import { Icon, type IconName } from "@blueprintjs/core";
 import { useTranslation } from "react-i18next";
 
 export const getDeviceIcon = (userAgent: string | null): IconName => {
@@ -29,7 +26,7 @@ export interface UserAgentDisplayProps {
 
 export const UserAgentDisplay: React.FC<UserAgentDisplayProps> = ({ userAgent }) => {
   const { t } = useTranslation();
-  
+
   if (!userAgent) {
     return <span className="text-gray-500">—</span>;
   }

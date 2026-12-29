@@ -13,12 +13,7 @@ import {
   cleanOldCaches,
   purgeIconsCache,
 } from "./sw-icon-cache.ts";
-import {
-  isLogDetailRequest,
-  handleLogDetailFetch,
-  cleanExpiredLogCache,
-  purgeLogsCache,
-} from "./sw-log-cache.ts";
+import { isLogDetailRequest, handleLogDetailFetch, cleanExpiredLogCache, purgeLogsCache } from "./sw-log-cache.ts";
 // TypeScript declaration for Service Worker global scope
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<{ url: string; revision: string | null }>;
@@ -32,14 +27,7 @@ self.addEventListener("install", () => {
   self.skipWaiting();
 });
 self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    Promise.all([
-      self.clients.claim(),
-      cleanExpiredCache(),
-      cleanOldCaches(),
-      cleanExpiredLogCache()
-    ])
-  );
+  event.waitUntil(Promise.all([self.clients.claim(), cleanExpiredCache(), cleanOldCaches(), cleanExpiredLogCache()]));
 });
 
 // Router for fetch requests

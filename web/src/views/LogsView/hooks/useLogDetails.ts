@@ -11,11 +11,7 @@ import { e2ee } from "../../../services/e2ee";
  * @param profileId - The profile ID to query logs for.
  * @returns Object containing detailedLog state and loading status.
  */
-export function useLogDetails(
-  isDrawerOpen: boolean,
-  selectedLog: LogEntry | null,
-  profileId: string
-) {
+export function useLogDetails(isDrawerOpen: boolean, selectedLog: LogEntry | null, profileId: string) {
   const [detailedLog, setDetailedLog] = useState<LogEntry | null>(null);
   const [loading, setLoading] = useState(false);
 

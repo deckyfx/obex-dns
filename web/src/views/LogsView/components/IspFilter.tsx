@@ -1,13 +1,5 @@
 import React, { useState, useMemo, useRef } from "react";
-import {
-  PopoverNext,
-  Button,
-  Menu,
-  MenuItem,
-  MenuDivider,
-  Intent,
-  InputGroup,
-} from "@blueprintjs/core";
+import { PopoverNext, Button, Menu, MenuItem, MenuDivider, Intent, InputGroup } from "@blueprintjs/core";
 import { Network } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { getProfileAnalytics } from "../../../services";
@@ -65,12 +57,24 @@ export const IspFilter: React.FC<IspFilterProps> = ({
         params.set("end", String(until));
       } else {
         switch (range) {
-          case "10m": since = nowTs - 600; break;
-          case "1h": since = nowTs - 3600; break;
-          case "24h": since = nowTs - 86400; break;
-          case "7d": since = nowTs - 604800; break;
-          case "30d": since = nowTs - 2592000; break;
-          default: since = nowTs - 3600; break;
+          case "10m":
+            since = nowTs - 600;
+            break;
+          case "1h":
+            since = nowTs - 3600;
+            break;
+          case "24h":
+            since = nowTs - 86400;
+            break;
+          case "7d":
+            since = nowTs - 604800;
+            break;
+          case "30d":
+            since = nowTs - 2592000;
+            break;
+          default:
+            since = nowTs - 3600;
+            break;
         }
         params.set("range", range);
       }
@@ -155,9 +159,7 @@ export const IspFilter: React.FC<IspFilterProps> = ({
           small
           autoFocus
           rightElement={
-            search ? (
-              <Button icon="cross" variant="minimal" small onClick={() => setSearch("")} />
-            ) : undefined
+            search ? <Button icon="cross" variant="minimal" small onClick={() => setSearch("")} /> : undefined
           }
         />
       </div>
@@ -193,9 +195,7 @@ export const IspFilter: React.FC<IspFilterProps> = ({
                       <span className="truncate" title={isp.name}>
                         {isp.name}
                       </span>
-                      <span className="text-xs text-gray-400 shrink-0 font-mono">
-                        {isp.count.toLocaleString()}
-                      </span>
+                      <span className="text-xs text-gray-400 shrink-0 font-mono">{isp.count.toLocaleString()}</span>
                     </span>
                   }
                   onClick={() => {
@@ -214,12 +214,7 @@ export const IspFilter: React.FC<IspFilterProps> = ({
   const selectedIspName = ispFilter || t("logs.allIsp");
 
   return (
-    <PopoverNext
-      content={ispMenu}
-      placement="bottom-start"
-      isOpen={isOpen}
-      onInteraction={handleInteraction}
-    >
+    <PopoverNext content={ispMenu} placement="bottom-start" isOpen={isOpen} onInteraction={handleInteraction}>
       <Button
         icon={<Network size={14} />}
         rightIcon="caret-down"

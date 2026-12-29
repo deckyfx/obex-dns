@@ -4,16 +4,16 @@
  * Handles DNS over TCP on the configured DNS port (default 53), including retries after UDP TC=1 truncation.
  */
 
-import net from 'node:net';
-import { Buffer } from 'node:buffer';
-import { Env } from '../types';
-import { formatPortError } from './format';
+import net from "node:net";
+import { Buffer } from "node:buffer";
+import { Env } from "../types";
+import { formatPortError } from "./format";
 import {
   attachLengthPrefixedDnsReader,
   createIpRateLimiter,
   executeClassicDnsQuery,
-  sendLengthPrefixedDnsAnswer
-} from './dnsCommon';
+  sendLengthPrefixedDnsAnswer,
+} from "./dnsCommon";
 
 const MAX_ACTIVE_TCP_SOCKETS = 2048;
 const MAX_TCP_SOCKETS_PER_IP = 64;
@@ -39,7 +39,7 @@ export class TcpDnsServer {
       const { port, host } = this.options;
       try {
         this.server = net.createServer((socket: net.Socket) => {
-          const remoteIp = socket.remoteAddress?.replace(/^::ffff:/, '') || '127.0.0.1';
+          const remoteIp = socket.remoteAddress?.replace(/^::ffff:/, "") || "127.0.0.1";
           const ipCount = this.activeSocketsPerIp.get(remoteIp) || 0;
           if (this.activeSockets.size >= MAX_ACTIVE_TCP_SOCKETS || ipCount >= MAX_TCP_SOCKETS_PER_IP) {
             socket.destroy();
@@ -47,7 +47,7 @@ export class TcpDnsServer {
           }
           this.activeSockets.add(socket);
           this.activeSocketsPerIp.set(remoteIp, ipCount + 1);
-          socket.once('close', () => {
+          socket.once("close", () => {
             this.activeSockets.delete(socket);
             const cur = this.activeSocketsPerIp.get(remoteIp) || 0;
             if (cur <= 1) {
@@ -62,24 +62,26 @@ export class TcpDnsServer {
         const startupErrorHandler = (err: unknown) => {
           this.server = null;
 
-          console.error(formatPortError({
-            serviceName: 'TCP DNS',
-            protocol: 'TCP',
-            port,
-            err,
-            alternateOption: '--dns-port <port> (e.g. --dns-port 5353)',
-            disableOption: '--disable-tcp'
-          }));
+          console.error(
+            formatPortError({
+              serviceName: "TCP DNS",
+              protocol: "TCP",
+              port,
+              err,
+              alternateOption: "--dns-port <port> (e.g. --dns-port 5353)",
+              disableOption: "--disable-tcp",
+            }),
+          );
 
           reject(err);
         };
 
-        this.server.once('error', startupErrorHandler);
+        this.server.once("error", startupErrorHandler);
 
         this.server.listen(port, host, () => {
-          this.server?.removeListener('error', startupErrorHandler);
-          this.server?.on('error', (err: Error) => {
-            console.error('[TCP DNS] Server runtime error:', err);
+          this.server?.removeListener("error", startupErrorHandler);
+          this.server?.on("error", (err: Error) => {
+            console.error("[TCP DNS] Server runtime error:", err);
           });
           this.isRunning = true;
           console.log(`[TCP DNS] Classic DNS listening on tcp://${host}:${port}`);
@@ -96,14 +98,14 @@ export class TcpDnsServer {
     socket.setNoDelay(true);
     socket.setKeepAlive(true, 60000);
 
-    const remoteIp = socket.remoteAddress?.replace(/^::ffff:/, '') || '127.0.0.1';
+    const remoteIp = socket.remoteAddress?.replace(/^::ffff:/, "") || "127.0.0.1";
 
     socket.setTimeout(30000, () => {
       socket.destroy();
     });
 
-    socket.on('error', (err: Error) => {
-      if ((err as { code?: string }).code !== 'ECONNRESET') {
+    socket.on("error", (err: Error) => {
+      if ((err as { code?: string }).code !== "ECONNRESET") {
         console.warn(`[TCP DNS] Socket error from ${remoteIp}:`, err.message);
       }
     });
@@ -122,10 +124,10 @@ export class TcpDnsServer {
         remoteIp,
         defaultProfileKey: this.options.defaultProfileKey,
         env: this.options.env,
-        protocolTag: 'TCP',
+        protocolTag: "TCP",
         onAnswer: (answer) => {
           sendLengthPrefixedDnsAnswer(socket, answer);
-        }
+        },
       });
     });
   }
@@ -139,12 +141,14 @@ export class TcpDnsServer {
           settled = true;
           clearTimeout(timer);
           this.isRunning = false;
-          console.log('[TCP DNS] Service stopped.');
+          console.log("[TCP DNS] Service stopped.");
           resolve();
         };
         const timer = setTimeout(() => {
           for (const sock of this.activeSockets) {
-            try { sock.destroy(); } catch {}
+            try {
+              sock.destroy();
+            } catch {}
           }
           finish();
         }, 1500);

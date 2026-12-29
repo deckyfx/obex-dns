@@ -34,13 +34,14 @@ export function ipv4ToNumeric(ip: string): number | null {
   if (parts.length !== 4) return null;
 
   let hasError = false;
-  const val = parts.reduce((ipInt, octet) => {
-    const num = Number(octet);
-    if (octet === "" || isNaN(num) || num < 0 || num > 255 || String(num) !== octet) {
-      hasError = true;
-    }
-    return (ipInt << 8) + num;
-  }, 0) >>> 0;
+  const val =
+    parts.reduce((ipInt, octet) => {
+      const num = Number(octet);
+      if (octet === "" || isNaN(num) || num < 0 || num > 255 || String(num) !== octet) {
+        hasError = true;
+      }
+      return (ipInt << 8) + num;
+    }, 0) >>> 0;
 
   return hasError ? null : val;
 }
@@ -155,7 +156,7 @@ export function parseCidr(cidr: string): ParsedCidr | null {
     if (prefixLen > 128) return null;
     const ipVal = ipv6ToBigInt(ipPart);
     if (ipVal === null) return null;
-    const mask = prefixLen === 0 ? 0n : ((~0n << BigInt(128 - prefixLen)) & ((1n << 128n) - 1n));
+    const mask = prefixLen === 0 ? 0n : (~0n << BigInt(128 - prefixLen)) & ((1n << 128n) - 1n);
     const net = ipVal & mask;
     return { version: 6, net, mask };
   } else {
@@ -182,7 +183,7 @@ export function ipInCidr(ip: string, cidr: string): boolean {
   if (parsed.version === 4) {
     const ipVal = ipv4ToNumeric(ip);
     if (ipVal === null) return false;
-    return ((ipVal & parsed.mask) >>> 0) === parsed.net;
+    return (ipVal & parsed.mask) >>> 0 === parsed.net;
   } else {
     const ipVal = ipv6ToBigInt(ip);
     if (ipVal === null) return false;
@@ -231,7 +232,7 @@ export function createCidrMatcher(cidrs: readonly string[]): (ip: string) => boo
     } else {
       const ipVal = ipv4ToNumeric(ip);
       if (ipVal === null) return false;
-      return v4Ranges.some((r) => ((ipVal & r.mask) >>> 0) === r.net);
+      return v4Ranges.some((r) => (ipVal & r.mask) >>> 0 === r.net);
     }
   };
 }

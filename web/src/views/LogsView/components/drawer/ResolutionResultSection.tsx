@@ -19,8 +19,7 @@ export const ResolutionResultSection: React.FC<ResolutionResultSectionProps> = (
 
   const isRewritten =
     isType65Or64 &&
-    (selectedLog.reason === "ECH Rewritten" ||
-      (selectedLog.reason?.toLowerCase().includes("rewritten") ?? false));
+    (selectedLog.reason === "ECH Rewritten" || (selectedLog.reason?.toLowerCase().includes("rewritten") ?? false));
 
   return (
     <Section
@@ -41,7 +40,10 @@ export const ResolutionResultSection: React.FC<ResolutionResultSectionProps> = (
         <div className="bg-gray-50 dark:bg-gray-800 p-3 font-mono text-xs break-all leading-relaxed rounded-lg">
           {(() => {
             if (!selectedLog.answer) return t("logs.noResult");
-            const lines = selectedLog.answer.split("\n").map((l) => l.trim()).filter(Boolean);
+            const lines = selectedLog.answer
+              .split("\n")
+              .map((l) => l.trim())
+              .filter(Boolean);
             if (lines.length === 0) return t("logs.noResult");
 
             return (
@@ -50,10 +52,7 @@ export const ResolutionResultSection: React.FC<ResolutionResultSectionProps> = (
                   const httpsMatch = line.match(/^(\d+)\s+([^\s]+)(?:\s+(.*))?$/);
                   if (
                     httpsMatch &&
-                    (isType65Or64 ||
-                      line.includes("alpn=") ||
-                      line.includes("ech=") ||
-                      line.includes("ipv4hint="))
+                    (isType65Or64 || line.includes("alpn=") || line.includes("ech=") || line.includes("ipv4hint="))
                   ) {
                     const priority = httpsMatch[1];
                     const target = httpsMatch[2];
@@ -69,9 +68,7 @@ export const ResolutionResultSection: React.FC<ResolutionResultSectionProps> = (
                           <Tag minimal intent={Intent.PRIMARY}>
                             Priority {priority}
                           </Tag>
-                          <span className="font-semibold text-gray-700 dark:text-gray-300">
-                            Target: {target}
-                          </span>
+                          <span className="font-semibold text-gray-700 dark:text-gray-300">Target: {target}</span>
                         </div>
                         {params.length > 0 && (
                           <div className="flex flex-wrap gap-1.5 pt-1 border-t border-gray-100 dark:border-gray-800 text-xs">
@@ -119,14 +116,14 @@ export const ResolutionResultSection: React.FC<ResolutionResultSectionProps> = (
                   }
 
                   // Standard comma-separated or raw records
-                  const items = line.split(",").map((s) => s.trim()).filter(Boolean);
+                  const items = line
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean);
                   return (
                     <div key={idx} className="space-y-1">
                       {items.map((sub, sIdx) => (
-                        <div
-                          key={sIdx}
-                          className="text-xs font-mono text-gray-800 dark:text-gray-200 select-all"
-                        >
+                        <div key={sIdx} className="text-xs font-mono text-gray-800 dark:text-gray-200 select-all">
                           {sub}
                         </div>
                       ))}

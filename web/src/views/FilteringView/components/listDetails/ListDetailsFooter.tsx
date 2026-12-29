@@ -45,7 +45,7 @@ export const ListDetailsFooter: React.FC<ListDetailsFooterProps> = ({
               <p className="text-xs font-semibold leading-relaxed m-0 text-gray-800 dark:text-gray-200">
                 {t(
                   "filtering.deleteConfirm",
-                  "Are you sure you want to delete this list? This action cannot be undone."
+                  "Are you sure you want to delete this list? This action cannot be undone.",
                 )}
               </p>
               <div className="flex justify-end gap-2">

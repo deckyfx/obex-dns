@@ -48,12 +48,7 @@ interface SignupWizardProps {
  * @param props - Component props containing authConfig, turnstileReady, and callbacks.
  * @returns React elements representing the registration steps and forms.
  */
-export const SignupWizard: React.FC<SignupWizardProps> = ({
-  authConfig,
-  turnstileReady,
-  onSuccess,
-  onToggleMode
-}) => {
+export const SignupWizard: React.FC<SignupWizardProps> = ({ authConfig, turnstileReady, onSuccess, onToggleMode }) => {
   const { t } = useTranslation();
 
   const {
@@ -95,29 +90,28 @@ export const SignupWizard: React.FC<SignupWizardProps> = ({
     handleSignupTotpConfirm,
     handleCopySignupRecoveryKeys,
     handleSignupSubmit,
-    handleSkipPasswordSignup
+    handleSkipPasswordSignup,
   } = useSignupWizard({ authConfig, turnstileReady, onSuccess });
 
   const isMaxUsersReached = Boolean(authConfig?.max_users_reached);
-  const isRegistrationDisabled = authConfig && authConfig.has_users !== false && authConfig.registration_enabled === false;
+  const isRegistrationDisabled =
+    authConfig && authConfig.has_users !== false && authConfig.registration_enabled === false;
 
   if (isRegistrationDisabled || isMaxUsersReached) {
     return (
       <div className="space-y-6 text-center">
         <div className="flex flex-col items-center">
-          <img
-            src={LogoIcon}
-            alt="DNS Worker Logo"
-            className="w-20 h-20 object-contain"
-          />
-          <H3 className="font-bold tracking-tight text-2xl mt-4">
-            {t("auth.signup")}
-          </H3>
+          <img src={LogoIcon} alt="DNS Worker Logo" className="w-20 h-20 object-contain" />
+          <H3 className="font-bold tracking-tight text-2xl mt-4">{t("auth.signup")}</H3>
         </div>
         <Callout
           intent={isMaxUsersReached ? Intent.DANGER : Intent.WARNING}
           icon={isMaxUsersReached ? "error" : "lock"}
-          title={isMaxUsersReached ? t("auth.maxUsersReachedTitle", "账号配额已满") : t("auth.registrationDisabledTitle", "注册已停用")}
+          title={
+            isMaxUsersReached
+              ? t("auth.maxUsersReachedTitle", "账号配额已满")
+              : t("auth.registrationDisabledTitle", "注册已停用")
+          }
         >
           {isMaxUsersReached
             ? t("auth.maxUsersReachedDesc", "当前系统注册账号数已达到上限，暂不接受新账号注册。请联系系统管理员。")
@@ -151,39 +145,31 @@ export const SignupWizard: React.FC<SignupWizardProps> = ({
             <ArrowLeft size={24} />
           </button>
         )}
-        <img
-          src={LogoIcon}
-          alt="DNS Worker Logo"
-          className="w-20 h-20 object-contain"
-        />
+        <img src={LogoIcon} alt="DNS Worker Logo" className="w-20 h-20 object-contain" />
         <H3 className="font-bold tracking-tight text-2xl mt-4">
           {signupStep === "username" || signupStep === "password"
             ? authConfig?.has_users === false
               ? t("auth.registerAdminTitle", "注册管理员账号")
               : t("auth.signup")
             : signupStep === "totp"
-            ? t("auth.mfaSetupTitle", "配置多因素认证 (MFA)")
-            : t("account.totp.recoveryKeysTitle", "Save Your Recovery Key")}
+              ? t("auth.mfaSetupTitle", "配置多因素认证 (MFA)")
+              : t("account.totp.recoveryKeysTitle", "Save Your Recovery Key")}
         </H3>
         <p className="text-gray-500 mt-2 text-center text-sm leading-relaxed">
           {signupStep === "username" || signupStep === "password"
             ? signupStep === "password"
               ? username
               : authConfig?.has_users === false
-              ? t("auth.registerAdminDesc", "系统尚无账号，首位注册账号将自动成为系统管理员。")
-              : t("auth.protectInternet")
+                ? t("auth.registerAdminDesc", "系统尚无账号，首位注册账号将自动成为系统管理员。")
+                : t("auth.protectInternet")
             : signupStep === "totp"
-            ? t("auth.mfaSetupDesc", "任选一种认证方式即可完成配置，保障账号安全。")
-            : t("account.totp.recoveryKeysWarning", "Store your recovery key safely. It can only be used once.")}
+              ? t("auth.mfaSetupDesc", "任选一种认证方式即可完成配置，保障账号安全。")
+              : t("account.totp.recoveryKeysWarning", "Store your recovery key safely. It can only be used once.")}
         </p>
       </div>
 
       {error && (
-        <Callout
-          intent={Intent.DANGER}
-          className="mb-6 rounded-xl"
-          title={t("auth.error")}
-        >
+        <Callout intent={Intent.DANGER} className="mb-6 rounded-xl" title={t("auth.error")}>
           {error}
         </Callout>
       )}

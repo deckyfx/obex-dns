@@ -10,7 +10,7 @@ import { ListUserModel } from "./user";
 export class ListSystemModel {
   constructor(
     private readonly db: D1Database,
-    private readonly userModel: ListUserModel
+    private readonly userModel: ListUserModel,
   ) {}
 
   /**
@@ -53,7 +53,7 @@ export class ListSystemModel {
       await this.db
         .prepare(
           `INSERT INTO user_lists (user_id, url, is_system, enabled, created_at)
-           VALUES (?, ?, 1, 1, ?)`
+           VALUES (?, ?, 1, 1, ?)`,
         )
         .bind(user.id, canonicalUrl, now)
         .run();
@@ -103,7 +103,7 @@ export class ListSystemModel {
         LEFT JOIN users u ON ul.user_id = u.id
         LEFT JOIN profiles p ON p.owner_id = ul.user_id
         GROUP BY sl.url
-        ORDER BY sl.url ASC`
+        ORDER BY sl.url ASC`,
       )
       .all<{
         url: string;
@@ -137,25 +137,18 @@ export class ListSystemModel {
         FROM user_lists ul
         JOIN users u ON ul.user_id = u.id
         LEFT JOIN profiles p ON p.owner_id = ul.user_id
-        WHERE ul.url = ? AND ul.is_system = 1`
+        WHERE ul.url = ? AND ul.is_system = 1`,
       )
       .bind(canonicalUrl)
       .all<{ profile_id: string | null; username: string }>();
 
     const affectedProfileIds = Array.from(
-      new Set(
-        (results || [])
-          .map((r) => r.profile_id)
-          .filter((id): id is string => Boolean(id))
-      )
+      new Set((results || []).map((r) => r.profile_id).filter((id): id is string => Boolean(id))),
     );
     const affectedUsernames = Array.from(new Set((results || []).map((r) => r.username)));
 
     // 2. Remove from authoritative system_lists registry and delete per-user system records (strictly where is_system = 1)
-    await this.db
-      .prepare("DELETE FROM system_lists WHERE url = ?")
-      .bind(canonicalUrl)
-      .run();
+    await this.db.prepare("DELETE FROM system_lists WHERE url = ?").bind(canonicalUrl).run();
 
     const deleteResult = await this.db
       .prepare("DELETE FROM user_lists WHERE url = ? AND is_system = 1")

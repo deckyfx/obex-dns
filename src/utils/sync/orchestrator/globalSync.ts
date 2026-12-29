@@ -17,10 +17,7 @@ import { syncGlobalList } from "../singleListSync";
  * 若上游列表内容发生实质变动，自动触发所有订阅该列表的 Profile 进行合并晋升。
  * 若上游命中 304 Not Modified，0 重新编译与 0 Profile 级合并消耗。
  */
-export async function syncNextGlobalList(
-  env: Env,
-  ctx: ExecutionContext
-): Promise<boolean> {
+export async function syncNextGlobalList(env: Env, ctx: ExecutionContext): Promise<boolean> {
   const listModel = new ListModel(env.DB);
   const listBloomModel = new ListBloomModel(env.DB);
   const profileBloomModel = new ProfileBloomModel(env.DB);
@@ -40,17 +37,21 @@ export async function syncNextGlobalList(
 
   try {
     const { notModified, syncError, partial } = await syncGlobalList(targetUrl, env, listModel, listBloomModel, now, {
-      allowPartial: true
+      allowPartial: true,
     });
 
     if (partial) {
-      console.log(`[Sync System] List ${targetUrl} paused after segment checkpoint; active filters unchanged until completion.`);
+      console.log(
+        `[Sync System] List ${targetUrl} paused after segment checkpoint; active filters unchanged until completion.`,
+      );
       return true;
     }
 
     if (!notModified && !syncError) {
       const affectedProfiles = await listModel.getProfilesSubscribingToUrl(targetUrl);
-      console.log(`[Sync System] List updated: recompiling filters for ${affectedProfiles.length} affected profile(s).`);
+      console.log(
+        `[Sync System] List updated: recompiling filters for ${affectedProfiles.length} affected profile(s).`,
+      );
 
       const maxDomains = Number(env.MAX_SYNC_DOMAINS) || 5000000;
       const falsePositiveRate = Number(env.BLOOM_FALSE_POSITIVE_RATE) || 0.0001;
@@ -70,7 +71,7 @@ export async function syncNextGlobalList(
             now,
             maxDomains,
             falsePositiveRate,
-            env
+            env,
           );
         } catch (combErr) {
           console.error(`[Sync System] Failed to recombine profile ${profileId}:`, combErr);

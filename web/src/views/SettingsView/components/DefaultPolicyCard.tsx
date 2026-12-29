@@ -2,7 +2,7 @@ import React from "react";
 import { Card, Elevation, H5, FormGroup, HTMLSelect, Divider, InputGroup } from "@blueprintjs/core";
 import { Shield } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type {  ProfileSettings  } from "../types";
+import type { ProfileSettings } from "../types";
 
 export interface DefaultPolicyCardProps {
   settings: ProfileSettings;

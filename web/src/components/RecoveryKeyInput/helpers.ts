@@ -1,8 +1,4 @@
-import {
-  MNEMONIC_WORD_COUNT,
-  LEGACY_RECOVERY_GROUP_COUNT,
-  LEGACY_RECOVERY_GROUP_LENGTH,
-} from "../../utils/auth";
+import { MNEMONIC_WORD_COUNT, LEGACY_RECOVERY_GROUP_COUNT, LEGACY_RECOVERY_GROUP_LENGTH } from "../../utils/auth";
 
 export function parseWordSlots(val: string): string[] {
   const normalized = val.replace(/\r?\n/g, " ").toLowerCase();

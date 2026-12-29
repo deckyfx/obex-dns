@@ -61,7 +61,7 @@ export const CustomRangePopover: React.FC<CustomRangePopoverProps> = ({
 
   const initialDraft = (): DateTimeRangeValue =>
     value.start && value.end
-      ? normalizeRange(value.start, value.end, maxStr) ?? buildDefaultRange(maxStr, defaultDurationSeconds)
+      ? (normalizeRange(value.start, value.end, maxStr) ?? buildDefaultRange(maxStr, defaultDurationSeconds))
       : buildDefaultRange(maxStr, defaultDurationSeconds);
 
   const [startDraft, setStartDraft] = useState<string>("");
@@ -79,23 +79,19 @@ export const CustomRangePopover: React.FC<CustomRangePopoverProps> = ({
   const maxDateObj = useMemo(() => parseDateTimeLocal(maxStr) ?? new Date(), [maxStr]);
 
   const weekdays = useMemo(() => getWeekdayLabels(i18n.language), [i18n.language]);
-  const monthGrid = useMemo(
-    () => getMonthGrid(viewMonth.year, viewMonth.month),
-    [viewMonth.year, viewMonth.month]
-  );
+  const monthGrid = useMemo(() => getMonthGrid(viewMonth.year, viewMonth.month), [viewMonth.year, viewMonth.month]);
   const monthLabel = useMemo(
     () =>
       new Intl.DateTimeFormat(i18n.language, {
         year: "numeric",
         month: "short",
       }).format(new Date(viewMonth.year, viewMonth.month, 1)),
-    [i18n.language, viewMonth.year, viewMonth.month]
+    [i18n.language, viewMonth.year, viewMonth.month],
   );
 
   const isNextMonthDisabled =
     viewMonth.year > maxDateObj.getFullYear() ||
-    (viewMonth.year === maxDateObj.getFullYear() &&
-      viewMonth.month >= maxDateObj.getMonth());
+    (viewMonth.year === maxDateObj.getFullYear() && viewMonth.month >= maxDateObj.getMonth());
 
   const syncDrafts = (nextStart: string, nextEnd: string): void => {
     setStartDraft(nextStart);
@@ -133,14 +129,9 @@ export const CustomRangePopover: React.FC<CustomRangePopoverProps> = ({
     }
 
     const firstDate = extractDatePart(startDraft);
-    const [orderedStartDate, orderedEndDate] =
-      dateStr >= firstDate ? [firstDate, dateStr] : [dateStr, firstDate];
+    const [orderedStartDate, orderedEndDate] = dateStr >= firstDate ? [firstDate, dateStr] : [dateStr, firstDate];
 
-    const normalized = normalizeRange(
-      `${orderedStartDate}T${startTime}`,
-      `${orderedEndDate}T${endTime}`,
-      maxStr
-    );
+    const normalized = normalizeRange(`${orderedStartDate}T${startTime}`, `${orderedEndDate}T${endTime}`, maxStr);
     if (normalized) {
       syncDrafts(normalized.start, normalized.end);
     }
@@ -182,18 +173,14 @@ export const CustomRangePopover: React.FC<CustomRangePopoverProps> = ({
 
   const handlePrevMonth = (): void => {
     setViewMonth((prev) =>
-      prev.month === 0
-        ? { year: prev.year - 1, month: 11 }
-        : { year: prev.year, month: prev.month - 1 }
+      prev.month === 0 ? { year: prev.year - 1, month: 11 } : { year: prev.year, month: prev.month - 1 },
     );
   };
 
   const handleNextMonth = (): void => {
     if (isNextMonthDisabled) return;
     setViewMonth((prev) =>
-      prev.month === 11
-        ? { year: prev.year + 1, month: 0 }
-        : { year: prev.year, month: prev.month + 1 }
+      prev.month === 11 ? { year: prev.year + 1, month: 0 } : { year: prev.year, month: prev.month + 1 },
     );
   };
 
@@ -215,16 +202,11 @@ export const CustomRangePopover: React.FC<CustomRangePopoverProps> = ({
 
   // Visual highlight bounds include live hover preview while choosing the end date
   const anchorStartDate = extractDatePart(startDraft);
-  const anchorEndDate =
-    selectingPhase === "end" && hoverDate ? hoverDate : extractDatePart(endDraft);
+  const anchorEndDate = selectingPhase === "end" && hoverDate ? hoverDate : extractDatePart(endDraft);
   const [visualStart, visualEnd] =
-    anchorStartDate <= anchorEndDate
-      ? [anchorStartDate, anchorEndDate]
-      : [anchorEndDate, anchorStartDate];
+    anchorStartDate <= anchorEndDate ? [anchorStartDate, anchorEndDate] : [anchorEndDate, anchorStartDate];
 
-  const canApply =
-    !textInvalid &&
-    Boolean(normalizeRange(startDraft, endDraft, maxStr));
+  const canApply = !textInvalid && Boolean(normalizeRange(startDraft, endDraft, maxStr));
 
   return (
     <PopoverNext
@@ -241,7 +223,7 @@ export const CustomRangePopover: React.FC<CustomRangePopoverProps> = ({
               "bg-white dark:bg-gray-900",
               textInvalid
                 ? "border-red-500 ring-1 ring-red-500/30"
-                : "border-gray-300 dark:border-gray-700 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/30"
+                : "border-gray-300 dark:border-gray-700 focus-within:border-blue-500 focus-within:ring-1 focus-within:ring-blue-500/30",
             )}
           >
             <Calendar size={14} className="shrink-0 opacity-60" />
@@ -269,9 +251,7 @@ export const CustomRangePopover: React.FC<CustomRangePopoverProps> = ({
               >
                 <ChevronLeft size={14} />
               </button>
-              <span className="text-xs font-semibold text-gray-800 dark:text-gray-100">
-                {monthLabel}
-              </span>
+              <span className="text-xs font-semibold text-gray-800 dark:text-gray-100">{monthLabel}</span>
               <button
                 type="button"
                 onClick={handleNextMonth}
@@ -280,7 +260,7 @@ export const CustomRangePopover: React.FC<CustomRangePopoverProps> = ({
                   "p-1 rounded transition-colors",
                   isNextMonthDisabled
                     ? "opacity-25 cursor-not-allowed"
-                    : "hover:bg-gray-200 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300"
+                    : "hover:bg-gray-200 dark:hover:bg-gray-800 text-gray-600 dark:text-gray-300",
                 )}
                 aria-label="Next month"
               >
@@ -302,8 +282,7 @@ export const CustomRangePopover: React.FC<CustomRangePopoverProps> = ({
                 const isStart = cell.dateStr === visualStart;
                 const isEnd = cell.dateStr === visualEnd;
                 const isSingle = isStart && isEnd;
-                const isInRange =
-                  !isSingle && cell.dateStr > visualStart && cell.dateStr < visualEnd;
+                const isInRange = !isSingle && cell.dateStr > visualStart && cell.dateStr < visualEnd;
 
                 return (
                   <button
@@ -318,16 +297,18 @@ export const CustomRangePopover: React.FC<CustomRangePopoverProps> = ({
                     }}
                     className={clsx(
                       "h-7 text-xs font-mono transition-colors relative",
-                      isFuture
-                        ? "opacity-25 cursor-not-allowed"
-                        : "cursor-pointer",
+                      isFuture ? "opacity-25 cursor-not-allowed" : "cursor-pointer",
                       !cell.inCurrentMonth && !isStart && !isEnd && "opacity-40",
                       isInRange && "bg-blue-500/15 dark:bg-blue-500/25 text-blue-700 dark:text-blue-200",
                       (isStart || isEnd) && "bg-blue-600 text-white font-semibold",
                       isSingle && "rounded-md",
                       isStart && !isSingle && "rounded-l-md",
                       isEnd && !isSingle && "rounded-r-md",
-                      !isStart && !isEnd && !isInRange && !isFuture && "rounded-md hover:bg-gray-200/80 dark:hover:bg-gray-800"
+                      !isStart &&
+                        !isEnd &&
+                        !isInRange &&
+                        !isFuture &&
+                        "rounded-md hover:bg-gray-200/80 dark:hover:bg-gray-800",
                     )}
                   >
                     {cell.day}
@@ -368,13 +349,7 @@ export const CustomRangePopover: React.FC<CustomRangePopoverProps> = ({
                 }}
               />
             )}
-            <Button
-              type="submit"
-              fill
-              intent={Intent.PRIMARY}
-              disabled={!canApply}
-              text={t("analytics.apply")}
-            />
+            <Button type="submit" fill intent={Intent.PRIMARY} disabled={!canApply} text={t("analytics.apply")} />
           </div>
         </form>
       }

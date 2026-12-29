@@ -30,7 +30,7 @@ function buildDemoLogStatements(
   offsetsSec: number[],
   demoDomain: string,
   nowSec: number,
-  seedOffset: number = 0
+  seedOffset: number = 0,
 ): D1PreparedStatement[] {
   const apByName = new Map(accessPoints.map((ap) => [ap.name, ap.id]));
   const fallbackApId = accessPoints[0]?.id;
@@ -90,7 +90,7 @@ export async function ensureDemoLogs(
   env: Env,
   logModel: LogModel,
   primaryProfileId: string,
-  accessPoints: { id: string; name: string }[]
+  accessPoints: { id: string; name: string }[],
 ): Promise<void> {
   const hasAnyLog = await env.DB.prepare("SELECT 1 FROM logs WHERE profile_id = ? LIMIT 1")
     .bind(primaryProfileId)
@@ -129,11 +129,7 @@ export async function ensureDemoLogs(
  * @param userId - Authenticated user ID.
  * @param profileId - Profile ID being queried on `/logs`.
  */
-export async function ensureDemoLogsForWindow(
-  env: Env,
-  userId: string,
-  profileId: string
-): Promise<void> {
+export async function ensureDemoLogsForWindow(env: Env, userId: string, profileId: string): Promise<void> {
   if (!isDemoMode(env) || !env.DB || !userId || !profileId) return;
 
   const nowSec = Math.floor(Date.now() / 1000);
@@ -150,7 +146,7 @@ export async function ensureDemoLogsForWindow(
     try {
       const since1h = nowSec - 3600;
       const statsRow = await env.DB.prepare(
-        "SELECT COUNT(1) AS cnt, MAX(timestamp) AS latest_ts FROM logs WHERE profile_id = ? AND timestamp >= ?"
+        "SELECT COUNT(1) AS cnt, MAX(timestamp) AS latest_ts FROM logs WHERE profile_id = ? AND timestamp >= ?",
       )
         .bind(profileId, since1h)
         .first<{ cnt: number; latest_ts: number | null }>();
@@ -217,7 +213,7 @@ export async function ensureDemoLogsForWindow(
         offsetsSec,
         demoDomain,
         nowSec,
-        seedOffset
+        seedOffset,
       );
       for (let i = 0; i < statements.length; i += 50) {
         await env.DB.batch(statements.slice(i, i + 50));

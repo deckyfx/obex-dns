@@ -40,7 +40,7 @@ export interface ConfigCacheEntry {
 export class SizeCappedMap<K, V> extends Map<K, V> {
   constructor(
     private maxEntries: number,
-    private readonly onEvict?: (value: V) => void
+    private readonly onEvict?: (value: V) => void,
   ) {
     super();
   }
@@ -133,9 +133,7 @@ let listBloomInvalidatePublisher: ListBloomInvalidatePublisher | null = null;
 /**
  * Registers an IPC publisher to broadcast global per-list Bloom evictions across cluster workers.
  */
-export function registerListBloomInvalidatePublisher(
-  publisher: ListBloomInvalidatePublisher | null
-): void {
+export function registerListBloomInvalidatePublisher(publisher: ListBloomInvalidatePublisher | null): void {
   listBloomInvalidatePublisher = publisher;
 }
 
@@ -150,7 +148,7 @@ export function registerListBloomInvalidatePublisher(
 export async function invalidateListBloomCache(
   url: string,
   propagate: boolean = true,
-  clearL2: boolean = true
+  clearL2: boolean = true,
 ): Promise<void> {
   const canonicalUrl = url.trim().replace(/\/+$/, "");
   if (!canonicalUrl) return;
@@ -164,7 +162,7 @@ export async function invalidateListBloomCache(
       if (typeof caches !== "undefined" && caches && (caches as { default?: Cache }).default) {
         await cacheUtils.delete(
           (caches as { default: Cache }).default,
-          `${LIST_BLOOM_CACHE_KEY_PREFIX}:${canonicalUrl}`
+          `${LIST_BLOOM_CACHE_KEY_PREFIX}:${canonicalUrl}`,
         );
       }
     } catch {}
@@ -184,9 +182,8 @@ export const DEFAULT_DNS_CACHE_SIZE = 20000;
 export const MAX_DNS_CACHE_TTL_SEC = 300;
 
 // DNS 缓存默认容量 20k；淘汰或失效时立即清零响应报文缓冲区，键名采用摘要避免明文域名驻留 Map Key
-export const dnsCache = new SizeCappedMap<string, DnsCacheEntry>(
-  DEFAULT_DNS_CACHE_SIZE,
-  (entry) => zeroizeBuffer(entry.answer)
+export const dnsCache = new SizeCappedMap<string, DnsCacheEntry>(DEFAULT_DNS_CACHE_SIZE, (entry) =>
+  zeroizeBuffer(entry.answer),
 );
 
 let lastDnsSweepAt = 0;
@@ -221,9 +218,8 @@ let cachedNodeCrypto: NodeCryptoBuiltin | null | undefined;
 function getNodeCryptoSync(): NodeCryptoBuiltin | null {
   if (cachedNodeCrypto !== undefined) return cachedNodeCrypto;
   try {
-    const proc = typeof process !== "undefined"
-      ? (process as unknown as { getBuiltinModule?: (name: string) => unknown })
-      : null;
+    const proc =
+      typeof process !== "undefined" ? (process as unknown as { getBuiltinModule?: (name: string) => unknown }) : null;
     const mod = proc?.getBuiltinModule?.("node:crypto") as NodeCryptoBuiltin | undefined;
     cachedNodeCrypto = mod && typeof mod.createHash === "function" ? mod : null;
   } catch {
@@ -269,13 +265,13 @@ export function computeDnsCacheKeySync(
   profileId: string,
   domain: string,
   recordType: string,
-  variantKey: string = ""
+  variantKey: string = "",
 ): string | null {
   const nodeCrypto = getNodeCryptoSync();
   if (!nodeCrypto) return null;
 
   const raw = CACHE_KEY_TEXT_ENCODER.encode(
-    `${getCacheKeyIsolateSalt()}\0${profileId}\0${domain.toLowerCase()}\0${recordType}\0${variantKey}`
+    `${getCacheKeyIsolateSalt()}\0${profileId}\0${domain.toLowerCase()}\0${recordType}\0${variantKey}`,
   );
   try {
     return nodeCrypto.createHash("sha256").update(raw).digest("hex");
@@ -292,13 +288,13 @@ export async function computeDnsCacheKey(
   profileId: string,
   domain: string,
   recordType: string,
-  variantKey: string = ""
+  variantKey: string = "",
 ): Promise<string> {
   const syncDigest = computeDnsCacheKeySync(profileId, domain, recordType, variantKey);
   if (syncDigest !== null) return syncDigest;
 
   const raw = CACHE_KEY_TEXT_ENCODER.encode(
-    `${getCacheKeyIsolateSalt()}\0${profileId}\0${domain.toLowerCase()}\0${recordType}\0${variantKey}`
+    `${getCacheKeyIsolateSalt()}\0${profileId}\0${domain.toLowerCase()}\0${recordType}\0${variantKey}`,
   );
   try {
     const digest = await crypto.subtle.digest("SHA-256", raw);
@@ -378,9 +374,7 @@ export function syncDnsCacheSize(env?: Env): void {
     bloomMemoryMap.setMaxEntries(targetBloomMax);
   }
 
-  const targetListBloomMax = isServerfull
-    ? Math.max(64, targetBloomMax * 2)
-    : Math.max(16, targetBloomMax);
+  const targetListBloomMax = isServerfull ? Math.max(64, targetBloomMax * 2) : Math.max(16, targetBloomMax);
   if (listBloomMemoryMap.getMaxEntries() !== targetListBloomMax) {
     listBloomMemoryMap.setMaxEntries(targetListBloomMax);
   }
@@ -400,9 +394,7 @@ let profileKeyInvalidatePublisher: ProfileKeyInvalidatePublisher | null = null;
 /**
  * Registers an IPC publisher to broadcast profile key cache invalidations across cluster workers.
  */
-export function registerProfileKeyInvalidatePublisher(
-  publisher: ProfileKeyInvalidatePublisher | null
-): void {
+export function registerProfileKeyInvalidatePublisher(publisher: ProfileKeyInvalidatePublisher | null): void {
   profileKeyInvalidatePublisher = publisher;
 }
 
@@ -464,7 +456,7 @@ export const pipelineCache = {
   async clear(
     profileId: string,
     clearBloomOrEnv: boolean | Env = true,
-    envOrClearBloom?: Env | boolean
+    envOrClearBloom?: Env | boolean,
   ): Promise<void> {
     let clearBloom = true;
     let targetEnv: Env | undefined;
@@ -487,7 +479,7 @@ export const pipelineCache = {
     if (profileCacheInvalidatePublisher) {
       profileCacheInvalidatePublisher(profileId, clearBloom);
     }
-    
+
     // 清理 L2 (本地数据中心 Cache API)
     try {
       if (typeof caches !== "undefined" && caches && (caches as any).default) {
@@ -496,7 +488,7 @@ export const pipelineCache = {
           cacheUtils.delete(cache, `${PROFILE_CACHE_KEY_PREFIX}:${profileId}`),
           cacheUtils.delete(cache, `profile_v8:${profileId}`),
           cacheUtils.delete(cache, `profile_v7:${profileId}`),
-          cacheUtils.delete(cache, `profile_v6:${profileId}`)
+          cacheUtils.delete(cache, `profile_v6:${profileId}`),
         ];
         if (clearBloom) {
           tasks.push(cacheUtils.delete(cache, `bloom-bin:${profileId}`));
@@ -518,7 +510,7 @@ export const pipelineCache = {
       }
       await purgeTags(targetEnv, tags);
     }
-  }
+  },
 };
 
 type ProfileCacheInvalidatePublisher = (profileId: string, clearBloom: boolean) => void;
@@ -537,7 +529,7 @@ export function registerProfileCacheInvalidatePublisher(publisher: ProfileCacheI
 export async function clearLocalProfileCache(
   profileId: string,
   clearBloom: boolean = true,
-  clearL2: boolean = true
+  clearL2: boolean = true,
 ): Promise<void> {
   configCache.delete(profileId);
   adguardMemoryMap.delete(profileId);
@@ -562,7 +554,7 @@ export async function clearLocalProfileCache(
           cacheUtils.delete(cache, `${PROFILE_CACHE_KEY_PREFIX}:${profileId}`),
           cacheUtils.delete(cache, `profile_v8:${profileId}`),
           cacheUtils.delete(cache, `profile_v7:${profileId}`),
-          cacheUtils.delete(cache, `profile_v6:${profileId}`)
+          cacheUtils.delete(cache, `profile_v6:${profileId}`),
         ];
         if (clearBloom) {
           tasks.push(cacheUtils.delete(cache, `bloom-bin:${profileId}`));

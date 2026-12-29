@@ -8,10 +8,7 @@ import { D1Database, D1PreparedStatement } from "@cloudflare/workers-types";
 import { SystemSettingsModel } from "../systemSettings";
 import { ResolutionLog } from "../../types";
 import { buildMicroBatchRollupStatements } from "./aggregation/microBatch";
-import {
-  buildDomainRollupInsertStatement,
-  buildProfileHourlyRollupStatements
-} from "./aggregation/sqlRollups";
+import { buildDomainRollupInsertStatement, buildProfileHourlyRollupStatements } from "./aggregation/sqlRollups";
 
 export class LogAggregationModel {
   private tablesEnsured = false;
@@ -23,7 +20,7 @@ export class LogAggregationModel {
    */
   async ensureRollupTables(): Promise<void> {
     if (this.tablesEnsured) return;
-    if (typeof this.db.exec !== 'function') return;
+    if (typeof this.db.exec !== "function") return;
     try {
       await this.db.exec(`
         CREATE TABLE IF NOT EXISTS hourly_rollups (
@@ -60,9 +57,9 @@ export class LogAggregationModel {
       redactedProfiles?: Set<string>;
       encryptRollup?: (
         profileId: string,
-        payload: { metricType: string; key: string; subKey: string }
+        payload: { metricType: string; key: string; subKey: string },
       ) => Promise<string | null>;
-    }
+    },
   ): Promise<D1PreparedStatement[]> {
     return buildMicroBatchRollupStatements(this.db, logs, options);
   }
@@ -70,11 +67,12 @@ export class LogAggregationModel {
   /**
    * Retrieves the latest completed hour timestamp aggregated in hourly_rollups for a profile and metric.
    */
-  async getLatestRollupHour(profileId: string, metricType = 'action'): Promise<number | null> {
+  async getLatestRollupHour(profileId: string, metricType = "action"): Promise<number | null> {
     try {
-      const row = await this.db.prepare(
-        "SELECT MAX(hour_timestamp) as max_hour FROM hourly_rollups WHERE profile_id = ? AND metric_type = ?"
-      ).bind(profileId, metricType).first<{ max_hour: number | null }>();
+      const row = await this.db
+        .prepare("SELECT MAX(hour_timestamp) as max_hour FROM hourly_rollups WHERE profile_id = ? AND metric_type = ?")
+        .bind(profileId, metricType)
+        .first<{ max_hour: number | null }>();
       return row?.max_hour ?? null;
     } catch {
       await this.ensureRollupTables();
@@ -83,19 +81,19 @@ export class LogAggregationModel {
   }
 
   async getLatestClientRollupHour(profileId: string): Promise<number | null> {
-    return this.getLatestRollupHour(profileId, 'client');
+    return this.getLatestRollupHour(profileId, "client");
   }
 
   async getLatestDestinationRollupHour(profileId: string): Promise<number | null> {
-    return this.getLatestRollupHour(profileId, 'dest');
+    return this.getLatestRollupHour(profileId, "dest");
   }
 
   async getLatestISPRollupHour(profileId: string): Promise<number | null> {
-    return this.getLatestRollupHour(profileId, 'isp');
+    return this.getLatestRollupHour(profileId, "isp");
   }
 
   async getLatestDomainRollupHour(profileId: string): Promise<number | null> {
-    return this.getLatestRollupHour(profileId, 'domain');
+    return this.getLatestRollupHour(profileId, "domain");
   }
 
   /**
@@ -116,9 +114,12 @@ export class LogAggregationModel {
         if (latestHour !== null) {
           since = latestHour + 3600;
         } else {
-          const oldest = await this.db.prepare(
-            "SELECT MIN(timestamp) AS ts FROM logs WHERE profile_id = ? AND (encrypt_version IS NULL OR encrypt_version = 0)"
-          ).bind(profile.id).first<{ ts: number | null }>();
+          const oldest = await this.db
+            .prepare(
+              "SELECT MIN(timestamp) AS ts FROM logs WHERE profile_id = ? AND (encrypt_version IS NULL OR encrypt_version = 0)",
+            )
+            .bind(profile.id)
+            .first<{ ts: number | null }>();
           if (oldest?.ts === null || oldest?.ts === undefined) continue;
           since = Math.floor(oldest.ts / 3600) * 3600;
         }
@@ -130,7 +131,7 @@ export class LogAggregationModel {
           since,
           effectiveUntil,
           minDomainCount,
-          false
+          false,
         ).run();
         insertedRows += result.meta.changes || 0;
       }
@@ -144,11 +145,7 @@ export class LogAggregationModel {
   /**
    * Aggregates completed hours of raw logs into the unified hourly_rollups table.
    */
-  async aggregateHourlyRollups(
-    sinceSec?: number,
-    untilSec?: number,
-    minDomainCount = 1
-  ): Promise<number> {
+  async aggregateHourlyRollups(sinceSec?: number, untilSec?: number, minDomainCount = 1): Promise<number> {
     await this.ensureRollupTables();
     const currentHourStart = Math.floor(Date.now() / 1000 / 3600) * 3600;
     const effectiveUntil = untilSec !== undefined ? Math.min(untilSec, currentHourStart) : currentHourStart;
@@ -193,10 +190,10 @@ export class LogAggregationModel {
         const hasPlaintextLogs = Boolean(
           await this.db
             .prepare(
-              "SELECT 1 FROM logs WHERE profile_id = ? AND timestamp >= ? AND timestamp < ? AND (encrypt_version IS NULL OR encrypt_version = 0) LIMIT 1"
+              "SELECT 1 FROM logs WHERE profile_id = ? AND timestamp >= ? AND timestamp < ? AND (encrypt_version IS NULL OR encrypt_version = 0) LIMIT 1",
             )
             .bind(profile.id, effectiveSince, effectiveUntil)
-            .first()
+            .first(),
         );
 
         const statements = buildProfileHourlyRollupStatements(
@@ -205,7 +202,7 @@ export class LogAggregationModel {
           effectiveSince,
           effectiveUntil,
           hasPlaintextLogs,
-          minDomainCount
+          minDomainCount,
         );
         const results = await this.db.batch(statements);
         for (const res of results) {

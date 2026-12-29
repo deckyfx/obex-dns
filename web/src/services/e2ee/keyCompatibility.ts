@@ -47,8 +47,7 @@ export function extractLegacyCarryover(currentKey?: UnlockedPrivateKey | null): 
   }
   if ("seedBase64" in currentKey) {
     return {
-      legacyV2SeedBase64:
-        currentKey.alg === "ML-KEM-1024" ? currentKey.legacyV2SeedBase64 : currentKey.seedBase64,
+      legacyV2SeedBase64: currentKey.alg === "ML-KEM-1024" ? currentKey.legacyV2SeedBase64 : currentKey.seedBase64,
       legacyKey: currentKey.legacyKey,
     };
   }
@@ -65,7 +64,7 @@ export function extractLegacyCarryover(currentKey?: UnlockedPrivateKey | null): 
  */
 export function isKeyDescriptorCompatibleWithServer(
   summary: UnlockedKeySummary,
-  serverPublicKeyJson?: string | null
+  serverPublicKeyJson?: string | null,
 ): boolean {
   if (!summary.keyAlg) return false;
   if (!serverPublicKeyJson) return true;

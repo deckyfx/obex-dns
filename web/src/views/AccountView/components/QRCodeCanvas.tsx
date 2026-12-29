@@ -21,7 +21,7 @@ export const QRCodeCanvas: React.FC<{ uri: string }> = ({ uri }) => {
               console.error(err);
               setError(true);
             }
-          }
+          },
         );
       })
       .catch(() => setError(true));

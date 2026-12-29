@@ -3,15 +3,15 @@
  * @description Non-overlapping 60-second background cron scheduler and periodic SQLite maintenance for Serverfull mode.
  */
 
-import worker from '../../app';
-import { LogModel } from '../../models/log';
-import type { Env, ExecutionContext } from '../../types';
+import worker from "../../app";
+import { LogModel } from "../../models/log";
+import type { Env, ExecutionContext } from "../../types";
 
 const LOW_DISK_FREE_RATIO_THRESHOLD = 0.1;
 
 export interface SqliteMaintenanceHandle {
   rawDb: { close(): void };
-  checkpoint?(mode?: 'PASSIVE' | 'FULL' | 'RESTART' | 'TRUNCATE'): void;
+  checkpoint?(mode?: "PASSIVE" | "FULL" | "RESTART" | "TRUNCATE"): void;
   optimize?(): void;
   vacuumIfNeeded?(minFreeBytes?: number, minFreeRatio?: number): boolean;
   getDiskSpace?(): { totalBytes: number; freeBytes: number; freeRatio: number } | null;
@@ -21,10 +21,7 @@ export interface SqliteMaintenanceHandle {
  * Checks filesystem free ratio on local SQLite storage and evicts the oldest logs
  * (count matching the previous 24 hours of ingested logs) whenever free space drops below 10%.
  */
-async function enforceLowDiskSoftCap(
-  env: Env,
-  localSqliteDb: SqliteMaintenanceHandle | null
-): Promise<void> {
+async function enforceLowDiskSoftCap(env: Env, localSqliteDb: SqliteMaintenanceHandle | null): Promise<void> {
   if (!localSqliteDb?.getDiskSpace || !env.DB) {
     return;
   }
@@ -34,12 +31,12 @@ async function enforceLowDiskSoftCap(
   }
   const freePct = (space.freeRatio * 100).toFixed(1);
   console.warn(
-    `[Low Disk Guard] Free disk space is ${freePct}% (< 10%). Evicting oldest logs matching last 24h ingestion volume.`
+    `[Low Disk Guard] Free disk space is ${freePct}% (< 10%). Evicting oldest logs matching last 24h ingestion volume.`,
   );
   const logModel = new LogModel(env.DB);
   const res = await logModel.evictOldestForLowDisk();
   console.warn(
-    `[Low Disk Guard] Eviction summary: rowsLast24h=${res.rowsLast24h}, deletedLogs=${res.deletedLogs}, deletedOrphanKeys=${res.deletedOrphanKeys}, deletedOrphanRollups=${res.deletedOrphanRollups}`
+    `[Low Disk Guard] Eviction summary: rowsLast24h=${res.rowsLast24h}, deletedLogs=${res.deletedLogs}, deletedOrphanKeys=${res.deletedOrphanKeys}, deletedOrphanRollups=${res.deletedOrphanRollups}`,
   );
   if (res.deletedLogs > 0 && localSqliteDb.vacuumIfNeeded) {
     localSqliteDb.vacuumIfNeeded();
@@ -50,16 +47,13 @@ async function enforceLowDiskSoftCap(
  * Starts the 60-second background cron scheduler with a re-entrancy lock so long-running
  * list syncs or SQLite maintenance tasks never overlap across ticks and spike CPU.
  */
-export function startServerfullCronLoop(
-  env: Env,
-  localSqliteDb: SqliteMaintenanceHandle | null
-): NodeJS.Timeout {
+export function startServerfullCronLoop(env: Env, localSqliteDb: SqliteMaintenanceHandle | null): NodeJS.Timeout {
   let cronCounter = 0;
   let isCronRunning = false;
 
   return setInterval(async () => {
     if (isCronRunning) {
-      console.warn('[Cron Scheduler] Previous scheduled run is still in progress; skipping overlapping tick.');
+      console.warn("[Cron Scheduler] Previous scheduled run is still in progress; skipping overlapping tick.");
       return;
     }
     isCronRunning = true;
@@ -67,7 +61,7 @@ export function startServerfullCronLoop(
       cronCounter++;
       // Periodic non-blocking WAL checkpoint and snapshot retention pruning every 10 minutes
       if (localSqliteDb?.checkpoint && cronCounter % 10 === 0) {
-        localSqliteDb.checkpoint('PASSIVE');
+        localSqliteDb.checkpoint("PASSIVE");
         env.SERVERFULL_SNAPSHOT_BRIDGE?.getOverview().catch(() => {});
       }
       // Periodic PRAGMA optimize every 6 hours
@@ -76,14 +70,14 @@ export function startServerfullCronLoop(
       }
 
       const scheduledEvent = {
-        cron: '* * * * *',
+        cron: "* * * * *",
         scheduledTime: Date.now(),
-        type: 'scheduled' as const,
+        type: "scheduled" as const,
         noRetry() {},
       };
       const ctx: ExecutionContext = {
         waitUntil(promise: Promise<unknown>) {
-          promise.catch((err) => console.error('[Cron Task Error]:', err));
+          promise.catch((err) => console.error("[Cron Task Error]:", err));
         },
         passThroughOnException() {},
       } as unknown as ExecutionContext;
@@ -100,7 +94,7 @@ export function startServerfullCronLoop(
         localSqliteDb.vacuumIfNeeded();
       }
     } catch (err) {
-      console.error('[Cron Scheduler Error]:', err);
+      console.error("[Cron Scheduler Error]:", err);
     } finally {
       isCronRunning = false;
     }

@@ -6,10 +6,7 @@
  * fallback to an SVG placeholder on 404 errors or network failures.
  */
 
-import {
-  DUCKDUCKGO_ICON_PREFIX,
-  getDomainIconUrl,
-} from "../utils/domainIcon";
+import { DUCKDUCKGO_ICON_PREFIX, getDomainIconUrl } from "../utils/domainIcon";
 
 export { DUCKDUCKGO_ICON_PREFIX };
 export const CACHE_NAME = "dns-worker-icons-v2";
@@ -40,8 +37,8 @@ export function getPlaceholderResponse(): Response {
   return new Response(PLACEHOLDER_SVG, {
     headers: {
       "Content-Type": "image/svg+xml",
-      "Cache-Control": "public, max-age=86400"
-    }
+      "Cache-Control": "public, max-age=86400",
+    },
   });
 }
 

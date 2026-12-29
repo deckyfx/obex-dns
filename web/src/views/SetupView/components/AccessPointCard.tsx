@@ -1,5 +1,15 @@
 import React from "react";
-import { Section, SectionCard, Button, AnchorButton, PopoverNext, Menu, MenuItem, Intent, Tag } from "@blueprintjs/core";
+import {
+  Section,
+  SectionCard,
+  Button,
+  AnchorButton,
+  PopoverNext,
+  Menu,
+  MenuItem,
+  Intent,
+  Tag,
+} from "@blueprintjs/core";
 import { MonitorSmartphone, ChevronDown, Check, Settings2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
@@ -47,9 +57,7 @@ export const AccessPointCard: React.FC<AccessPointCardProps> = ({
       <StepStampWatermark step={1} />
       <SectionCard>
         <div className="flex flex-col gap-2 w-full sm:w-auto">
-          <span className="text-xs opacity-65 font-medium">
-            {t("setup.selectAccessPointToConfigure")}
-          </span>
+          <span className="text-xs opacity-65 font-medium">{t("setup.selectAccessPointToConfigure")}</span>
           <div className="flex flex-wrap items-center gap-2">
             {accessPoints.length > 0 && selectedAp ? (
               <PopoverNext
@@ -94,9 +102,7 @@ export const AccessPointCard: React.FC<AccessPointCardProps> = ({
                   icon={<DeviceTypeEmblem deviceType={selectedAp.device_type} size={14} className="opacity-85" />}
                   endIcon={<ChevronDown size={14} />}
                 >
-                  <span className="truncate max-w-44 md:max-w-xs inline-block align-middle">
-                    {selectedAp.name}
-                  </span>
+                  <span className="truncate max-w-44 md:max-w-xs inline-block align-middle">{selectedAp.name}</span>
                 </Button>
               </PopoverNext>
             ) : (

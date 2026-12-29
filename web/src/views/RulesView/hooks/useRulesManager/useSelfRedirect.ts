@@ -21,28 +21,20 @@ interface UseSelfRedirectResult {
  * Tracks Cloudflare domain status, substitute domain config, and self-redirect
  * prompt state for the current host inside RulesView.
  */
-export function useSelfRedirect({
-  rules,
-  setNewRule,
-}: UseSelfRedirectParams): UseSelfRedirectResult {
+export function useSelfRedirect({ rules, setNewRule }: UseSelfRedirectParams): UseSelfRedirectResult {
   const [substituteDomain, setSubstituteDomain] = useState<string>("www.wto.org");
   const [isCloudflareDomain, setIsCloudflareDomain] = useState<boolean>(false);
   const [isPromptOpen, setIsPromptOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      getClientInfo(),
-      resolveDomainWithCloudflareCheck(window.location.hostname),
-    ])
+    Promise.all([getClientInfo(), resolveDomainWithCloudflareCheck(window.location.hostname)])
       .then(([info, resolved]) => {
         if (!active) return;
         if (info.substituteDomain) {
           setSubstituteDomain(info.substituteDomain);
         }
-        setIsCloudflareDomain(
-          info.isDemoMode ? Boolean(info.isCloudflareDomain) : Boolean(resolved.isCloudflare)
-        );
+        setIsCloudflareDomain(info.isDemoMode ? Boolean(info.isCloudflareDomain) : Boolean(resolved.isCloudflare));
       })
       .catch((e) => console.warn("Failed to fetch clientInfo/CF status for substituteDomain:", e));
     return () => {
@@ -77,7 +69,7 @@ export function useSelfRedirect({
         document.getElementById("rule-pattern")?.focus();
       }, 100);
     },
-    [setNewRule, substituteDomain]
+    [setNewRule, substituteDomain],
   );
 
   return {

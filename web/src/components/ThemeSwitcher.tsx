@@ -31,10 +31,7 @@ const THEME_OPTIONS: ReadonlyArray<{
  * @param props - Component props containing active theme state and setter.
  * @returns React element representing the theme toggle button group.
  */
-export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
-  theme,
-  setTheme,
-}): React.ReactElement => {
+export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({ theme, setTheme }): React.ReactElement => {
   const { t } = useTranslation();
 
   return (

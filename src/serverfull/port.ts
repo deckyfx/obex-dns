@@ -4,8 +4,8 @@
  * Identifies the process name, PID, and service occupying a given TCP/UDP port when EADDRINUSE occurs.
  */
 
-import fs from 'node:fs';
-import { execSync } from 'node:child_process';
+import fs from "node:fs";
+import { execSync } from "node:child_process";
 
 /**
  * Details of a process or service occupying a network port.
@@ -23,13 +23,13 @@ export interface PortOccupant {
  * @param protocol - Transport protocol ('TCP' | 'UDP').
  * @returns PortOccupant details or null if no occupant is found.
  */
-export function getWindowsPortOccupant(port: number, protocol: 'TCP' | 'UDP'): PortOccupant | null {
+export function getWindowsPortOccupant(port: number, protocol: "TCP" | "UDP"): PortOccupant | null {
   try {
     const protoFlag = protocol.toLowerCase();
     const stdout = execSync(`netstat -ano -p ${protoFlag}`, {
-      encoding: 'utf-8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      timeout: 3000
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 3000,
     });
 
     let foundPid: number | null = null;
@@ -49,7 +49,7 @@ export function getWindowsPortOccupant(port: number, protocol: 'TCP' | 'UDP'): P
       const isPortMatch = localAddr.endsWith(`:${port}`) || localAddr.endsWith(`]:${port}`);
       if (isPortMatch) {
         // For TCP, ensure the connection is in LISTENING state
-        if (protocol === 'TCP' && parts[3] !== 'LISTENING') {
+        if (protocol === "TCP" && parts[3] !== "LISTENING") {
           continue;
         }
 
@@ -69,16 +69,16 @@ export function getWindowsPortOccupant(port: number, protocol: 'TCP' | 'UDP'): P
 
     try {
       const taskOut = execSync(`tasklist /SVC /FI "PID eq ${foundPid}" /FO CSV /NH`, {
-        encoding: 'utf-8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-        timeout: 2500
+        encoding: "utf-8",
+        stdio: ["ignore", "pipe", "ignore"],
+        timeout: 2500,
       });
 
       // Output format: "svchost.exe","3512","SharedAccess"
       const match = taskOut.trim().match(/"([^"]+)"\s*,\s*"(\d+)"\s*(?:,\s*"([^"]+)")?/);
       if (match) {
         processName = match[1];
-        if (match[3] && match[3] !== 'N/A') {
+        if (match[3] && match[3] !== "N/A") {
           serviceName = match[3];
         }
       }
@@ -89,7 +89,7 @@ export function getWindowsPortOccupant(port: number, protocol: 'TCP' | 'UDP'): P
     return {
       pid: foundPid,
       processName,
-      serviceName
+      serviceName,
     };
   } catch {
     return null;
@@ -103,14 +103,14 @@ export function getWindowsPortOccupant(port: number, protocol: 'TCP' | 'UDP'): P
  * @param protocol - Transport protocol ('TCP' | 'UDP').
  * @returns PortOccupant details or null if no occupant is found.
  */
-export function getLinuxPortOccupant(port: number, protocol: 'TCP' | 'UDP'): PortOccupant | null {
+export function getLinuxPortOccupant(port: number, protocol: "TCP" | "UDP"): PortOccupant | null {
   // Strategy 1: Modern ss (iproute2) tool
   try {
-    const protoFlag = protocol === 'TCP' ? '-lptn' : '-lpun';
+    const protoFlag = protocol === "TCP" ? "-lptn" : "-lpun";
     const stdout = execSync(`ss ${protoFlag} "sport = :${port}"`, {
-      encoding: 'utf-8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      timeout: 3000
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 3000,
     });
 
     for (const rawLine of stdout.split(/\r?\n/)) {
@@ -120,16 +120,16 @@ export function getLinuxPortOccupant(port: number, protocol: 'TCP' | 'UDP'): Por
       if (match) {
         return {
           processName: match[1],
-          pid: parseInt(match[2], 10)
+          pid: parseInt(match[2], 10),
         };
       }
     }
 
     // Special case: on Ubuntu/Debian, systemd-resolved binds local stub resolver on 127.0.0.53:53
-    if (port === 53 && stdout.includes('127.0.0.53')) {
+    if (port === 53 && stdout.includes("127.0.0.53")) {
       return {
-        processName: 'systemd-resolved',
-        serviceName: 'DNSStubListener (127.0.0.53)'
+        processName: "systemd-resolved",
+        serviceName: "DNSStubListener (127.0.0.53)",
       };
     }
   } catch {
@@ -138,11 +138,11 @@ export function getLinuxPortOccupant(port: number, protocol: 'TCP' | 'UDP'): Por
 
   // Strategy 2: lsof command
   try {
-    const lsofArg = protocol === 'TCP' ? `-iTCP:${port} -sTCP:LISTEN` : `-iUDP:${port}`;
+    const lsofArg = protocol === "TCP" ? `-iTCP:${port} -sTCP:LISTEN` : `-iUDP:${port}`;
     const stdout = execSync(`lsof -nP ${lsofArg}`, {
-      encoding: 'utf-8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      timeout: 3000
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 3000,
     });
 
     const lines = stdout.trim().split(/\r?\n/);
@@ -155,7 +155,7 @@ export function getLinuxPortOccupant(port: number, protocol: 'TCP' | 'UDP'): Por
         const pid = parseInt(parts[1], 10);
         return {
           processName,
-          pid: !isNaN(pid) ? pid : undefined
+          pid: !isNaN(pid) ? pid : undefined,
         };
       }
     }
@@ -167,9 +167,9 @@ export function getLinuxPortOccupant(port: number, protocol: 'TCP' | 'UDP'): Por
   try {
     const protoLower = protocol.toLowerCase();
     const stdout = execSync(`fuser ${port}/${protoLower}`, {
-      encoding: 'utf-8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      timeout: 2000
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 2000,
     });
 
     const match = stdout.trim().match(/(\d+)/);
@@ -178,14 +178,14 @@ export function getLinuxPortOccupant(port: number, protocol: 'TCP' | 'UDP'): Por
       let processName = `PID ${pid}`;
       try {
         if (fs.existsSync(`/proc/${pid}/comm`)) {
-          processName = fs.readFileSync(`/proc/${pid}/comm`, 'utf-8').trim();
+          processName = fs.readFileSync(`/proc/${pid}/comm`, "utf-8").trim();
         }
       } catch {
         /* Ignore proc read errors */
       }
       return {
         pid,
-        processName
+        processName,
       };
     }
   } catch {
@@ -195,16 +195,16 @@ export function getLinuxPortOccupant(port: number, protocol: 'TCP' | 'UDP'): Por
   // Strategy 4: Check if systemd-resolved is active when inspecting DNS port 53
   if (port === 53) {
     try {
-      const statusOut = execSync('systemctl is-active systemd-resolved', {
-        encoding: 'utf-8',
-        stdio: ['ignore', 'pipe', 'ignore'],
-        timeout: 1000
+      const statusOut = execSync("systemctl is-active systemd-resolved", {
+        encoding: "utf-8",
+        stdio: ["ignore", "pipe", "ignore"],
+        timeout: 1000,
       }).trim();
 
-      if (statusOut === 'active') {
+      if (statusOut === "active") {
         return {
-          processName: 'systemd-resolved',
-          serviceName: 'DNSStubListener'
+          processName: "systemd-resolved",
+          serviceName: "DNSStubListener",
         };
       }
     } catch {
@@ -222,13 +222,13 @@ export function getLinuxPortOccupant(port: number, protocol: 'TCP' | 'UDP'): Por
  * @param protocol - Transport protocol ('TCP' | 'UDP').
  * @returns PortOccupant details or null if no occupant is found.
  */
-export function getBsdPortOccupant(port: number, protocol: 'TCP' | 'UDP'): PortOccupant | null {
+export function getBsdPortOccupant(port: number, protocol: "TCP" | "UDP"): PortOccupant | null {
   try {
-    const lsofArg = protocol === 'TCP' ? `-iTCP:${port} -sTCP:LISTEN` : `-iUDP:${port}`;
+    const lsofArg = protocol === "TCP" ? `-iTCP:${port} -sTCP:LISTEN` : `-iUDP:${port}`;
     const stdout = execSync(`lsof -nP ${lsofArg}`, {
-      encoding: 'utf-8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      timeout: 3000
+      encoding: "utf-8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 3000,
     });
 
     const lines = stdout.trim().split(/\r?\n/);
@@ -240,7 +240,7 @@ export function getBsdPortOccupant(port: number, protocol: 'TCP' | 'UDP'): PortO
         const pid = parseInt(parts[1], 10);
         return {
           processName,
-          pid: !isNaN(pid) ? pid : undefined
+          pid: !isNaN(pid) ? pid : undefined,
         };
       }
     }
@@ -257,10 +257,10 @@ export function getBsdPortOccupant(port: number, protocol: 'TCP' | 'UDP'): PortO
  * @param protocol - Transport protocol ('TCP' | 'UDP').
  * @returns PortOccupant or null if not detected.
  */
-export function getPortOccupant(port: number, protocol: 'TCP' | 'UDP'): PortOccupant | null {
-  if (process.platform === 'win32') {
+export function getPortOccupant(port: number, protocol: "TCP" | "UDP"): PortOccupant | null {
+  if (process.platform === "win32") {
     return getWindowsPortOccupant(port, protocol);
-  } else if (process.platform === 'linux') {
+  } else if (process.platform === "linux") {
     return getLinuxPortOccupant(port, protocol);
   } else {
     return getBsdPortOccupant(port, protocol);

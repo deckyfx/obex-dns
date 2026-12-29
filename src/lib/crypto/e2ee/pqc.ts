@@ -12,15 +12,11 @@ import {
   PqcKeyPair,
   SensitiveLogData,
   WrappedKeyData,
-  RecoveryWrappedKeyData
-} from './types';
-import { toBase64, fromBase64 } from './base64';
-import {
-  deriveRecoveryKek,
-  decodeRecoverySalt,
-  encodeRecoveryHkdfSalt,
-} from './recovery';
-import { zeroizeBuffer } from '../../../utils/memory';
+  RecoveryWrappedKeyData,
+} from "./types";
+import { toBase64, fromBase64 } from "./base64";
+import { deriveRecoveryKek, decodeRecoverySalt, encodeRecoveryHkdfSalt } from "./recovery";
+import { zeroizeBuffer } from "../../../utils/memory";
 
 /**
  * Generates a CNSA 2.0 pure ML-KEM-1024 key pair from a 64-byte CSPRNG seed.
@@ -51,19 +47,16 @@ export function generatePqcLogKeyPair(): PqcKeyPair {
  */
 export function encapsulatePqcDek(
   publicKeyBytes: Uint8Array,
-  alg?: PqcAlgorithm
+  alg?: PqcAlgorithm,
 ): {
   kemCtBase64: string;
   kemCtBytes: Uint8Array;
   sharedSecret: Uint8Array;
 } {
-  const resolvedAlg: PqcAlgorithm =
-    alg ?? (publicKeyBytes.byteLength === 1568 ? "ML-KEM-1024" : "P256-MLKEM768");
+  const resolvedAlg: PqcAlgorithm = alg ?? (publicKeyBytes.byteLength === 1568 ? "ML-KEM-1024" : "P256-MLKEM768");
 
   const res =
-    resolvedAlg === "ML-KEM-1024"
-      ? ml_kem1024.encapsulate(publicKeyBytes)
-      : ml_kem768_p256.encapsulate(publicKeyBytes);
+    resolvedAlg === "ML-KEM-1024" ? ml_kem1024.encapsulate(publicKeyBytes) : ml_kem768_p256.encapsulate(publicKeyBytes);
 
   return {
     kemCtBase64: toBase64(res.cipherText),
@@ -83,10 +76,9 @@ export function encapsulatePqcDek(
 export function decapsulatePqcDek(
   kemCtBytes: Uint8Array,
   secretKeyOrSeedBytes: Uint8Array,
-  alg?: PqcAlgorithm
+  alg?: PqcAlgorithm,
 ): Uint8Array {
-  const resolvedAlg: PqcAlgorithm =
-    alg ?? (kemCtBytes.byteLength === 1568 ? "ML-KEM-1024" : "P256-MLKEM768");
+  const resolvedAlg: PqcAlgorithm = alg ?? (kemCtBytes.byteLength === 1568 ? "ML-KEM-1024" : "P256-MLKEM768");
 
   if (resolvedAlg === "ML-KEM-1024") {
     if (secretKeyOrSeedBytes.byteLength === 64) {
@@ -116,16 +108,10 @@ export function decapsulatePqcDek(
 export async function deriveDekFromSharedSecret(
   sharedSecret: Uint8Array,
   hash: "SHA-256" | "SHA-384" = "SHA-256",
-  info: string = "obex-pqc-dek-v2"
+  info: string = "obex-pqc-dek-v2",
 ): Promise<CryptoKey> {
   const subtle = crypto.subtle;
-  const hkdfKey = await subtle.importKey(
-    "raw",
-    sharedSecret as BufferSource,
-    { name: "HKDF" },
-    false,
-    ["deriveKey"]
-  );
+  const hkdfKey = await subtle.importKey("raw", sharedSecret as BufferSource, { name: "HKDF" }, false, ["deriveKey"]);
 
   return await subtle.deriveKey(
     {
@@ -137,7 +123,7 @@ export async function deriveDekFromSharedSecret(
     hkdfKey,
     { name: "AES-GCM", length: 256 },
     false,
-    ["encrypt", "decrypt"]
+    ["encrypt", "decrypt"],
   );
 }
 
@@ -159,18 +145,11 @@ export async function deriveCnsa2DekFromSharedSecret(sharedSecret: Uint8Array): 
  * @param sensitiveData Plaintext sensitive DNS log fields
  * @returns JSON-serialized CompactEncryptedLogPayload ({ iv, ciphertext })
  */
-export async function encryptSensitiveLogDataWithDek(
-  dek: CryptoKey,
-  sensitiveData: SensitiveLogData
-): Promise<string> {
+export async function encryptSensitiveLogDataWithDek(dek: CryptoKey, sensitiveData: SensitiveLogData): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const plaintextBytes = new TextEncoder().encode(JSON.stringify(sensitiveData));
   try {
-    const ciphertextBuffer = await crypto.subtle.encrypt(
-      { name: "AES-GCM", iv },
-      dek,
-      plaintextBytes
-    );
+    const ciphertextBuffer = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, dek, plaintextBytes);
 
     const payload: CompactEncryptedLogPayload = {
       iv: toBase64(iv),
@@ -192,7 +171,7 @@ export async function encryptSensitiveLogDataWithDek(
  */
 export async function decryptSensitiveLogDataWithDek(
   dek: CryptoKey,
-  encryptedPayloadStr: string
+  encryptedPayloadStr: string,
 ): Promise<SensitiveLogData> {
   const payload: CompactEncryptedLogPayload = JSON.parse(encryptedPayloadStr);
   const iv = fromBase64(payload.iv);
@@ -201,7 +180,7 @@ export async function decryptSensitiveLogDataWithDek(
   const decryptedBytes = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: iv as BufferSource },
     dek,
-    ciphertext as BufferSource
+    ciphertext as BufferSource,
   );
 
   try {
@@ -220,23 +199,13 @@ export async function decryptSensitiveLogDataWithDek(
  */
 export async function wrapPqcPrivateKeyWithKek(
   secretKeyBytes: Uint8Array,
-  kekRaw: Uint8Array
+  kekRaw: Uint8Array,
 ): Promise<WrappedKeyData> {
   const subtle = crypto.subtle;
-  const kek = await subtle.importKey(
-    "raw",
-    kekRaw as BufferSource,
-    { name: "AES-GCM" },
-    false,
-    ["encrypt"]
-  );
+  const kek = await subtle.importKey("raw", kekRaw as BufferSource, { name: "AES-GCM" }, false, ["encrypt"]);
 
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const encryptedBuffer = await subtle.encrypt(
-    { name: "AES-GCM", iv },
-    kek,
-    secretKeyBytes as BufferSource
-  );
+  const encryptedBuffer = await subtle.encrypt({ name: "AES-GCM", iv }, kek, secretKeyBytes as BufferSource);
 
   return {
     encryptedSk: toBase64(encryptedBuffer),
@@ -255,16 +224,10 @@ export async function wrapPqcPrivateKeyWithKek(
 export async function unwrapPqcPrivateKeyWithKek(
   encryptedSkBase64: string,
   ivBase64: string,
-  kekRaw: Uint8Array
+  kekRaw: Uint8Array,
 ): Promise<Uint8Array> {
   const subtle = crypto.subtle;
-  const kek = await subtle.importKey(
-    "raw",
-    kekRaw as BufferSource,
-    { name: "AES-GCM" },
-    false,
-    ["decrypt"]
-  );
+  const kek = await subtle.importKey("raw", kekRaw as BufferSource, { name: "AES-GCM" }, false, ["decrypt"]);
 
   const iv = fromBase64(ivBase64);
   const ciphertext = fromBase64(encryptedSkBase64);
@@ -272,7 +235,7 @@ export async function unwrapPqcPrivateKeyWithKek(
   const decryptedBuffer = await subtle.decrypt(
     { name: "AES-GCM", iv: iv as BufferSource },
     kek,
-    ciphertext as BufferSource
+    ciphertext as BufferSource,
   );
 
   return new Uint8Array(decryptedBuffer);
@@ -287,17 +250,13 @@ export async function unwrapPqcPrivateKeyWithKek(
  */
 export async function wrapPqcPrivateKeyWithRecoveryKey(
   secretKeyBytes: Uint8Array,
-  plaintextRecoveryKey: string
+  plaintextRecoveryKey: string,
 ): Promise<RecoveryWrappedKeyData> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const kek = await deriveRecoveryKek(plaintextRecoveryKey, salt, "hkdf-v1");
 
-  const ciphertextBuffer = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv },
-    kek,
-    secretKeyBytes as BufferSource
-  );
+  const ciphertextBuffer = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, kek, secretKeyBytes as BufferSource);
 
   return {
     encryptedSk: toBase64(ciphertextBuffer),
@@ -319,7 +278,7 @@ export async function unwrapPqcPrivateKeyWithRecoveryKey(
   encryptedSkBase64: string,
   ivBase64: string,
   saltBase64: string,
-  plaintextRecoveryKey: string
+  plaintextRecoveryKey: string,
 ): Promise<Uint8Array> {
   const { salt, scheme } = decodeRecoverySalt(saltBase64, fromBase64);
   const iv = fromBase64(ivBase64);
@@ -329,7 +288,7 @@ export async function unwrapPqcPrivateKeyWithRecoveryKey(
   const decryptedBuffer = await crypto.subtle.decrypt(
     { name: "AES-GCM", iv: iv as BufferSource },
     kek,
-    ciphertext as BufferSource
+    ciphertext as BufferSource,
   );
 
   return new Uint8Array(decryptedBuffer);

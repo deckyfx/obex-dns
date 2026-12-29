@@ -10,7 +10,7 @@ import {
   DEFAULT_ECH_FRONTING_DOMAIN,
   ensureCloudflareIpRangesLoaded,
   refreshActiveCfEchConfigIfStale,
-  verifyCloudflareDomainEchSupport
+  verifyCloudflareDomainEchSupport,
 } from "../../utils/ech";
 import { EchProcessResult, ParsedDNSAnswerRecord } from "./types";
 
@@ -22,7 +22,7 @@ export type ProbeResolverFn = (
   query: DNSQuery,
   context: Context,
   settings: ProfileSettings,
-  action: "PASS"
+  action: "PASS",
 ) => Promise<ResolutionResult>;
 
 /**
@@ -50,13 +50,10 @@ export async function processBestEffortEch(
   settings: ProfileSettings,
   request: Request,
   probeResolver: ProbeResolverFn,
-  initialReason?: string
+  initialReason?: string,
 ): Promise<EchProcessResult> {
   const isHttpsOrSvcb =
-    query.type === "HTTPS" ||
-    query.type === "SVCB" ||
-    query.type === "TYPE65" ||
-    query.type === "TYPE64";
+    query.type === "HTTPS" || query.type === "SVCB" || query.type === "TYPE65" || query.type === "TYPE64";
 
   const echEnabled =
     typeof settings.best_effort_ech === "boolean"
@@ -65,7 +62,9 @@ export async function processBestEffortEch(
 
   const isServerEchEnabled =
     context.env.SERVERFULL_ECH_ENABLED !== undefined
-      ? (context.env.SERVERFULL_ECH_ENABLED === true || context.env.SERVERFULL_ECH_ENABLED === "true" || context.env.SERVERFULL_ECH_ENABLED === "1")
+      ? context.env.SERVERFULL_ECH_ENABLED === true ||
+        context.env.SERVERFULL_ECH_ENABLED === "true" ||
+        context.env.SERVERFULL_ECH_ENABLED === "1"
       : true;
 
   const isEchActive = echEnabled && isServerEchEnabled;
@@ -77,8 +76,12 @@ export async function processBestEffortEch(
   if (isHttpsOrSvcb) {
     const serverDomain = (context.env.SERVERFULL_DOT_DOMAIN || context.env.DOT_DOMAIN || "").toLowerCase().trim();
     const queryLower = query.name.toLowerCase().trim();
-    const isDdrQuery = queryLower.startsWith("_dns.") || Boolean(serverDomain && (queryLower === `_dns.${serverDomain}` || queryLower.endsWith(`._dns.${serverDomain}`)));
-    const isServerDomainQuery = Boolean(serverDomain && (queryLower === serverDomain || queryLower.endsWith(`.${serverDomain}`)));
+    const isDdrQuery =
+      queryLower.startsWith("_dns.") ||
+      Boolean(serverDomain && (queryLower === `_dns.${serverDomain}` || queryLower.endsWith(`._dns.${serverDomain}`)));
+    const isServerDomainQuery = Boolean(
+      serverDomain && (queryLower === serverDomain || queryLower.endsWith(`.${serverDomain}`)),
+    );
 
     // 1. Discovery of Designated Resolvers (RFC 9460 Section 8 DDR)
     if (isDdrQuery) {
@@ -120,17 +123,18 @@ export async function processBestEffortEch(
     // 3. Best-Effort ECH Rewrite for Cloudflare-fronted domains
     if (isEchActive) {
       const skipExisting =
-        typeof settings.best_effort_ech === "object" &&
-        Boolean(settings.best_effort_ech?.skip_existing);
+        typeof settings.best_effort_ech === "object" && Boolean(settings.best_effort_ech?.skip_existing);
 
       const frontingDomain = (
         context.env.SERVERFULL_ECH_FRONTING_DOMAIN ||
         (typeof settings.best_effort_ech === "object" && settings.best_effort_ech?.fronting_domain) ||
         DEFAULT_ECH_FRONTING_DOMAIN
-      ).trim().toLowerCase();
+      )
+        .trim()
+        .toLowerCase();
 
       const serviceAnswers = parsedAnswers.filter(
-        (a) => (a.type === "HTTPS" || a.type === "SVCB") && /^[1-9]\d*\s/.test(a.data)
+        (a) => (a.type === "HTTPS" || a.type === "SVCB") && /^[1-9]\d*\s/.test(a.data),
       );
 
       // Fast path: if upstream already provides ServiceMode HTTPS/SVCB records and every record satisfies
@@ -180,7 +184,7 @@ export async function processBestEffortEch(
             { name: query.name, type: "A", raw: aQueryRaw },
             context,
             settings,
-            "PASS"
+            "PASS",
           );
           if (aRes.answer && aRes.answer.length > 0) {
             const aAnswers = parseDNSAnswer(aRes.answer);
@@ -200,8 +204,7 @@ export async function processBestEffortEch(
         const isServerfull = detectServerfullMode(context.env);
         const strictPqc = isForcePqcEnabled(context.env);
         const targetProbeIp =
-          existingIpv4s.find((ip) => isCloudflareIp(ip)) ||
-          existingIpv6s.find((ip) => isCloudflareIp(ip));
+          existingIpv4s.find((ip) => isCloudflareIp(ip)) || existingIpv6s.find((ip) => isCloudflareIp(ip));
 
         // When upstream HTTPS/SVCB omits `ech=`, verify at Cloudflare's edge (Serverfull) that the
         // zone actually accepts ECH; zones that disable ECH (e.g. SSL-for-SaaS / O2O) reject ECH
@@ -215,7 +218,7 @@ export async function processBestEffortEch(
             queryLower,
             targetProbeIp,
             frontingDomain,
-            strictPqc
+            strictPqc,
           );
           if (echSupported === false) {
             return { answer, parsedAnswers, effectiveReason };
@@ -245,8 +248,7 @@ export async function processBestEffortEch(
 
         // Fallback synthesis when upstream returned NODATA / empty answer for Cloudflare-fronted domain
         const echConfigBase64 = buildCloudflareEchConfig(frontingDomain, existingEch);
-        const targetType =
-          query.type === "SVCB" || query.type === "TYPE64" ? "SVCB" : "HTTPS";
+        const targetType = query.type === "SVCB" || query.type === "TYPE64" ? "SVCB" : "HTTPS";
 
         const params: string[] = ["alpn=h3,h2"];
         if (existingIpv4s.length > 0) {
@@ -263,7 +265,7 @@ export async function processBestEffortEch(
         effectiveReason = "ECH Rewritten";
       }
     }
-}
+  }
 
   return { answer, parsedAnswers, effectiveReason };
 }

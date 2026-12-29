@@ -168,7 +168,7 @@ async function runTests(): Promise<void> {
         await registry.invokeTool("dnsworker_diagnose_domain", {
           domain: "https://sub.tracker.example.com/pixel",
         })
-      ).content[0].text
+      ).content[0].text,
     );
 
     assert.strictEqual(diagRes.ok, true);
@@ -179,7 +179,10 @@ async function runTests(): Promise<void> {
     assert.strictEqual(diagRes.data.data.matchingLocalRules.items.length, 1);
     assert.strictEqual(diagRes.data.data.externalListMatches.items.length, 1);
     assert.strictEqual(diagRes.data.data.checkedEnabledListsCount, 1);
-    assert(redirectFlags.every((flag) => flag === false), "All diagnostic calls must set redirectOn404: false");
+    assert(
+      redirectFlags.every((flag) => flag === false),
+      "All diagnostic calls must set redirectOn404: false",
+    );
 
     const singleListRes = JSON.parse(
       (
@@ -187,7 +190,7 @@ async function runTests(): Promise<void> {
           domain: "sub.tracker.example.com",
           listId: 10,
         })
-      ).content[0].text
+      ).content[0].text,
     );
     assert.strictEqual(singleListRes.ok, true);
     assert.strictEqual(singleListRes.data.data.blocked, true);
@@ -211,7 +214,12 @@ async function runTests(): Promise<void> {
             profile_key: "super_secret_routing_key",
             owner_id: "u1",
             name: "Main\u0007Profile",
-            settings: JSON.stringify({ default_policy: "ALLOW", block_mode: "NXDOMAIN", log_retention_days: 30, upstream: ["https://1.1.1.1/dns-query"] }),
+            settings: JSON.stringify({
+              default_policy: "ALLOW",
+              block_mode: "NXDOMAIN",
+              log_retention_days: 30,
+              upstream: ["https://1.1.1.1/dns-query"],
+            }),
             created_at: 1700000000,
             updated_at: 1700000100,
           },
@@ -284,13 +292,15 @@ async function runTests(): Promise<void> {
     assert(localLogsOk.data.data.hint.includes("OPFS"));
 
     const analyticsRes = JSON.parse(
-      (await registry.invokeTool("dnsworker_get_analytics_summary", { hours: 24, source: "auto" })).content[0].text
+      (await registry.invokeTool("dnsworker_get_analytics_summary", { hours: 24, source: "auto" })).content[0].text,
     );
     assert.strictEqual(analyticsRes.ok, true);
     assert.strictEqual(analyticsRes.data.data.source, "remote");
     assert.strictEqual(analyticsRes.data.data.analytics.topBlocked.items[0].domain, "ads.example.com");
 
-    const detailRes = JSON.parse((await registry.invokeTool("dnsworker_get_log_detail", { logId: 99 })).content[0].text);
+    const detailRes = JSON.parse(
+      (await registry.invokeTool("dnsworker_get_log_detail", { logId: 99 })).content[0].text,
+    );
     assert.strictEqual(detailRes.ok, true);
     assert.strictEqual(detailRes.data.data.entry.id, 99);
     console.log("   ✓ Analytics & Local-First OPFS Log tools passed.");

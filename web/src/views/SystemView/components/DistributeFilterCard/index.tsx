@@ -22,10 +22,7 @@ export interface DistributeFilterCardProps {
   onSavingChange?: (saving: boolean) => void;
 }
 
-export const DistributeFilterCard: React.FC<DistributeFilterCardProps> = ({
-  toasterRef,
-  onSavingChange,
-}) => {
+export const DistributeFilterCard: React.FC<DistributeFilterCardProps> = ({ toasterRef, onSavingChange }) => {
   const { t } = useTranslation();
   const {
     url,
@@ -54,9 +51,7 @@ export const DistributeFilterCard: React.FC<DistributeFilterCardProps> = ({
       title={t("admin.distributeFilter.title")}
       bodyClassName="space-y-6"
     >
-      <p className="text-sm text-gray-500 dark:text-gray-400 m-0">
-        {t("admin.distributeFilter.description")}
-      </p>
+      <p className="text-sm text-gray-500 dark:text-gray-400 m-0">{t("admin.distributeFilter.description")}</p>
 
       <div className="flex items-center justify-between p-3 rounded-lg bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-800">
         <div className="pr-4">
@@ -64,9 +59,7 @@ export const DistributeFilterCard: React.FC<DistributeFilterCardProps> = ({
             {t("admin.distributeFilter.systemListsOnlyLabel")}
           </div>
           <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            {t(
-              "admin.distributeFilter.systemListsOnlyDesc"
-            )}
+            {t("admin.distributeFilter.systemListsOnlyDesc")}
           </div>
         </div>
         <Switch

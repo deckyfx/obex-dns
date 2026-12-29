@@ -19,12 +19,7 @@ export interface UseE2eeStatusProps {
   setProcessing: (val: boolean) => void;
 }
 
-export function useE2eeStatus({
-  user,
-  onRefresh,
-  toasterRef,
-  setProcessing
-}: UseE2eeStatusProps) {
+export function useE2eeStatus({ user, onRefresh, toasterRef, setProcessing }: UseE2eeStatusProps) {
   const { t } = useTranslation();
   const { isDemoMode } = useDeploymentMode();
 
@@ -58,9 +53,7 @@ export function useE2eeStatus({
     return () => window.removeEventListener("dns-worker:e2ee-updated", handleE2eeUpdated);
   }, [loadStatus]);
 
-  const hasPasskey =
-    (user.passkeys_count && user.passkeys_count > 0) ||
-    (status?.userPasskeyCount || 0) > 0;
+  const hasPasskey = (user.passkeys_count && user.passkeys_count > 0) || (status?.userPasskeyCount || 0) > 0;
   const isLogsE2eeEnabled = Boolean(status?.enabled);
 
   const keyAlg = useMemo<"ML-KEM-1024" | "P256-MLKEM768" | "ECDH-P256">(() => {
@@ -87,7 +80,7 @@ export function useE2eeStatus({
         toasterRef.current?.show({
           message: t("account.e2ee.enableSuccess"),
           intent: Intent.SUCCESS,
-          icon: "lock"
+          icon: "lock",
         });
         await loadStatus();
         onRefresh?.();
@@ -96,7 +89,7 @@ export function useE2eeStatus({
         toasterRef.current?.show({
           message: (err as Error).message || t("account.e2ee.enableError"),
           intent: Intent.DANGER,
-          icon: "error"
+          icon: "error",
         });
       } finally {
         setProcessing(false);
@@ -114,7 +107,7 @@ export function useE2eeStatus({
       toasterRef.current?.show({
         message: t("account.e2ee.disableSuccess"),
         intent: Intent.WARNING,
-        icon: "unlock"
+        icon: "unlock",
       });
       await loadStatus();
       onRefresh?.();
@@ -123,7 +116,7 @@ export function useE2eeStatus({
       toasterRef.current?.show({
         message: (err as Error).message || t("account.e2ee.disableError"),
         intent: Intent.DANGER,
-        icon: "error"
+        icon: "error",
       });
     } finally {
       setProcessing(false);
@@ -144,7 +137,7 @@ export function useE2eeStatus({
     setIsUnlocked(false);
     toasterRef.current?.show({
       message: t("account.e2ee.lockSuccess", "已锁定，私钥已从本地清除"),
-      intent: Intent.NONE
+      intent: Intent.NONE,
     });
   };
 
@@ -163,6 +156,6 @@ export function useE2eeStatus({
     setIsDisableAlertOpen,
     handleToggleLogs,
     handleConfirmDisable,
-    handleLockDevice
+    handleLockDevice,
   };
 }

@@ -72,9 +72,7 @@ export const ListMetadataCard: React.FC<ListMetadataCardProps> = ({ selectedList
               className="bg-gray-50 dark:bg-gray-800/70 rounded px-2.5 py-2 border border-gray-100 dark:border-gray-800"
             >
               <div className="text-[11px] opacity-60 truncate">{item.label}</div>
-              <div className="text-sm font-semibold font-mono mt-0.5">
-                {item.value.toLocaleString()}
-              </div>
+              <div className="text-sm font-semibold font-mono mt-0.5">{item.value.toLocaleString()}</div>
             </div>
           ))}
         </div>
@@ -82,30 +80,22 @@ export const ListMetadataCard: React.FC<ListMetadataCardProps> = ({ selectedList
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] opacity-70 pt-1 border-t border-gray-100 dark:border-gray-800">
           <span>
             {t("filtering.metaCommentLines", "注释行")}:{" "}
-            <strong className="font-mono">
-              {selectedList.metadata.comment_lines.toLocaleString()}
-            </strong>
+            <strong className="font-mono">{selectedList.metadata.comment_lines.toLocaleString()}</strong>
           </span>
           <span>
             {t("filtering.metaUnsupportedLines", "忽略/非 DNS 行")}:{" "}
-            <strong className="font-mono">
-              {selectedList.metadata.unsupported_lines.toLocaleString()}
-            </strong>
+            <strong className="font-mono">{selectedList.metadata.unsupported_lines.toLocaleString()}</strong>
           </span>
           {typeof selectedList.metadata.total_bytes === "number" && (
             <span>
               {t("filtering.metaFileSize", "体积")}:{" "}
-              <strong className="font-mono">
-                {formatBytes(selectedList.metadata.total_bytes)}
-              </strong>
+              <strong className="font-mono">{formatBytes(selectedList.metadata.total_bytes)}</strong>
             </span>
           )}
           {selectedList.last_modified && (
             <span>
               {t("filtering.metaLastModified", "上游更新")}:{" "}
-              <strong className="font-mono">
-                {formatDateTime(new Date(selectedList.last_modified * 1000))}
-              </strong>
+              <strong className="font-mono">{formatDateTime(new Date(selectedList.last_modified * 1000))}</strong>
             </span>
           )}
           {selectedList.etag && (
@@ -118,17 +108,13 @@ export const ListMetadataCard: React.FC<ListMetadataCardProps> = ({ selectedList
       </>
     ) : (
       <div className="space-y-1.5 text-xs opacity-65">
-        <div>
-          {t("filtering.metaPendingHint", "暂无规则明细统计，点击「立即同步」后将自动生成。")}
-        </div>
+        <div>{t("filtering.metaPendingHint", "暂无规则明细统计，点击「立即同步」后将自动生成。")}</div>
         {(selectedList?.last_modified || selectedList?.etag) && (
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] pt-1">
             {selectedList.last_modified && (
               <span>
                 {t("filtering.metaLastModified", "上游更新")}:{" "}
-                <strong className="font-mono">
-                  {formatDateTime(new Date(selectedList.last_modified * 1000))}
-                </strong>
+                <strong className="font-mono">{formatDateTime(new Date(selectedList.last_modified * 1000))}</strong>
               </span>
             )}
             {selectedList.etag && (

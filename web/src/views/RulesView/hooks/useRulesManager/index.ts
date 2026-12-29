@@ -16,11 +16,7 @@ export type { NewRuleDraft, UseRulesManagerParams, UseRulesManagerResult };
  * Manages rule CRUD, bulk actions, AdGuard list export, prefill handling,
  * and self-redirect helper state for a profile's RulesView.
  */
-export function useRulesManager({
-  profileId,
-  toasterRef,
-  t,
-}: UseRulesManagerParams): UseRulesManagerResult {
+export function useRulesManager({ profileId, toasterRef, t }: UseRulesManagerParams): UseRulesManagerResult {
   const [searchParams] = useSearchParams();
   const appliedQueryPrefillRef = useRef<string | null>(null);
   const [rules, setRules] = useState<Rule[]>([]);
@@ -31,10 +27,7 @@ export function useRulesManager({
   const fetchRules = useCallback(async (): Promise<void> => {
     setLoading(true);
     try {
-      const [rulesData, profileData] = await Promise.all([
-        getProfileRules(profileId),
-        getProfileDetails(profileId),
-      ]);
+      const [rulesData, profileData] = await Promise.all([getProfileRules(profileId), getProfileDetails(profileId)]);
 
       setRules(rulesData);
       const validIds = new Set(rulesData.map((r) => r.id));
@@ -65,9 +58,7 @@ export function useRulesManager({
     const queryType: "ALLOW" | "BLOCK" | "REDIRECT" | null =
       rawType === "ALLOW" || rawType === "BLOCK" || rawType === "REDIRECT" ? rawType : null;
     const queryRecordType = searchParams.get("recordType") || undefined;
-    const querySignature = queryDomain
-      ? `${queryDomain}|${queryType || "ALLOW"}|${queryRecordType || ""}`
-      : null;
+    const querySignature = queryDomain ? `${queryDomain}|${queryType || "ALLOW"}|${queryRecordType || ""}` : null;
 
     if (queryDomain && querySignature && appliedQueryPrefillRef.current !== querySignature) {
       appliedQueryPrefillRef.current = querySignature;
@@ -141,7 +132,7 @@ export function useRulesManager({
         intent: Intent.SUCCESS,
       });
     },
-    [profileId, t, toasterRef]
+    [profileId, t, toasterRef],
   );
 
   return {

@@ -57,7 +57,7 @@ export async function updateMe(payload: {
   const res = await fetch("/api/account/me", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
@@ -67,7 +67,7 @@ export async function deleteMe(payload?: VerifyIdentityPayload): Promise<void> {
   const res = await fetch("/api/account/delete", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload || {})
+    body: JSON.stringify(payload || {}),
   });
   if (!res.ok) throw new Error(await res.text());
 }
@@ -76,7 +76,7 @@ export async function updatePassword(payload: UpdatePasswordPayload): Promise<vo
   const res = await fetch("/api/account/password", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error(await res.text());
 }
@@ -89,7 +89,7 @@ export async function getSessions(): Promise<SessionInfo[]> {
 
 export async function revokeSession(id: string): Promise<{ is_current: boolean }> {
   const res = await fetch(`/api/account/sessions/${id}`, {
-    method: "DELETE"
+    method: "DELETE",
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
@@ -97,7 +97,7 @@ export async function revokeSession(id: string): Promise<{ is_current: boolean }
 
 export async function revokeOtherSessions(): Promise<{ success: boolean; revoked_count: number }> {
   const res = await fetch("/api/account/sessions/others", {
-    method: "DELETE"
+    method: "DELETE",
   });
   if (!res.ok) throw new Error(await res.text());
   return res.json();
@@ -108,7 +108,6 @@ export async function getActivityLog(params: string): Promise<ActivityEntry[]> {
   if (!res.ok) throw new Error("Failed to fetch activity log");
   return res.json();
 }
-
 
 export async function clearLogs(): Promise<void> {
   const res = await fetch("/api/account/logs", { method: "DELETE" });
@@ -125,7 +124,7 @@ export async function confirmTotp(payload: TotpConfirmPayload): Promise<{ succes
   const res = await fetch("/api/account/totp/confirm", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return res.json();
@@ -136,19 +135,16 @@ export async function disableTotp(payload: VerifyIdentityPayload | string): Prom
   const res = await fetch("/api/account/totp", {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(bodyPayload)
+    body: JSON.stringify(bodyPayload),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
 }
 
-export async function updateTotpSettings(
-  skipPassword: boolean,
-  reauth?: VerifyIdentityPayload
-): Promise<void> {
+export async function updateTotpSettings(skipPassword: boolean, reauth?: VerifyIdentityPayload): Promise<void> {
   const res = await fetch("/api/account/mfa/settings", {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ skip_password: skipPassword, ...reauth })
+    body: JSON.stringify({ skip_password: skipPassword, ...reauth }),
   });
   if (!res.ok) throw new Error(await res.text());
 }
@@ -159,7 +155,7 @@ export async function migratePassword(newPassword: string, oldPassword?: string)
   const res = await fetch("/api/account/migrate-password", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ newPassword, oldPassword })
+    body: JSON.stringify({ newPassword, oldPassword }),
   });
   if (!res.ok) throw new Error(await res.text());
 }
@@ -168,7 +164,7 @@ export async function setPin(pinHash: string, verificationPayload: VerifyIdentit
   const res = await fetch("/api/account/pin", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ pinHash, ...verificationPayload })
+    body: JSON.stringify({ pinHash, ...verificationPayload }),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
 }
@@ -177,7 +173,7 @@ export async function clearPin(verificationPayload: VerifyIdentityPayload): Prom
   const res = await fetch("/api/account/pin", {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(verificationPayload)
+    body: JSON.stringify(verificationPayload),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
 }
@@ -190,7 +186,7 @@ export async function getPasskeys(): Promise<Passkey[]> {
 
 export async function getPasskeyRegistrationOptions(): Promise<any> {
   const res = await fetch("/api/account/passkeys/register/options", {
-    method: "POST"
+    method: "POST",
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return res.json();
@@ -202,12 +198,12 @@ export interface VerifyPasskeyResponse extends Passkey {
 }
 
 export async function verifyPasskeyRegistration(
-  payload: VerifyIdentityPayload & { name: string; credential: unknown }
+  payload: VerifyIdentityPayload & { name: string; credential: unknown },
 ): Promise<VerifyPasskeyResponse> {
   const res = await fetch("/api/account/passkeys/register/verify", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return res.json();
@@ -217,7 +213,7 @@ export async function renamePasskey(id: string, name: string): Promise<void> {
   const res = await fetch(`/api/account/passkeys/${id}`, {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name })
+    body: JSON.stringify({ name }),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
 }
@@ -226,7 +222,7 @@ export async function deletePasskey(id: string, payload?: VerifyIdentityPayload)
   const res = await fetch(`/api/account/passkeys/${id}`, {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload || {})
+    body: JSON.stringify(payload || {}),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
 }
@@ -245,7 +241,7 @@ export async function testPasskey(passkeyId?: string): Promise<TestPasskeyRespon
   const res = await fetch("/api/account/passkeys/test", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ credential: assertion })
+    body: JSON.stringify({ credential: assertion }),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return res.json();
@@ -256,7 +252,7 @@ export async function testTotp(code: string): Promise<{ success: boolean }> {
   const res = await fetch("/api/account/totp/test", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ totpToken: rawToken })
+    body: JSON.stringify({ totpToken: rawToken }),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return res.json();
@@ -266,7 +262,7 @@ export async function getPasskeyAuthOptions(passkeyId?: string): Promise<any> {
   const res = await fetch("/api/account/passkeys/auth-options", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(passkeyId ? { passkeyId } : {})
+    body: JSON.stringify(passkeyId ? { passkeyId } : {}),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return res.json();
@@ -276,7 +272,7 @@ export async function rotateRecoveryKey(payload: VerifyIdentityPayload): Promise
   const res = await fetch("/api/account/recovery-keys/rotate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload)
+    body: JSON.stringify(payload),
   });
   if (!res.ok) throw new ApiError(res.status, await res.text());
   return res.json();

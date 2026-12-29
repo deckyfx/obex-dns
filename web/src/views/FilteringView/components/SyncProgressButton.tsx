@@ -62,7 +62,7 @@ export const SyncProgressButton: React.FC<SyncProgressButtonProps> = ({
         aria-hidden="true"
         className={clsx(
           "absolute inset-y-0 left-0 transition-all duration-300 ease-out pointer-events-none",
-          isPrimary ? "bg-white/20" : "bg-blue-500/20 dark:bg-blue-400/25"
+          isPrimary ? "bg-white/20" : "bg-blue-500/20 dark:bg-blue-400/25",
         )}
         style={{ width: `${Math.max(4, clamped)}%` }}
       />
@@ -70,7 +70,7 @@ export const SyncProgressButton: React.FC<SyncProgressButtonProps> = ({
         aria-hidden="true"
         className={clsx(
           "absolute bottom-0 left-0 h-[2.5px] transition-all duration-300 ease-out pointer-events-none",
-          isPrimary ? "bg-white/90" : "bg-blue-500 dark:bg-blue-400"
+          isPrimary ? "bg-white/90" : "bg-blue-500 dark:bg-blue-400",
         )}
         style={{ width: `${Math.max(4, clamped)}%` }}
       />

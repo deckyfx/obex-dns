@@ -73,7 +73,8 @@ export const LogsHeader: React.FC<LogsHeaderProps> = ({
   const { t } = useTranslation();
   const [isCollapsed, setIsCollapsed] = useState(true);
 
-  const hasActiveFilters = statusFilter !== null || accessPointIdFilter !== null || destCountryFilter !== null || ispFilter !== null;
+  const hasActiveFilters =
+    statusFilter !== null || accessPointIdFilter !== null || destCountryFilter !== null || ispFilter !== null;
 
   const handleClearFilters = () => {
     setStatusFilter(null);
@@ -83,7 +84,9 @@ export const LogsHeader: React.FC<LogsHeaderProps> = ({
   };
 
   return (
-    <div className={`p-4 ${isMobile && isCollapsed ? "space-y-0" : "space-y-4"} shrink-0 bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm border-b border-gray-100 dark:border-gray-800`}>
+    <div
+      className={`p-4 ${isMobile && isCollapsed ? "space-y-0" : "space-y-4"} shrink-0 bg-white/50 dark:bg-gray-900/50 backdrop-blur-sm border-b border-gray-100 dark:border-gray-800`}
+    >
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         {/* Title & Collapse button */}
         <div className="flex items-center justify-between w-full md:w-auto">
@@ -180,11 +183,7 @@ export const LogsHeader: React.FC<LogsHeaderProps> = ({
                 />
               </div>
             )}
-            <StatusFilter
-              statusFilter={statusFilter}
-              setStatusFilter={setStatusFilter}
-              isMobile={isMobile}
-            />
+            <StatusFilter statusFilter={statusFilter} setStatusFilter={setStatusFilter} isMobile={isMobile} />
             {accessPoints.length > 0 && (
               <AccessPointFilter
                 accessPointIdFilter={accessPointIdFilter}
@@ -216,7 +215,9 @@ export const LogsHeader: React.FC<LogsHeaderProps> = ({
                 placeholder={t("logs.searchPlaceholder")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                rightElement={searchQuery ? <Button icon="cross" minimal onClick={() => setSearchQuery("")} /> : undefined}
+                rightElement={
+                  searchQuery ? <Button icon="cross" minimal onClick={() => setSearchQuery("")} /> : undefined
+                }
                 fill
               />
             </div>

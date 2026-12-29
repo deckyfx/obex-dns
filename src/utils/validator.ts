@@ -3,7 +3,7 @@
  * @description Utility functions for validating inputs and ensuring security.
  * This includes regex patterns for usernames, passwords, access keys, and TOTP tokens,
  * as well as functions to validate URLs against SSRF attacks and check IP address types.
- * 
+ *
  * The URL validation function checks for:
  * - Allowed protocols (http, https, tcp)
  * - Forbidden hostnames (localhost, metadata services)
@@ -28,8 +28,7 @@ export const PASSWORD_REGEX = /^(?!\s+$)[^\p{Cc}]{12,128}$/u;
  */
 export function hasLeakedCredentialHeader(request: Request): boolean {
   return (
-    request.headers.get("X-Password-Leaked") === "true" ||
-    request.headers.get("Exposed-Credential-Check") === "true"
+    request.headers.get("X-Password-Leaked") === "true" || request.headers.get("Exposed-Credential-Check") === "true"
   );
 }
 
@@ -117,23 +116,23 @@ export function normalizeInviteCode(raw: unknown): string {
 }
 
 const FORBIDDEN_HOSTNAMES: readonly string[] = [
-  'localhost',
-  'metadata.google.internal', // GCP
-  'metadata.goog',
-  '169.254.169.254',          // AWS/GCP/Azure IMDS
-  'instance-data',
-  'localtest.me',
+  "localhost",
+  "metadata.google.internal", // GCP
+  "metadata.goog",
+  "169.254.169.254", // AWS/GCP/Azure IMDS
+  "instance-data",
+  "localtest.me",
 ];
 
 const FORBIDDEN_HOSTNAME_SUFFIXES: readonly string[] = [
-  '.localhost',
-  '.local',
-  '.internal',
-  '.lan',
-  '.home.arpa',
-  '.corp',
-  '.home',
-  '.localtest.me',
+  ".localhost",
+  ".local",
+  ".internal",
+  ".lan",
+  ".home.arpa",
+  ".corp",
+  ".home",
+  ".localtest.me",
 ];
 
 /**
@@ -160,35 +159,35 @@ function extractEmbeddedDnsIp(hostname: string): string | null {
  */
 export const PRIVATE_AND_RESERVED_CIDRS: readonly string[] = [
   // IPv4 Special/Private Ranges
-  "0.0.0.0/8",         // "This host on this network" (RFC 1122)
-  "10.0.0.0/8",        // Private-Use (RFC 1918)
-  "100.64.0.0/10",     // Shared Address Space / CGNAT (RFC 6598)
-  "127.0.0.0/8",       // Loopback (RFC 1122)
-  "169.254.0.0/16",    // Link-Local (RFC 3927)
-  "172.16.0.0/12",     // Private-Use (RFC 1918)
-  "192.0.0.0/24",      // IETF Protocol Assignments (RFC 6890)
-  "192.0.2.0/24",      // TEST-NET-1 (RFC 5737)
-  "192.88.99.0/24",    // 6to4 Relay Anycast (RFC 3068)
-  "192.168.0.0/16",    // Private-Use (RFC 1918)
-  "198.18.0.0/15",     // Benchmarking (RFC 2544)
-  "198.51.100.0/24",   // TEST-NET-2 (RFC 5737)
-  "203.0.113.0/24",    // TEST-NET-3 (RFC 5737)
-  "224.0.0.0/4",       // Multicast (RFC 5771)
-  "240.0.0.0/4",       // Reserved (RFC 1112)
-  "255.255.255.255/32",// Limited Broadcast (RFC 919)
+  "0.0.0.0/8", // "This host on this network" (RFC 1122)
+  "10.0.0.0/8", // Private-Use (RFC 1918)
+  "100.64.0.0/10", // Shared Address Space / CGNAT (RFC 6598)
+  "127.0.0.0/8", // Loopback (RFC 1122)
+  "169.254.0.0/16", // Link-Local (RFC 3927)
+  "172.16.0.0/12", // Private-Use (RFC 1918)
+  "192.0.0.0/24", // IETF Protocol Assignments (RFC 6890)
+  "192.0.2.0/24", // TEST-NET-1 (RFC 5737)
+  "192.88.99.0/24", // 6to4 Relay Anycast (RFC 3068)
+  "192.168.0.0/16", // Private-Use (RFC 1918)
+  "198.18.0.0/15", // Benchmarking (RFC 2544)
+  "198.51.100.0/24", // TEST-NET-2 (RFC 5737)
+  "203.0.113.0/24", // TEST-NET-3 (RFC 5737)
+  "224.0.0.0/4", // Multicast (RFC 5771)
+  "240.0.0.0/4", // Reserved (RFC 1112)
+  "255.255.255.255/32", // Limited Broadcast (RFC 919)
 
   // IPv6 Special/Private & Transition Ranges
-  "::/96",             // Unspecified (::/128), Loopback (::1/128), and deprecated IPv4-compatible IPv6
-  "64:ff9b::/96",      // IPv4-IPv6 Translation (RFC 6052)
-  "64:ff9b:1::/48",    // Local-Use IPv4/IPv6 Translation (RFC 8215)
-  "100::/64",          // Discard Prefix (RFC 6666)
-  "2001::/32",         // Teredo tunneling (RFC 4380)
-  "2001:db8::/32",     // Documentation (RFC 3849)
-  "2002::/16",         // 6to4 (RFC 3056)
-  "fc00::/7",          // Unique Local (RFC 4193)
-  "fe80::/10",         // Link-Local (RFC 4291)
-  "fec0::/10",         // Deprecated Site-Local (RFC 3879)
-  "ff00::/8"           // Multicast (RFC 4291)
+  "::/96", // Unspecified (::/128), Loopback (::1/128), and deprecated IPv4-compatible IPv6
+  "64:ff9b::/96", // IPv4-IPv6 Translation (RFC 6052)
+  "64:ff9b:1::/48", // Local-Use IPv4/IPv6 Translation (RFC 8215)
+  "100::/64", // Discard Prefix (RFC 6666)
+  "2001::/32", // Teredo tunneling (RFC 4380)
+  "2001:db8::/32", // Documentation (RFC 3849)
+  "2002::/16", // 6to4 (RFC 3056)
+  "fc00::/7", // Unique Local (RFC 4193)
+  "fe80::/10", // Link-Local (RFC 4291)
+  "fec0::/10", // Deprecated Site-Local (RFC 3879)
+  "ff00::/8", // Multicast (RFC 4291)
 ];
 
 const isPrivateOrReservedIp: (ip: string) => boolean = createCidrMatcher(PRIVATE_AND_RESERVED_CIDRS);
@@ -224,7 +223,7 @@ export function isPublicInternetIP(ip: string): boolean {
 
   // Check IPv4-mapped IPv6 in hex format (e.g. ::ffff:7f00:1 canonicalized from ::ffff:127.0.0.1)
   const ipv6Val = ipv6ToBigInt(cleanIp);
-  if (ipv6Val !== null && (ipv6Val >> 32n) === 0xffffn) {
+  if (ipv6Val !== null && ipv6Val >> 32n === 0xffffn) {
     const ipv4Num = Number(ipv6Val & 0xffffffffn);
     const ipv4Str = `${(ipv4Num >>> 24) & 0xff}.${(ipv4Num >>> 16) & 0xff}.${(ipv4Num >>> 8) & 0xff}.${ipv4Num & 0xff}`;
     return !isPrivateOrReservedIp(ipv4Str);
@@ -243,20 +242,20 @@ export function isPublicInternetIP(ip: string): boolean {
  */
 export function isSafeUrl(urlString: string): boolean {
   try {
-    if (urlString.startsWith('sdns://')) {
+    if (urlString.startsWith("sdns://")) {
       const stamp = parseDnsStamp(urlString);
       return isSafeUrl(stamp.resolvedUrl);
     }
 
     let parseableUrl: string;
     if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(urlString)) {
-      if (urlString.startsWith('tcp://') || urlString.startsWith('udp://')) {
-        parseableUrl = urlString.replace(/^(tcp|udp):\/\//, 'http://');
-      } else if (urlString.startsWith('tls://') || urlString.startsWith('dot://')) {
-        parseableUrl = urlString.replace(/^(tls|dot):\/\//, 'http://');
-      } else if (urlString.startsWith('quic://') || urlString.startsWith('h3://')) {
-        parseableUrl = urlString.replace(/^(quic|h3):\/\//, 'https://');
-      } else if (urlString.startsWith('http://') || urlString.startsWith('https://')) {
+      if (urlString.startsWith("tcp://") || urlString.startsWith("udp://")) {
+        parseableUrl = urlString.replace(/^(tcp|udp):\/\//, "http://");
+      } else if (urlString.startsWith("tls://") || urlString.startsWith("dot://")) {
+        parseableUrl = urlString.replace(/^(tls|dot):\/\//, "http://");
+      } else if (urlString.startsWith("quic://") || urlString.startsWith("h3://")) {
+        parseableUrl = urlString.replace(/^(quic|h3):\/\//, "https://");
+      } else if (urlString.startsWith("http://") || urlString.startsWith("https://")) {
         parseableUrl = urlString;
       } else {
         return false;
@@ -266,7 +265,10 @@ export function isSafeUrl(urlString: string): boolean {
     }
 
     const url = new URL(parseableUrl);
-    const rawHostname = url.hostname.replace(/^\[|\]$/g, '').replace(/\.+$/, '').toLowerCase();
+    const rawHostname = url.hostname
+      .replace(/^\[|\]$/g, "")
+      .replace(/\.+$/, "")
+      .toLowerCase();
 
     if (FORBIDDEN_HOSTNAMES.includes(rawHostname) || FORBIDDEN_HOSTNAMES.includes(url.hostname.toLowerCase())) {
       return false;
@@ -280,7 +282,7 @@ export function isSafeUrl(urlString: string): boolean {
     }
 
     // Check cloud metadata endpoints
-    if (rawHostname.includes('metadata.google')) {
+    if (rawHostname.includes("metadata.google")) {
       return false;
     }
 
@@ -298,7 +300,7 @@ export function isSafeUrl(urlString: string): boolean {
     }
 
     // Additional safeguard: If it contains special characters often used to bypass parsers
-    if (url.hostname.includes('@') || url.username || url.password) {
+    if (url.hostname.includes("@") || url.username || url.password) {
       return false;
     }
 
@@ -315,15 +317,22 @@ export function isSafeUrl(urlString: string): boolean {
 export function safeNodeDnsLookup(
   hostname: string,
   options: any,
-  callback?: (err: NodeJS.ErrnoException | null, address: string | Array<{ address: string; family: number }>, family?: number) => void
+  callback?: (
+    err: NodeJS.ErrnoException | null,
+    address: string | Array<{ address: string; family: number }>,
+    family?: number,
+  ) => void,
 ): void {
-  const cb = typeof options === 'function' ? options : callback!;
-  const opts = typeof options === 'function' ? {} : (options || {});
-  const normalizedHost = hostname.replace(/^\[|\]$/g, '').replace(/\.+$/, '').toLowerCase();
+  const cb = typeof options === "function" ? options : callback!;
+  const opts = typeof options === "function" ? {} : options || {};
+  const normalizedHost = hostname
+    .replace(/^\[|\]$/g, "")
+    .replace(/\.+$/, "")
+    .toLowerCase();
 
   if (isIPv4(normalizedHost) || isIPv6(normalizedHost)) {
     if (!isPublicInternetIP(normalizedHost)) {
-      cb(new Error(`Blocked non-public SSRF target IP: ${normalizedHost}`), '', 4);
+      cb(new Error(`Blocked non-public SSRF target IP: ${normalizedHost}`), "", 4);
       return;
     }
     const family = isIPv6(normalizedHost) ? 6 : 4;
@@ -335,34 +344,37 @@ export function safeNodeDnsLookup(
     return;
   }
 
-  import('node:dns').then((dns) => {
-    dns.lookup(
-      normalizedHost,
-      { ...opts, all: true },
-      (err: NodeJS.ErrnoException | null, addresses: Array<{ address: string; family: number }>) => {
-      if (err) {
-        cb(err, '', 4);
-        return;
-      }
-      if (!addresses || addresses.length === 0) {
-        cb(new Error(`DNS resolution returned no addresses for ${normalizedHost}`), '', 4);
-        return;
-      }
-      for (const addr of addresses) {
-        if (!isPublicInternetIP(addr.address)) {
-          cb(new Error(`Blocked SSRF rebinding target ${normalizedHost} -> ${addr.address}`), '', 4);
-          return;
-        }
-      }
-      if (opts.all) {
-        cb(null, addresses);
-      } else {
-        cb(null, addresses[0].address, addresses[0].family);
-      }
+  import("node:dns")
+    .then((dns) => {
+      dns.lookup(
+        normalizedHost,
+        { ...opts, all: true },
+        (err: NodeJS.ErrnoException | null, addresses: Array<{ address: string; family: number }>) => {
+          if (err) {
+            cb(err, "", 4);
+            return;
+          }
+          if (!addresses || addresses.length === 0) {
+            cb(new Error(`DNS resolution returned no addresses for ${normalizedHost}`), "", 4);
+            return;
+          }
+          for (const addr of addresses) {
+            if (!isPublicInternetIP(addr.address)) {
+              cb(new Error(`Blocked SSRF rebinding target ${normalizedHost} -> ${addr.address}`), "", 4);
+              return;
+            }
+          }
+          if (opts.all) {
+            cb(null, addresses);
+          } else {
+            cb(null, addresses[0].address, addresses[0].family);
+          }
+        },
+      );
+    })
+    .catch((err) => {
+      cb(err instanceof Error ? err : new Error(String(err)), "", 4);
     });
-  }).catch((err) => {
-    cb(err instanceof Error ? err : new Error(String(err)), '', 4);
-  });
 }
 
 /**
@@ -379,23 +391,23 @@ export async function isSafeUrlWithDnsCheck(urlString: string): Promise<boolean>
   }
 
   // In Node.js / Serverfull runtime, always resolve domain live and verify all resulting IPs
-  if (typeof process !== 'undefined' && !!process.versions?.node) {
+  if (typeof process !== "undefined" && !!process.versions?.node) {
     try {
       let targetUrl = urlString;
-      if (urlString.startsWith('sdns://')) {
+      if (urlString.startsWith("sdns://")) {
         const stamp = parseDnsStamp(urlString);
         targetUrl = stamp.resolvedUrl;
       }
 
       let parseableUrl: string;
       if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(targetUrl)) {
-        if (targetUrl.startsWith('tcp://') || targetUrl.startsWith('udp://')) {
-          parseableUrl = targetUrl.replace(/^(tcp|udp):\/\//, 'http://');
-        } else if (targetUrl.startsWith('tls://') || targetUrl.startsWith('dot://')) {
-          parseableUrl = targetUrl.replace(/^(tls|dot):\/\//, 'http://');
-        } else if (targetUrl.startsWith('quic://') || targetUrl.startsWith('h3://')) {
-          parseableUrl = targetUrl.replace(/^(quic|h3):\/\//, 'https://');
-        } else if (targetUrl.startsWith('http://') || targetUrl.startsWith('https://')) {
+        if (targetUrl.startsWith("tcp://") || targetUrl.startsWith("udp://")) {
+          parseableUrl = targetUrl.replace(/^(tcp|udp):\/\//, "http://");
+        } else if (targetUrl.startsWith("tls://") || targetUrl.startsWith("dot://")) {
+          parseableUrl = targetUrl.replace(/^(tls|dot):\/\//, "http://");
+        } else if (targetUrl.startsWith("quic://") || targetUrl.startsWith("h3://")) {
+          parseableUrl = targetUrl.replace(/^(quic|h3):\/\//, "https://");
+        } else if (targetUrl.startsWith("http://") || targetUrl.startsWith("https://")) {
           parseableUrl = targetUrl;
         } else {
           return false;
@@ -405,14 +417,17 @@ export async function isSafeUrlWithDnsCheck(urlString: string): Promise<boolean>
       }
 
       const url = new URL(parseableUrl);
-      const rawHostname = url.hostname.replace(/^\[|\]$/g, '').replace(/\.+$/, '').toLowerCase();
+      const rawHostname = url.hostname
+        .replace(/^\[|\]$/g, "")
+        .replace(/\.+$/, "")
+        .toLowerCase();
 
       // If already an IP address, isSafeUrl already ensured it is a public IP
       if (isIPv4(rawHostname) || isIPv6(rawHostname)) {
         return true;
       }
 
-      const dnsPromises = await import('node:dns/promises');
+      const dnsPromises = await import("node:dns/promises");
       const addresses = await dnsPromises.lookup(rawHostname, { all: true });
       if (!addresses || addresses.length === 0) {
         return false;

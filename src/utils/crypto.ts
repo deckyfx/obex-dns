@@ -8,29 +8,23 @@ export async function pbkdf2(
   data: string,
   salt: Uint8Array,
   iterations: number,
-  keyLength: number = 256
+  keyLength: number = 256,
 ): Promise<Uint8Array> {
   const encoder = new TextEncoder();
   const dataBuffer = encoder.encode(data);
 
   try {
-    const baseKey = await crypto.subtle.importKey(
-      "raw",
-      dataBuffer,
-      "PBKDF2",
-      false,
-      ["deriveBits"]
-    );
+    const baseKey = await crypto.subtle.importKey("raw", dataBuffer, "PBKDF2", false, ["deriveBits"]);
 
     const hashBuffer = await crypto.subtle.deriveBits(
       {
         name: "PBKDF2",
         salt: salt,
         iterations: iterations,
-        hash: "SHA-256"
+        hash: "SHA-256",
       },
       baseKey,
-      keyLength
+      keyLength,
     );
 
     return new Uint8Array(hashBuffer);
@@ -50,7 +44,7 @@ export async function hashWithPBKDF2(
   data: string,
   salt?: Uint8Array,
   iterations: number = 100000,
-  keyLength: number = 256
+  keyLength: number = 256,
 ): Promise<string> {
   const actualSalt = salt ?? crypto.getRandomValues(new Uint8Array(16));
   const derived = await pbkdf2(data, actualSalt, iterations, keyLength);
@@ -92,10 +86,7 @@ export async function sha256Hex(input: string, salt: string): Promise<string> {
  * @param version - Hashing scheme version (`1`: legacy plaintext, `2`: legacy client-hashed, `3`: standard server-side salted PBKDF2).
  * @returns A base64-encoded string containing the salt and hash for storage.
  */
-export async function hashPassword(
-  password: string,
-  version: number = 3
-): Promise<string> {
+export async function hashPassword(password: string, version: number = 3): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const iterations = 100000;
   void version;
@@ -121,7 +112,7 @@ export async function verifyPassword(password: string, storedHash: string, versi
     combined = new Uint8Array(
       atob(storedHash)
         .split("")
-        .map((c) => c.charCodeAt(0))
+        .map((c) => c.charCodeAt(0)),
     );
   } catch {
     return false;
@@ -195,8 +186,8 @@ export function generateId(length: number): string {
 
   try {
     return Array.from(bytes)
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('')
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("")
       .slice(0, length);
   } finally {
     zeroizeBuffer(bytes);
@@ -210,11 +201,13 @@ export function extractSaltHex(storedHash: string): string {
   const combined = new Uint8Array(
     atob(storedHash)
       .split("")
-      .map((c) => c.charCodeAt(0))
+      .map((c) => c.charCodeAt(0)),
   );
   const salt = combined.slice(0, 16);
   try {
-    return Array.from(salt).map(b => b.toString(16).padStart(2, '0')).join('');
+    return Array.from(salt)
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
   } finally {
     zeroizeBuffers(combined, salt);
   }
@@ -232,18 +225,14 @@ export async function hmacSha256(key: string | Uint8Array, data: string | Uint8A
   const dataBuffer = allocatedData ?? (data as Uint8Array);
 
   try {
-    const cryptoKey = await crypto.subtle.importKey(
-      "raw",
-      keyBuffer,
-      { name: "HMAC", hash: "SHA-256" },
-      false,
-      ["sign"]
-    );
+    const cryptoKey = await crypto.subtle.importKey("raw", keyBuffer, { name: "HMAC", hash: "SHA-256" }, false, [
+      "sign",
+    ]);
 
     const signature = await crypto.subtle.sign("HMAC", cryptoKey, dataBuffer);
     return Array.from(new Uint8Array(signature))
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('');
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
   } finally {
     zeroizeBuffers(allocatedKey, allocatedData);
   }

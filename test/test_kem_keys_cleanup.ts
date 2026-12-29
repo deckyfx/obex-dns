@@ -42,11 +42,11 @@ async function runTests(): Promise<void> {
                 // so the DELETE runs; it removes nothing because every key still has
                 // dependent logs.
                 return { id: "key_old" };
-              }
+              },
             };
-          }
+          },
         };
-      }
+      },
     };
 
     const kemModel = new KemKeyModel(mockDb);
@@ -57,11 +57,11 @@ async function runTests(): Promise<void> {
     assert(cleanupQuery, "Cleanup DELETE should have been prepared and executed");
     assert(
       cleanupQuery.query.includes("NOT EXISTS"),
-      "Query must check for non-existence of referencing logs (zero dependents)"
+      "Query must check for non-existence of referencing logs (zero dependents)",
     );
     assert(
       cleanupQuery.query.includes("SELECT 1 FROM logs"),
-      "Query must specifically check referencing rows in logs table"
+      "Query must specifically check referencing rows in logs table",
     );
     console.log("  ✓ Passed: Keys with active logs are preserved regardless of expiration time.");
   }
@@ -81,11 +81,11 @@ async function runTests(): Promise<void> {
               },
               async first() {
                 return null;
-              }
+              },
             };
-          }
+          },
         };
-      }
+      },
     };
 
     const kemModel = new KemKeyModel(mockDb);
@@ -94,7 +94,7 @@ async function runTests(): Promise<void> {
     assert.strictEqual(deleted, 0, "Nothing should be deleted when there are no candidates");
     assert(
       !executedQueries.some((q) => q.query.includes("DELETE FROM kem_keys")),
-      "The correlated DELETE must be skipped when the pre-check finds no candidate"
+      "The correlated DELETE must be skipped when the pre-check finds no candidate",
     );
     console.log("  ✓ Passed: No candidates means no correlated DELETE is run.");
   }
@@ -121,9 +121,27 @@ async function runTests(): Promise<void> {
 
     const currentNowSec = Math.floor(Date.now() / 1000);
     let kemKeysTable: MockKemKey[] = [
-      { id: "key_1", profile_id: "prof_a", kem_ct: "ct1", created_at: currentNowSec - 86400, expires_at: currentNowSec - 86400 + 3600 },
-      { id: "key_2", profile_id: "prof_a", kem_ct: "ct2", created_at: currentNowSec - 18000, expires_at: currentNowSec - 18000 + 3600 },
-      { id: "key_3", profile_id: "prof_b", kem_ct: "ct3", created_at: currentNowSec - 600, expires_at: currentNowSec - 600 + 3600 },
+      {
+        id: "key_1",
+        profile_id: "prof_a",
+        kem_ct: "ct1",
+        created_at: currentNowSec - 86400,
+        expires_at: currentNowSec - 86400 + 3600,
+      },
+      {
+        id: "key_2",
+        profile_id: "prof_a",
+        kem_ct: "ct2",
+        created_at: currentNowSec - 18000,
+        expires_at: currentNowSec - 18000 + 3600,
+      },
+      {
+        id: "key_3",
+        profile_id: "prof_b",
+        kem_ct: "ct3",
+        created_at: currentNowSec - 600,
+        expires_at: currentNowSec - 600 + 3600,
+      },
     ];
 
     const logsTable: MockLog[] = [
@@ -142,11 +160,13 @@ async function runTests(): Promise<void> {
                   const limit = (args[1] ?? 1000) as number;
 
                   // Find keys matching: created_at <= cutoff AND NOT EXISTS in logs
-                  const toDelete = kemKeysTable.filter((k) => {
-                    const isOlderThanCutoff = k.created_at <= cutoff;
-                    const hasLogs = logsTable.some((l) => l.kem_key_id === k.id);
-                    return isOlderThanCutoff && !hasLogs;
-                  }).slice(0, limit);
+                  const toDelete = kemKeysTable
+                    .filter((k) => {
+                      const isOlderThanCutoff = k.created_at <= cutoff;
+                      const hasLogs = logsTable.some((l) => l.kem_key_id === k.id);
+                      return isOlderThanCutoff && !hasLogs;
+                    })
+                    .slice(0, limit);
 
                   const deleteIds = new Set(toDelete.map((k) => k.id));
                   kemKeysTable = kemKeysTable.filter((k) => !deleteIds.has(k.id));
@@ -163,11 +183,11 @@ async function runTests(): Promise<void> {
                   return candidate ? { id: candidate.id } : null;
                 }
                 return null;
-              }
+              },
             };
-          }
+          },
         };
-      }
+      },
     };
 
     // Run cleanup through KemKeyModel with safety window = 3600s
@@ -199,11 +219,11 @@ async function runTests(): Promise<void> {
               async first() {
                 // Candidate pre-check finds an eligible key for this profile.
                 return { id: "key_old" };
-              }
+              },
             };
-          }
+          },
         };
-      }
+      },
     };
 
     const kemModel = new KemKeyModel(mockDb);
@@ -253,13 +273,13 @@ async function runTests(): Promise<void> {
           },
           async run() {
             return { meta: { changes: 1 } };
-          }
+          },
         });
         return createStmt();
       },
       async batch(stmts: any[]) {
         return [{ meta: { changes: 10 } }];
-      }
+      },
     };
 
     const retentionModel = new LogRetentionModel(mockDb);
@@ -293,45 +313,51 @@ async function runTests(): Promise<void> {
     assert.strictEqual(
       logIndexesAfterEnsure.some((idx) => idx.name === "idx_logs_kem_key_id"),
       false,
-      "ensureKemIndexes must NOT re-create idx_logs_kem_key_id on logs"
+      "ensureKemIndexes must NOT re-create idx_logs_kem_key_id on logs",
     );
 
     const refNow = Math.floor(Date.now() / 1000);
-    sqlite.prepare("INSERT INTO users (id, username, hashed_password, role, created_at) VALUES (?, ?, ?, ?, ?)").run(
-      "u_kem", "kemuser", "hash", "user", refNow
-    );
-    sqlite.prepare("INSERT INTO profiles (id, profile_key, owner_id, name, settings, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)").run(
-      "p_kem", "pkey_kem", "u_kem", "Default", "{}", refNow, refNow
-    );
+    sqlite
+      .prepare("INSERT INTO users (id, username, hashed_password, role, created_at) VALUES (?, ?, ?, ?, ?)")
+      .run("u_kem", "kemuser", "hash", "user", refNow);
+    sqlite
+      .prepare(
+        "INSERT INTO profiles (id, profile_key, owner_id, name, settings, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run("p_kem", "pkey_kem", "u_kem", "Default", "{}", refNow, refNow);
 
     // Referenced old key -> must survive cleanup even with foreign_keys=ON & no idx_logs_kem_key_id
-    sqlite.prepare("INSERT INTO kem_keys (id, profile_id, kem_ct, created_at, expires_at) VALUES (?, ?, ?, ?, ?)").run(
-      "kem_used", "p_kem", "ct_used", refNow - 100000, refNow - 96400
-    );
-    sqlite.prepare(
-      "INSERT INTO logs (profile_id, timestamp, id, domain, record_type, action, encrypt_version, kem_key_id, encrypted_payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-    ).run("p_kem", refNow - 99000, 1, "", "A", "PASS", 2, "kem_used", "payload");
+    sqlite
+      .prepare("INSERT INTO kem_keys (id, profile_id, kem_ct, created_at, expires_at) VALUES (?, ?, ?, ?, ?)")
+      .run("kem_used", "p_kem", "ct_used", refNow - 100000, refNow - 96400);
+    sqlite
+      .prepare(
+        "INSERT INTO logs (profile_id, timestamp, id, domain, record_type, action, encrypt_version, kem_key_id, encrypted_payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run("p_kem", refNow - 99000, 1, "", "A", "PASS", 2, "kem_used", "payload");
 
     // Referenced binary BLOB key -> verifies kem_ct BLOB schema & Base64 read normalization
     const sampleBlob = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]);
-    sqlite.prepare("INSERT INTO kem_keys (id, profile_id, kem_ct, created_at, expires_at) VALUES (?, ?, ?, ?, ?)").run(
-      "kem_used_blob", "p_kem", sampleBlob, refNow - 100000, refNow - 96400
-    );
-    sqlite.prepare(
-      "INSERT INTO logs (profile_id, timestamp, id, domain, record_type, action, encrypt_version, kem_key_id, encrypted_payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-    ).run("p_kem", refNow - 99000, 2, "", "A", "PASS", 3, "kem_used_blob", "payload_v3");
+    sqlite
+      .prepare("INSERT INTO kem_keys (id, profile_id, kem_ct, created_at, expires_at) VALUES (?, ?, ?, ?, ?)")
+      .run("kem_used_blob", "p_kem", sampleBlob, refNow - 100000, refNow - 96400);
+    sqlite
+      .prepare(
+        "INSERT INTO logs (profile_id, timestamp, id, domain, record_type, action, encrypt_version, kem_key_id, encrypted_payload) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run("p_kem", refNow - 99000, 2, "", "A", "PASS", 3, "kem_used_blob", "payload_v3");
 
     // Unreferenced old orphan key -> must be purged cleanly
-    sqlite.prepare("INSERT INTO kem_keys (id, profile_id, kem_ct, created_at, expires_at) VALUES (?, ?, ?, ?, ?)").run(
-      "kem_orphan", "p_kem", sampleBlob, refNow - 100000, refNow - 96400
-    );
+    sqlite
+      .prepare("INSERT INTO kem_keys (id, profile_id, kem_ct, created_at, expires_at) VALUES (?, ?, ?, ?, ?)")
+      .run("kem_orphan", "p_kem", sampleBlob, refNow - 100000, refNow - 96400);
 
     const kemModel = new KemKeyModel(db);
     const blobRecord = await kemModel.getById("kem_used_blob");
     assert.strictEqual(
       blobRecord?.kem_ct,
       Buffer.from(sampleBlob).toString("base64"),
-      "KemKeyModel.getById must normalize binary BLOB kem_ct to Base64"
+      "KemKeyModel.getById must normalize binary BLOB kem_ct to Base64",
     );
 
     const deleted = await kemModel.cleanupOrphans(86400, 100);
@@ -341,7 +367,7 @@ async function runTests(): Promise<void> {
     assert.deepStrictEqual(
       remainingKeys.map((k) => k.id),
       ["kem_used", "kem_used_blob"],
-      "Used keys (TEXT & BLOB) must be preserved"
+      "Used keys (TEXT & BLOB) must be preserved",
     );
     console.log("  ✓ Passed: Migration 0071 removes logs index overhead and bounded PK cleanup works with FK ON.");
   }

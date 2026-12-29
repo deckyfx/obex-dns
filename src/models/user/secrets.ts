@@ -18,7 +18,10 @@ const ALLOWED_SECRET_UPDATE_COLUMNS = new Set([
  * Single Responsibility: Cryptographic envelope vault management for user credentials.
  */
 export class UserSecretProcessor {
-  constructor(private db: D1Database, private env?: unknown) {}
+  constructor(
+    private db: D1Database,
+    private env?: unknown,
+  ) {}
 
   /**
    * Transparently processes user secret fields:
@@ -73,7 +76,12 @@ export class UserSecretProcessor {
     const recoveryAad = `${user.id}:totp_recovery_keys`;
     if (user.totp_recovery_keys_encrypted && user.totp_recovery_keys_dek) {
       try {
-        totpRecoveryKeys = await decryptEnvelope(user.totp_recovery_keys_encrypted, user.totp_recovery_keys_dek, this.env, recoveryAad);
+        totpRecoveryKeys = await decryptEnvelope(
+          user.totp_recovery_keys_encrypted,
+          user.totp_recovery_keys_dek,
+          this.env,
+          recoveryAad,
+        );
 
         // Check for DEK rotation
         const rotatedDek = await rotateEnvelopeDek(user.totp_recovery_keys_dek, this.env, recoveryAad);
@@ -130,7 +138,7 @@ export class UserSecretProcessor {
     return {
       ...user,
       totp_secret: totpSecret,
-      totp_recovery_keys: totpRecoveryKeys
+      totp_recovery_keys: totpRecoveryKeys,
     };
   }
 }

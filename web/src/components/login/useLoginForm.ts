@@ -25,11 +25,7 @@ export interface UseLoginFormProps {
  * Step 2: Password challenge
  * Step 3: MFA (Passkey / TOTP / Recovery Key)
  */
-export const useLoginForm = ({
-  authConfig,
-  turnstileReady,
-  onSuccess
-}: UseLoginFormProps) => {
+export const useLoginForm = ({ authConfig, turnstileReady, onSuccess }: UseLoginFormProps) => {
   const { t } = useTranslation();
 
   // Steps: 1 = Username, 2 = Password, 3 = MFA
@@ -57,7 +53,7 @@ export const useLoginForm = ({
     setError,
     rotatedRecoveryKey,
     setRotatedRecoveryKey,
-    executeLogin
+    executeLogin,
   } = useLoginAuth({
     username: resolvedUsername || username.trim(),
     password,
@@ -65,7 +61,7 @@ export const useLoginForm = ({
     nonce,
     serverSalt,
     keepLoggedIn,
-    onSuccess
+    onSuccess,
   });
 
   const [step1Loading, setStep1Loading] = useState<boolean>(false);
@@ -78,18 +74,13 @@ export const useLoginForm = ({
   }, [setError]);
 
   // Turnstile hook
-  const {
-    turnstileToken,
-    turnstileStatus,
-    turnstileRef,
-    resetTurnstile
-  } = useTurnstile({
+  const { turnstileToken, turnstileStatus, turnstileRef, resetTurnstile } = useTurnstile({
     siteKey: authConfig?.turnstile_site_key,
     enabled: isTurnstileEnabled,
     turnstileReady,
     isActive: loginStep === 1,
     onError: setError,
-    onClearError: handleClearError
+    onClearError: handleClearError,
   });
 
   // Step 3 MFA hook
@@ -103,12 +94,12 @@ export const useLoginForm = ({
     passkeyLoading,
     handlePasskeyLogin,
     handleStep3Submit,
-    resetMfaFields
+    resetMfaFields,
   } = useMfaStep({
     hasPasswordEntered: !!password,
     passkeyOptions,
     executeLogin,
-    onError: setError
+    onError: setError,
   });
 
   /**
@@ -255,6 +246,6 @@ export const useLoginForm = ({
     handleBack,
     resetToStep1,
     rotatedRecoveryKey,
-    handleAcknowledgeRotatedKey
+    handleAcknowledgeRotatedKey,
   };
 };

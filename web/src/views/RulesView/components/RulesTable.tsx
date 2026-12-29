@@ -127,9 +127,7 @@ export const RulesTable: React.FC<RulesTableProps> = ({
       header: t("rules.tablePattern"),
       headerClassName: "w-1/4",
       cellClassName: "font-mono font-bold",
-      render: (rule: Rule): React.ReactNode => (
-        <span>{rule.pattern}</span>
-      ),
+      render: (rule: Rule): React.ReactNode => <span>{rule.pattern}</span>,
     },
     {
       key: "details",
@@ -196,9 +194,8 @@ export const RulesTable: React.FC<RulesTableProps> = ({
       header: t("rules.tableCreatedAt", "添加时间"),
       headerClassName: "w-44",
       cellClassName: "text-xs text-gray-500 align-middle",
-      render: (rule: Rule): React.ReactNode => (
-        rule.created_at ? formatDateTime(new Date(rule.created_at * 1000)) : "—"
-      ),
+      render: (rule: Rule): React.ReactNode =>
+        rule.created_at ? formatDateTime(new Date(rule.created_at * 1000)) : "—",
     },
   ];
 
@@ -207,10 +204,7 @@ export const RulesTable: React.FC<RulesTableProps> = ({
       <HTMLTable interactive striped className="w-full min-w-max whitespace-nowrap">
         <thead>
           <tr>
-            <th
-              className="w-10 align-middle"
-              onClick={(e) => e.stopPropagation()}
-            >
+            <th className="w-10 align-middle" onClick={(e) => e.stopPropagation()}>
               <div className="flex items-center justify-center">
                 <Checkbox
                   checked={allSelected}
@@ -227,7 +221,7 @@ export const RulesTable: React.FC<RulesTableProps> = ({
                 onClick={() => handleHeaderClick(col.key)}
                 className={clsx(
                   col.headerClassName,
-                  "cursor-pointer select-none transition-colors hover:text-blue-500"
+                  "cursor-pointer select-none transition-colors hover:text-blue-500",
                 )}
                 title={t("rules.clickToSort", "点击排序")}
               >
@@ -257,13 +251,10 @@ export const RulesTable: React.FC<RulesTableProps> = ({
                 onClick={() => startEdit(rule)}
                 className={clsx(
                   "cursor-pointer transition-colors",
-                  isSelected && "bg-blue-50/70! dark:bg-blue-950/35!"
+                  isSelected && "bg-blue-50/70! dark:bg-blue-950/35!",
                 )}
               >
-                <td
-                  className="w-10 align-middle"
-                  onClick={(e) => e.stopPropagation()}
-                >
+                <td className="w-10 align-middle" onClick={(e) => e.stopPropagation()}>
                   <div className="flex items-center justify-center">
                     <Checkbox
                       checked={isSelected}
@@ -276,10 +267,7 @@ export const RulesTable: React.FC<RulesTableProps> = ({
                 {columns.map((col) => (
                   <td
                     key={col.key}
-                    className={clsx(
-                      col.cellClassName,
-                      isDisabled && col.key !== "status" && "opacity-60"
-                    )}
+                    className={clsx(col.cellClassName, isDisabled && col.key !== "status" && "opacity-60")}
                   >
                     {col.render(rule)}
                   </td>
@@ -292,4 +280,3 @@ export const RulesTable: React.FC<RulesTableProps> = ({
     </div>
   );
 };
-

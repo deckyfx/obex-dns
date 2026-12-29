@@ -6,17 +6,8 @@
 import { emitWebMcpDataChanged } from "../../events";
 import { sanitizeUntrustedString } from "../../sanitize";
 import { defineWebMcpTool, type AppToolDefinition } from "../../types";
-import {
-  parsePositiveIntInput,
-  resolveProfileIdInput,
-  validateSubscriptionUrlInput,
-} from "../validation";
-import type {
-  FilteringToolDeps,
-  SubscribeFilterListInput,
-  SyncFilterListsInput,
-  ToggleFilterListInput,
-} from "./types";
+import { parsePositiveIntInput, resolveProfileIdInput, validateSubscriptionUrlInput } from "../validation";
+import type { FilteringToolDeps, SubscribeFilterListInput, SyncFilterListsInput, ToggleFilterListInput } from "./types";
 
 /**
  * Creates mutating filtering WebMCP tools.
@@ -196,7 +187,11 @@ export function createFilteringWriteTools(deps: FilteringToolDeps): AppToolDefin
       type: "object",
       properties: {
         profileId: { type: "string", description: "Optional Profile ID; defaults to active Profile." },
-        listId: { type: "number", minimum: 1, description: "Optional specific list ID to sync; omits for full Profile sync." },
+        listId: {
+          type: "number",
+          minimum: 1,
+          description: "Optional specific list ID to sync; omits for full Profile sync.",
+        },
       },
       additionalProperties: false,
     },
@@ -248,9 +243,5 @@ export function createFilteringWriteTools(deps: FilteringToolDeps): AppToolDefin
     },
   });
 
-  return [
-    toggleFilterListTool,
-    subscribeFilterListTool,
-    syncFilterListsTool,
-  ] as AppToolDefinition[];
+  return [toggleFilterListTool, subscribeFilterListTool, syncFilterListsTool] as AppToolDefinition[];
 }

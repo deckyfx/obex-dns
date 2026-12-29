@@ -20,7 +20,7 @@ export const PasswordVerifyForm: React.FC<PasswordVerifyFormProps> = ({
   showPassword,
   setShowPassword,
   loading,
-  onSubmit
+  onSubmit,
 }) => {
   const { t } = useTranslation();
 
@@ -42,13 +42,7 @@ export const PasswordVerifyForm: React.FC<PasswordVerifyFormProps> = ({
           }
         />
       </FormGroup>
-      <Button
-        fill
-        intent={Intent.PRIMARY}
-        type="submit"
-        loading={loading}
-        text={t("common.confirm", "Confirm")}
-      />
+      <Button fill intent={Intent.PRIMARY} type="submit" loading={loading} text={t("common.confirm", "Confirm")} />
     </form>
   );
 };
