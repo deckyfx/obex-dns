@@ -1,0 +1,4 @@
+# This fork: Bun's built-in formatter (`bun fmt`). Width 120 is closest to
+# upstream's existing style, so the reformat stays as small as possible.
+[fmt]
+printWidth = 120
